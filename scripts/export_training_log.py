@@ -26,7 +26,10 @@ Design contract (mirrors the health-vault mini-brief, 2026-08):
                                 saves at the exact second they stop climbing.
                   manuale     = NO reliable times on this row (outdoor logs saved
                                 a day late, skipped sessions) — columns blank
-    tipo          boulder_indoor|corda_indoor|falesia_outdoor|hangboard|pesi|cardio
+    tipo          boulder_indoor|corda_indoor|falesia_outdoor|hangboard|pesi|cardio|mobilita
+                  — mobilita (A331) = stretching / yoga / mobility, no wall, no load.
+                  BLANK when the session cannot be identified (no session id):
+                  an empty type is honest, a guessed one is invisible in a CSV.
     load          0-85 engine load (comparable indoor/outdoor by design, D151)
     load_fonte    actual | prescribed | free_session | outdoor_grade | unavailable
     rpe           0-10 DECLARED by the athlete after the session. Blank unless
@@ -125,9 +128,13 @@ CARDIO_KEYWORDS = ("cardio", "run", "aerobic_run", "bike")
 
 # intent.primary_goal → tipo, for catalog sessions that carry no distinguishing
 # equipment (a wall or a hangboard already decides those before we get here).
-# flexibility / regeneration are deliberately absent: health-vault's tipo
-# vocabulary has no mobility bucket, and forcing them into 'pesi' would
-# overstate the load. They hit the warning instead, visibly.
+# A331: flexibility / regeneration map to their own bucket, `mobilita`. They used
+# to be absent on purpose (no mobility bucket, and 'pesi' would overstate the
+# load), which sent them to the "generic indoor climbing" default: a rest-day
+# stretching session exported as bouldering with a medium finger load.
+# A regeneration session that needs a wall (regeneration_easy,
+# easy_climbing_deload) never gets here — the wall decides it first, and easy
+# climbing IS climbing.
 GOAL_TIPO = {
     "finger_max_strength": "hangboard",
     "finger_strength_endurance": "hangboard",
@@ -139,7 +146,14 @@ GOAL_TIPO = {
     "prehab_shoulder": "pesi",
     "prehab_elbow": "pesi",
     "prehab_wrist": "pesi",
+    "flexibility": "mobilita",
+    "regeneration": "mobilita",
 }
+# Equipment that decides the type on its own, like a wall or a hangboard does.
+# A331: treadmill_hiit_4x4 matches no cardio keyword and its primary_goal is
+# 'conditioning' — a word that also names weights sessions, so it cannot go in
+# GOAL_TIPO. The treadmill it requires is unambiguous.
+CARDIO_EQUIPMENT = {"treadmill"}
 
 
 # ── catalog ────────────────────────────────────────────────────────────────
@@ -353,7 +367,7 @@ def classify_planned_tipo(sid: str, meta: Dict[str, Any]) -> str:
         return "corda_indoor"
     if "gym_boulder" in equip:
         return "boulder_indoor"
-    if any(k in stem for k in CARDIO_KEYWORDS):
+    if equip & CARDIO_EQUIPMENT or any(k in stem for k in CARDIO_KEYWORDS):
         return "cardio"
     if any(k in stem for k in PESI_KEYWORDS):
         return "pesi"
@@ -365,6 +379,11 @@ def classify_planned_tipo(sid: str, meta: Dict[str, Any]) -> str:
     goal = meta.get("primary_goal") or ""
     if goal in GOAL_TIPO:
         return GOAL_TIPO[goal]
+    if not (sid or "").strip():
+        # A331: a completion entry with no session id names nothing — there is
+        # no session to classify. Blank, and said out loud.
+        print("# ATTENZIONE: riga senza session_id — tipo lasciato vuoto", file=sys.stderr)
+        return ""
     # Genuinely unrecognised. Never silent: a wrong tipo is invisible in a CSV.
     print(f"# ATTENZIONE: tipo non riconosciuto per '{sid}' (goal={goal or 'assente'}), "
           f"ripiego su boulder_indoor", file=sys.stderr)

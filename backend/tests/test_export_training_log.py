@@ -485,3 +485,58 @@ def test_catalog_session_is_not_hijacked_by_the_generated_branch():
         }]}]}},
     }
     assert etl.build_rows(state)[0]["tipo"] == "hangboard"
+
+
+# ── A331: tipo of sessions that are neither climbing nor weights ─────────────
+def _tipo_row(sid, status="done"):
+    state = {"session_completion_log": [{
+        "date": "2026-08-05", "session_id": sid, "status": status,
+        "completed_at": "2026-08-05T11:30:00+00:00",
+    }]}
+    return etl.build_rows(state)[0]
+
+
+def test_treadmill_hiit_is_cardio_not_bouldering():
+    """treadmill_hiit_4x4 matches no cardio keyword and its goal is the
+    ambiguous 'conditioning': it fell through to boulder_indoor, with a medium
+    finger load a treadmill never gave anyone."""
+    row = _tipo_row("treadmill_hiit_4x4")
+    assert (row["tipo"], row["carico_dita"]) == ("cardio", "")
+    assert _tipo_row("treadmill_zone2_cardio")["tipo"] == "cardio"   # unchanged
+
+
+def test_flexibility_and_yoga_are_mobilita():
+    for sid in ("flexibility_full", "yoga_recovery"):
+        row = _tipo_row(sid)
+        assert (row["tipo"], row["carico_dita"]) == ("mobilita", ""), sid
+    assert _tipo_row("flexibility_full", status="skipped")["tipo"] == "mobilita"
+
+
+def test_regeneration_follows_the_wall():
+    """No wall → mobilita; easy climbing on a wall stays climbing."""
+    assert _tipo_row("deload_recovery")["tipo"] == "mobilita"
+    assert _tipo_row("regeneration_easy")["tipo"] == "boulder_indoor"
+    assert _tipo_row("easy_climbing_deload")["tipo"] == "boulder_indoor"
+
+
+def test_weights_sessions_named_conditioning_stay_pesi():
+    """'conditioning' is not a cardio word: only the treadmill decides."""
+    assert _tipo_row("complementary_conditioning")["tipo"] == "pesi"
+    assert _tipo_row("heavy_conditioning_gym")["tipo"] == "pesi"
+
+
+def test_entry_without_session_id_has_a_blank_tipo(capsys):
+    row = _tipo_row("")
+    assert (row["tipo"], row["carico_dita"]) == ("", "")
+    assert "senza session_id" in capsys.readouterr().err
+
+
+def test_no_catalog_session_falls_back_to_the_climbing_default(capsys):
+    """Every session in the catalog has a type of its own: the 'unrecognised →
+    boulder_indoor' fallback must stay unused, so a new session cannot slip
+    into the climbing bucket unseen."""
+    catalog = etl.load_session_catalog()
+    assert len(catalog) > 30
+    for sid, meta in catalog.items():
+        etl.classify_planned_tipo(sid, meta)
+    assert "tipo non riconosciuto" not in capsys.readouterr().err

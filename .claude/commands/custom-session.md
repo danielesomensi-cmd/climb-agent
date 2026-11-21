@@ -20,6 +20,7 @@ python scripts/athlete_context.py --date YYYY-MM-DD                        # se 
 ```
 
 - Legge Supabase in sola lettura, a ogni lancio, e stampa l'età dello stato.
+- **«Recupero (Garmin)» (A331):** ultime 3 notti (sonno, HRV contro la banda personale, RHR, readiness) lette in sola lettura da `${HEALTH_VAULT_DIR:-~/Projects/health-vault}`, più i titoli dei «Completamento» delle ultime 48 h. Se manca: «dato non disponibile», il resto è invariato. Con l'avviso `RECOVERY_LOW` niente dita-hard né limit: proponi tecnica leggera o riposo. È un avviso, non un blocco, e il motore non lo usa. **Dati di salute: mai in un file del repo, in un commit, in un test o in un doc** (climb-agent è pubblico).
 - Se fallisce, **ti fermi** e lo dici: non componi a memoria.
 - Leggi anche `docs/training/athlete_plan.md` (almeno §2-§5). Il blocco «Note atleta» con i livelli delle scale e le tasche lo stampa già lo script.
 - Leggi la sezione **«Esercizi fatti negli ultimi 3 giorni»** (A314): cosa ha fatto davvero (serie fatte/previste, carico, feedback). La riga **«Da non ripetere oggi»** elenca gli accessori/core/prehab delle ultime 48 h: **non rimetterli** nella sessione nuova (mai lo stesso accessorio o core in giorni consecutivi), salvo richiesta esplicita di Daniele. Caso reale: `copenhagen_plank` composto a mano il 13 e il 14/10/2026, il secondo giorno 1 serie su 3. Il `--simulate` stampa `avviso: ripetizione: X fatto il D` per ogni riga della bozza già fatta nelle 48 h: alert, non blocco — se esce, cambia esercizio prima di mostrare la preview.

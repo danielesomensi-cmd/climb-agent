@@ -41,6 +41,7 @@ Exit codes: 0 ok, 1 bad arguments / fetch error, 3 no state for the user.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import subprocess
@@ -57,6 +58,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from backend.engine import athlete_context as ac  # noqa: E402
 from backend.engine import bw_ladders as _bw  # noqa: E402
+from backend.engine import recovery_context as rc  # noqa: E402
 from backend.engine import state_codec  # noqa: E402
 
 #: Daniele's internal user id (memory reference_prod_user_debug).
@@ -191,6 +193,49 @@ def load_from_files(state_file: str, archive_file: Optional[str], outdoor_file: 
         "archived_weeks": _read_json(archive_file),
         "outdoor_rows": _read_json(outdoor_file),
     }
+
+
+# ---------------------------------------------------------------------------
+# A331 — recovery (Garmin), read-only from a LOCAL private health-vault checkout
+# ---------------------------------------------------------------------------
+
+HEALTH_VAULT_ENV = "HEALTH_VAULT_DIR"
+HEALTH_VAULT_DEFAULT = "~/Projects/health-vault"
+
+
+def health_vault_dir() -> Path:
+    return Path(os.environ.get(HEALTH_VAULT_ENV) or HEALTH_VAULT_DEFAULT).expanduser()
+
+
+def read_recovery(today: date) -> Optional[Dict[str, Any]]:
+    """The «Recupero (Garmin)» section, or None. Never raises, never writes.
+
+    Health data stays where it is: this opens two files for reading and keeps
+    nothing on disk. A missing folder, a missing or unreadable file, a changed
+    header, a stale last row — all of them are "not available", not an error:
+    the rest of the context must work exactly as it does without this."""
+    try:
+        base = health_vault_dir()
+        with open(base / "garmin_daily.csv", newline="", encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        titles: List[Dict[str, Any]] = []
+        try:
+            titles = rc.completion_titles((base / "daily_log.md").read_text(encoding="utf-8"), today)
+        except Exception:
+            titles = []  # the notes are optional: the nights alone still make a section
+        return rc.build_recovery(rows, today, log_titles=titles)
+    except Exception:
+        return None
+
+
+def attach_recovery(ctx: Dict[str, Any], today: date) -> None:
+    """Set ``ctx["recovery"]`` (None when unavailable) and list its advisory
+    among the context warnings. CLI only: the engine context never has it."""
+    recovery = read_recovery(today)
+    ctx["recovery"] = recovery
+    for a in (recovery or {}).get("alerts") or []:
+        ctx.setdefault("warnings", []).append({"code": a["code"], "message": a["message"],
+                                               "reasons": a.get("reasons")})
 
 
 def plan_notes() -> Optional[str]:
@@ -533,6 +578,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ctx = ac.build_athlete_context(state, today, archived_weeks=data.get("archived_weeks"),
                                    outdoor_rows=data.get("outdoor_rows"),
                                    reduced_week_request=bool(args.reduced_week))
+    attach_recovery(ctx, today)
     sim = None
     if args.simulate:
         sim = simulate(state, _read_json(args.simulate) or {}, args.target_date, args.slot,

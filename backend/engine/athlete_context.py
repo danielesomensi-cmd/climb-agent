@@ -2077,6 +2077,12 @@ def render_text(ctx: Mapping[str, Any], *, plan_notes: Optional[str] = None,
         for line in plan_notes.splitlines():
             L.append(f"  {line}" if line.strip() else "")
 
+    if "recovery" in ctx:
+        # A331: only the CLI sets this key (private local data, never the API).
+        from backend.engine import recovery_context as _rec
+        L.append("")
+        L.extend(_rec.render_recovery(ctx.get("recovery")))
+
     warns = ctx.get("warnings") or []
     L.append("")
     L.append("## Avvisi")

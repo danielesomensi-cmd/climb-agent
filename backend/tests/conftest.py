@@ -6,6 +6,11 @@ import pytest
 
 # B165d: disable rate limiting during tests
 os.environ.setdefault("RATE_LIMIT_ENABLED", "0")
+# A331: scripts/athlete_context.py reads a recovery section from a LOCAL private
+# health-vault checkout. The suite must never open the real one (the output
+# would depend on the machine, and health data must stay out of test runs):
+# forced, not setdefault. Tests that need rows point it at a tmp_path.
+os.environ["HEALTH_VAULT_DIR"] = "/nonexistent/health-vault-for-tests"
 
 # Ensure repo root is importable so `import backend...` works in pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
