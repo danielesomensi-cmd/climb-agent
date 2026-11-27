@@ -28,6 +28,14 @@ import { FEEDBACK_CHIP } from "@/components/training/feedback-colors";
 import { cn } from "@/lib/utils";
 import { LimitProblemLogger } from "@/components/training/limit-problem-logger";
 import { MAX_SESSION_DURATION_S } from "@/lib/session-duration";
+import { CardioLogInputs } from "@/components/training/cardio-log-inputs";
+import {
+  cardioInputsFrom,
+  cardioLastLabel,
+  parseCardioInputs,
+  type CardioInputs,
+  type CardioLast,
+} from "@/lib/cardio-log";
 
 interface FeedbackDialogProps {
   open: boolean;
@@ -64,6 +72,12 @@ interface FeedbackDialogProps {
   slot?: string;
   /** A299: boulder display preference for the problem logger (render-only). */
   gradeSystem?: BoulderGradeSystem;
+  /**
+   * A332: the treadmill settings logged last time, per exercise_id — the
+   * pre-fill of the cardio rows (absent = never logged / not loaded). What the
+   * athlete leaves in the fields travels in `measures[exercise_id].cardio`.
+   */
+  cardioLast?: Record<string, CardioLast>;
 }
 
 /** Difficulty levels with mapping to backend values */
@@ -105,6 +119,7 @@ export function FeedbackDialog({
   estimatedMinutes,
   slot,
   gradeSystem = "font",
+  cardioLast,
 }: FeedbackDialogProps) {
   const [feedback, setFeedback] = useState<Record<string, string>>({});
   const estimatedMin = durationPrefillMinutes(estimatedMinutes, slot);
@@ -125,6 +140,13 @@ export function FeedbackDialog({
   // limit problem rows — no row exists until the athlete adds one.
   const [grades, setGrades] = useState<Record<string, string>>({});
   const [problems, setProblems] = useState<Record<string, LimitProblemDraft[]>>({});
+  // A332: treadmill settings — only what was typed lives in state, like the
+  // loads; untouched, the fields show (and submit) last time's settings.
+  const [cardioTyped, setCardioTyped] = useState<Record<string, CardioInputs>>({});
+
+  function cardioInputs(ex: FeedbackDialogExercise): CardioInputs {
+    return cardioTyped[ex.exercise_id] ?? cardioInputsFrom(ex.cardioLog, cardioLast?.[ex.exercise_id]);
+  }
 
   function setMeasure(exerciseId: string, patch: MeasureValues) {
     setMeasures((prev) => ({ ...prev, [exerciseId]: { ...(prev[exerciseId] ?? {}), ...patch } }));
@@ -137,6 +159,7 @@ export function FeedbackDialog({
     setPain(null);
     setGrades({});
     setProblems({});
+    setCardioTyped({});
     setDurationTyped(null);
   }
 
@@ -171,7 +194,13 @@ export function FeedbackDialog({
     const dur = Math.min(userEntered ? parsed : estimatedMin, MAX_SESSION_DURATION_S / 60);
     // B217: duration_source dropped — was a Potemkin field (never persisted
     // server-side, read only with hard-coded default).
-    onSubmit(rated, dur, loads, measures, pain, grades, problems);
+    // A332: the treadmill settings ride with the measures of their row.
+    const measured: Record<string, MeasureValues> = { ...measures };
+    for (const ex of exercises) {
+      const cardio = parseCardioInputs(ex.cardioLog, cardioInputs(ex));
+      if (cardio) measured[ex.exercise_id] = { ...(measured[ex.exercise_id] ?? {}), cardio };
+    }
+    onSubmit(rated, dur, loads, measured, pain, grades, problems);
     resetAll();
   }
 
@@ -240,6 +269,19 @@ export function FeedbackDialog({
                   hangMargin={measures[exercise.exercise_id]?.hangMargin}
                   onLastSetReps={(v) => setMeasure(exercise.exercise_id, { lastSetReps: v })}
                   onHangMargin={(v) => setMeasure(exercise.exercise_id, { hangMargin: v })}
+                />
+              )}
+
+              {/* A332: treadmill settings (incline / speed), pre-filled with last time's */}
+              {exercise.cardioLog && exercise.cardioLog.length > 0 && (
+                <CardioLogInputs
+                  idPrefix={exercise.exercise_id}
+                  fields={exercise.cardioLog}
+                  inputs={cardioInputs(exercise)}
+                  onChange={(next) =>
+                    setCardioTyped((prev) => ({ ...prev, [exercise.exercise_id]: next }))
+                  }
+                  hint={cardioLastLabel(cardioLast?.[exercise.exercise_id])}
                 />
               )}
 

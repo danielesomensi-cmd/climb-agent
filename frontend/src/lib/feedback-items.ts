@@ -18,6 +18,7 @@ import { asMeasure, measureFields, type MeasureValues } from "@/lib/measured-fee
 import { displayPrescribedGrade } from "@/lib/gradeUtils";
 import { limitFeedbackFields } from "@/lib/limit-problems";
 import { pickLoadUnit, type LoadUnit } from "@/lib/load-units";
+import { cardioItemFields, cardioLogOrUndefined, type CardioField } from "@/lib/cardio-log";
 import { realSetsFromInternal, totalSetsWithSides } from "@/lib/alt-sides";
 
 /** An exercise as the post-session FeedbackDialog needs to know it. */
@@ -50,6 +51,8 @@ export interface FeedbackDialogExercise {
   surface?: string;
   /** Test exercises carry their own measurement field: no grade input. */
   testField?: string;
+  /** A332: treadmill settings this row asks for (incline / speed), record-only. */
+  cardioLog?: CardioField[];
 }
 
 /**
@@ -153,6 +156,7 @@ export function extractFeedbackExercises(
       logProblems: boulderTarget.log_problems === true,
       surface: boulderTarget.surface_selected as string | undefined,
       testField: attributes.test_field as string | undefined,
+      cardioLog: cardioLogOrUndefined(ex),
     };
   });
 }
@@ -174,6 +178,9 @@ export function extractFeedbackExercises(
  * the target travels and the server holds it); `problems` the limit problem
  * rows, turned into the payload by the SAME `limitFeedbackFields` the guided
  * player uses (rows without an outcome are dropped).
+ *
+ * A332: the treadmill settings ride in `measures[exercise_id].cardio` and are
+ * sent as `cardio` on the rows that ask for them (record-only).
  */
 export function buildDialogFeedbackItems(
   exercises: FeedbackDialogExercise[],
@@ -195,6 +202,7 @@ export function buildDialogFeedbackItems(
       item,
       measureFields(ex.measure, { targetReps: ex.targetReps, ...(measures[ex.exercise_id] ?? {}) }),
     );
+    Object.assign(item, cardioItemFields(ex.cardioLog, measures[ex.exercise_id]?.cardio));
     const load = loads[ex.exercise_id];
     if (hasLoadInput(ex) && load != null && !Number.isNaN(load)) {
       item.used_external_load_kg = load;
@@ -373,6 +381,8 @@ export function buildGuidedFeedbackItems(
       item.completed_sets = ex.prescription.sets;
     }
     Object.assign(item, guidedMeasureFields(ex));
+    // A332: treadmill settings of a row that was done (record-only).
+    if (done) Object.assign(item, cardioItemFields(ex.cardioLog, ex.cardio));
     // Test measurement exercises: send the value as the field name directly
     if (ex.testField && ex.testMeasurement != null) {
       item[ex.testField] = ex.testMeasurement;

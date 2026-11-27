@@ -1,3 +1,4 @@
+import type { CardioField, CardioValues } from "@/lib/cardio-log";
 import type { HrTarget } from "@/lib/hr-zones";
 import type { LoadUnit } from "@/lib/load-units";
 // -----------------------------------------------------------------------
@@ -1124,6 +1125,8 @@ export interface GuidedExercise {
   cues?: string[];
   /** A316: heart-rate band of a cardio row (% of HRmax, from the catalog). */
   hrTarget?: HrTarget;
+  /** A332: treadmill settings this row asks for (incline / speed), from the catalog. */
+  cardioLog?: CardioField[];
 
   // Limitation system (B38)
   limitationWarning?: "monitor" | "active" | "severe";
@@ -1138,6 +1141,8 @@ export interface GuidedExercise {
   lastSetReps?: number;
   hangMargin?: HangMargin;
   hangHeldS?: number;
+  /** A332: treadmill settings the athlete logged (record-only). */
+  cardio?: CardioValues;
   usedLoadKg?: number;
   usedLoadKgRight?: number;
   usedLoadKgLeft?: number;

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  getCardioLast,
   getDailyQuote,
   getDailyTip,
   getMilestones,
@@ -69,6 +70,24 @@ export function useMilestones(enabled = true) {
     queryFn: getMilestones,
     staleTime: 5 * 60_000,
     enabled,
+  });
+}
+
+/**
+ * A332 — the treadmill settings logged last time, for the exercises that ask
+ * for them (`exerciseIds`; none → no request). Read-only and only a pre-fill:
+ * a failed read leaves the inputs empty, it never blocks a session.
+ */
+export function useCardioLast(exerciseIds: readonly string[], enabled = true) {
+  const ids = [...new Set(exerciseIds)].sort();
+  return useQuery({
+    queryKey: queryKeys.cardioLast(ids),
+    queryFn: () => getCardioLast(ids),
+    select: (data) => data.last ?? {},
+    // Always re-read when a player or the dialog opens: the session logged a
+    // moment ago (from any screen) is the new "last time".
+    staleTime: 0,
+    enabled: enabled && ids.length > 0,
   });
 }
 

@@ -17,6 +17,7 @@ export {
 } from "./use-free-session";
 export { useCatalogSessions, useCatalogExercises } from "./use-catalog";
 export {
+  useCardioLast,
   useDailyQuote,
   useDailyTip,
   useMilestones,

@@ -17,6 +17,7 @@
  * Every log entry built under this contract carries `feedback_contract: 2`.
  */
 
+import type { CardioValues } from "@/lib/cardio-log";
 import type { FeedbackMeasure, HangMargin, PainSite, SessionPain } from "@/lib/types";
 
 export const FEEDBACK_CONTRACT = 2;
@@ -108,6 +109,12 @@ export interface MeasureValues {
   hangMargin?: HangMargin;
   hangHeldS?: number;
   targetReps?: number;
+  /**
+   * A332: treadmill settings (incline / speed) of a cardio row. They ride with
+   * the measures so every player hands them over the same way; they are sent
+   * by `cardioItemFields` (lib/cardio-log), not by `measureFields`.
+   */
+  cardio?: CardioValues;
 }
 
 /**

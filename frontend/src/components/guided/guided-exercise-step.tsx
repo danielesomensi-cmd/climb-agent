@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AlertTriangle, ChevronDown, Heart, SkipForward, Lightbulb, Film, Info, Timer, Play, Square, MessageSquare } from "lucide-react";
+import { AlertTriangle, ChevronDown, Heart, History, SkipForward, Lightbulb, Film, Info, Timer, Play, Square, MessageSquare } from "lucide-react";
 import type { GuidedExercise, HangMargin, LimitProblem, LimitProblemDraft } from "@/lib/types";
 import { ExerciseTimer } from "@/components/guided/exercise-timer";
 import { FeedbackPills } from "@/components/guided/feedback-pills";
@@ -18,6 +18,15 @@ import { LadderBadge } from "@/components/training/ladder-badge";
 import { OVERHOLD_CAP_S, type MeasureValues } from "@/lib/measured-feedback";
 import { tapFeedback } from "@/lib/haptics";
 import { hrTargetLines } from "@/lib/hr-zones";
+import { CardioLogInputs } from "@/components/training/cardio-log-inputs";
+import {
+  cardioInputsFrom,
+  cardioLastLabel,
+  parseCardioInputs,
+  type CardioInputs,
+  type CardioLast,
+  type CardioValues,
+} from "@/lib/cardio-log";
 import { displayPrescribedGrade } from "@/lib/gradeUtils";
 import { formatLoad, loadInputLabel } from "@/lib/load-units";
 import { LimitProblemLogger } from "@/components/training/limit-problem-logger";
@@ -30,11 +39,19 @@ interface GuidedExerciseStepProps {
   bodyweightKg?: number;
   /** A316: athlete HRmax (bpm) — cardio rows show their band in bpm; null = in %. */
   hrMax?: number | null;
-  /** A295: `feedbackLabel` null = not rated; `measures` the optional last-set reps / hang margin / timed hold. A296: `problems` the limit problem log. */
+  /** A332: the treadmill settings logged last time on this exercise (null = never / not loaded). */
+  cardioLast?: CardioLast | null;
+  /** A295: `feedbackLabel` null = not rated; `measures` the optional last-set reps / hang margin / timed hold (A332: and the treadmill settings, `measures.cardio`). A296: `problems` the limit problem log. */
   onDone: (feedbackLabel: string | null, usedLoad?: number, usedGrade?: string, usedTotalLoad?: number, testMeasurement?: number, perHand?: { right?: number; left?: number; right_reps?: number; left_reps?: number }, measures?: MeasureValues, problems?: LimitProblem[], surface?: string) => void;
   onSkip: () => void;
   onSetChange?: (completedSets: number) => void;
   onNotesChange?: (notes: string) => void;
+  /**
+   * A332: the treadmill settings as they are typed (undefined = fields emptied).
+   * Kept on the row like the notes, so they are not lost when the row is closed
+   * without Done (all sets counted, then Skip or "Finish session early").
+   */
+  onCardioChange?: (cardio: CardioValues | undefined) => void;
   /** A307: name of the exercise after this one, for "Next · …" during rest. */
   nextExerciseName?: string;
   /**
@@ -122,10 +139,12 @@ export function GuidedExerciseStep({
   isTestSession,
   bodyweightKg,
   hrMax = null,
+  cardioLast = null,
   onDone,
   onSkip,
   onSetChange,
   onNotesChange,
+  onCardioChange,
   nextExerciseName,
   upNext,
 }: GuidedExerciseStepProps) {
@@ -142,7 +161,19 @@ export function GuidedExerciseStep({
     openSetRef.current = openSet;
   }, []);
   const measure = exercise.suggested.measure;
-  const measures: MeasureValues = { lastSetReps, hangMargin, hangHeldS };
+  // A332: treadmill settings. Only what the athlete typed lives in state
+  // (null = untouched): the pre-fill — what was logged on this row already,
+  // else last time's settings — is derived at render, so it shows up whenever
+  // the "last time" read lands and never overwrites a field being typed.
+  const cardioFields = exercise.cardioLog ?? [];
+  const [cardioTyped, setCardioTyped] = useState<CardioInputs | null>(null);
+  const cardioInputs = cardioTyped ?? cardioInputsFrom(cardioFields, exercise.cardio ?? cardioLast);
+  const measures: MeasureValues = {
+    lastSetReps,
+    hangMargin,
+    hangHeldS,
+    cardio: parseCardioInputs(cardioFields, cardioInputs),
+  };
   const [loadInput, setLoadInput] = useState("");
   const [loadInputRight, setLoadInputRight] = useState("");
   const [loadInputLeft, setLoadInputLeft] = useState("");
@@ -341,6 +372,7 @@ export function GuidedExerciseStep({
     setHangHeldS(exercise.hangHeldS);
     setProblems(exercise.problems ?? []);
     setSurface(exercise.chosenSurface ?? exercise.suggested.surface);
+    setCardioTyped(null);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [exercise]);
 
@@ -368,6 +400,8 @@ export function GuidedExerciseStep({
   })();
   const heroLine = prescriptionLines[0] ?? null;
   const hrLines = hrTargetLines(exercise.hrTarget, hrMax);
+  // A332: what the treadmill was set to last time, next to the heart-rate band.
+  const cardioLastLine = cardioFields.length > 0 ? cardioLastLabel(cardioLast) : null;
   // The "Load: X kg" line is dropped only when the hero already shows that load.
   const heroShowsPrescribedLoad =
     heroTarget != null && !!exercise.prescription.loadKg &&
@@ -616,6 +650,14 @@ export function GuidedExerciseStep({
         )}
         {hrLines.length > 0 && hrMax == null && (
           <p className="text-xs text-muted-foreground">Set your max heart rate in Settings to see these in bpm.</p>
+        )}
+
+        {/* A332: last time's treadmill settings — the starting point for today */}
+        {cardioLastLine && (
+          <div className="flex items-start gap-2 text-sm text-muted-foreground tabular-nums" data-testid="cardio-last">
+            <History className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>{cardioLastLine}</span>
+          </div>
         )}
 
         {/* Exercise timer — timed work, multi-set rest, or rest between reps (hasExerciseTimer) */}
@@ -1147,6 +1189,24 @@ export function GuidedExerciseStep({
                 hangMargin={hangMargin}
                 onLastSetReps={setLastSetReps}
                 onHangMargin={setHangMargin}
+              />
+            )}
+
+            {/* A332: treadmill settings actually used (pre-filled with last time's) */}
+            {cardioFields.length > 0 && (
+              <CardioLogInputs
+                idPrefix={exercise.exerciseId}
+                fields={cardioFields}
+                inputs={cardioInputs}
+                onChange={(next) => {
+                  setCardioTyped(next);
+                  onCardioChange?.(parseCardioInputs(cardioFields, next));
+                }}
+                hint={
+                  cardioLastLine && cardioTyped == null && !exercise.cardio
+                    ? "Pre-filled from last time — edit if today was different."
+                    : "Saved with the session and shown here next time."
+                }
               />
             )}
 

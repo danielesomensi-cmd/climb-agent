@@ -61,6 +61,7 @@ import { expandEquipment } from "@/lib/equipment-filter";
 import { walkResolvedBlocks } from "@/lib/session-blocks";
 import { formatSessionName } from "@/lib/format";
 import { formatLoad, pickLoadUnit } from "@/lib/load-units";
+import { asCardioValues, cardioLogOrUndefined, formatCardio } from "@/lib/cardio-log";
 import { DailyCueLine } from "@/components/training/daily-cue-banner";
 
 // B396 — its own chunk, fetched on the first "Add exercise" (it was inlined
@@ -219,6 +220,7 @@ function buildGuidedExercise(inst: Record<string, unknown>): GuidedExercise {
     videoUrl: (inst.video_url as string | undefined) ?? undefined,
     cues: (inst.cues as string[] | undefined) ?? undefined,
     hrTarget: (inst.hr_target as GuidedExercise["hrTarget"]) ?? undefined,  // A316
+    cardioLog: cardioLogOrUndefined(inst),  // A332
     status: "pending",
     feedbackLabel: null,  // A295: nothing pre-selected
     testField: (inst.attributes as Record<string, unknown> | undefined)?.test_field as string | undefined,
@@ -1067,6 +1069,12 @@ export function SessionCard({
                     else prescription.push(`${ex.sets} sets`);
                     if (ex.load_kg > 0) prescription.push(formatLoad(ex.load_kg, ex.load_unit));
                     if (ex.rest_between_sets_seconds != null) prescription.push(`rest ${ex.rest_between_sets_seconds}s`);
+                    // A332: treadmill settings logged when the session was played.
+                    const cardioLine = isDone
+                      ? formatCardio(asCardioValues(
+                          session.actual_exercises?.find((a) => a.exercise_id === ex.exercise_id)?.cardio,
+                        ))
+                      : "";
                     return (
                       <div key={`${ex.exercise_id}-${i}`} className="rounded-md border px-3 py-2 text-sm">
                         <div className="flex items-center justify-between gap-2">
@@ -1079,6 +1087,11 @@ export function SessionCard({
                         </div>
                         {ex.notes && (
                           <p className="text-xs text-muted-foreground mt-0.5">{ex.notes}</p>
+                        )}
+                        {cardioLine && (
+                          <p className="text-xs text-muted-foreground mt-0.5" data-testid="cardio-actual">
+                            Treadmill: {cardioLine}
+                          </p>
                         )}
                         {ex.cues && ex.cues.length > 0 && (
                           <ul className="mt-1.5 space-y-0.5">

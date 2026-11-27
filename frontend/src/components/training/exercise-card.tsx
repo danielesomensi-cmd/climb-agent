@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChevronRight } from "lucide-react";
 import type { ActualExercise } from "@/lib/types";
 import { formatLoad, type LoadUnit } from "@/lib/load-units";
+import { asCardioValues, formatCardio } from "@/lib/cardio-log";
 import { ExerciseDetailSheet } from "@/components/training/exercise-detail-sheet";
 
 // A286 — mappa colori condivisa (era duplicata e divergente in 3 file).
@@ -109,6 +110,9 @@ export function ExerciseCard({ exercise, feedbackLevel, actual, rawExercise, mod
   const loadDiff = hasLoadDelta ? usedExternal - prescribedExternal : 0;
   const loadDeltaColor = loadDiff > 0 ? "text-green-400" : loadDiff < 0 ? "text-orange-400" : "text-muted-foreground";
 
+  // A332: treadmill settings logged for this row ("6% · 10.5 km/h · recovery 7 km/h")
+  const cardioLine = formatCardio(asCardioValues(actual?.cardio));
+
   // A139: Test result detection
   const isTest = exercise.category === "test" || exercise.category === "test_measurement";
   const testField = exercise.testField;
@@ -202,6 +206,13 @@ export function ExerciseCard({ exercise, feedbackLevel, actual, rawExercise, mod
           {actual?.used_grade && (
             <p className="text-[11px] text-muted-foreground/70 mt-0.5">
               Grade: {actual.used_grade}
+            </p>
+          )}
+
+          {/* A332: treadmill settings the session was run at */}
+          {cardioLine && (
+            <p className="text-[11px] text-muted-foreground/70 mt-0.5" data-testid="cardio-actual">
+              Treadmill: {cardioLine}
             </p>
           )}
 

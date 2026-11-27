@@ -3,6 +3,7 @@ import { anchoredLoadNotes } from "@/lib/anchored-load";
 import { asMeasure } from "@/lib/measured-feedback";
 import { asLadder } from "@/lib/bw-ladder";
 import { pickLoadUnit } from "@/lib/load-units";
+import { cardioLogOrUndefined } from "@/lib/cardio-log";
 
 /** A298: "custom_cs_ab12" → "cs_ab12" (the promotion tap rewrites that session). */
 function customSessionIdOf(sessionId: string): string | undefined {
@@ -416,6 +417,7 @@ export function buildGuidedStateFromExercises(
       },
       cues: (ex.cues as string[] | undefined) ?? undefined,
       hrTarget: (ex.hr_target as GuidedExercise["hrTarget"]) ?? undefined,  // A316
+      cardioLog: cardioLogOrUndefined(ex),  // A332
       videoUrl: (ex.video_url as string | undefined) ?? undefined,
       status: "pending",
       feedbackLabel: null,  // A295: nothing pre-selected

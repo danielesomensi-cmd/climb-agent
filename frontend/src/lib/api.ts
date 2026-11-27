@@ -5,6 +5,7 @@ import {
   type DaySessionRef,
   type SessionNotInPlanInfo,
 } from "@/lib/session-not-in-plan";
+import type { CardioLast } from "@/lib/cardio-log";
 import type { LoadUnit } from "@/lib/load-units";
 import type { AutoReschedule } from "@/lib/auto-reschedule";
 import type {
@@ -825,6 +826,12 @@ export const postFeedback = (data: {
     notifyAdaptiveSuggestion(res?.adaptive_suggestion);
     return res;
   });
+
+// A332 — treadmill settings logged last time, per exercise (read-only).
+export const getCardioLast = (exerciseIds: readonly string[]) =>
+  request<{ last: Record<string, CardioLast> }>(
+    `/api/cardio-log/last?${exerciseIds.map((id) => `exercise_id=${encodeURIComponent(id)}`).join("&")}`,
+  );
 
 // A298 — bodyweight ladders
 export const resolveLadderPromotion = (

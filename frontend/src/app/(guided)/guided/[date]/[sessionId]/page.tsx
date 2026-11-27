@@ -34,9 +34,11 @@ import { readServerRuling, useServerRuling, useSubscription } from "@/lib/hooks/
 import { useSubmitLock } from "@/lib/hooks/use-submit-lock";
 import { useWakeLock } from "@/lib/hooks/use-wake-lock";
 import { useUserState } from "@/lib/hooks/use-state";
+import { useCardioLast } from "@/lib/hooks/queries/use-misc";
 import { hrMaxFromState } from "@/lib/hr-zones";
 import type { GuidedSessionState, GuidedExercise, LimitProblem, SessionPain, WeekPlan } from "@/lib/types";
 import type { MeasureValues } from "@/lib/measured-feedback";
+import type { CardioValues } from "@/lib/cardio-log";
 
 // ---------------------------------------------------------------------------
 // localStorage helpers
@@ -203,6 +205,13 @@ export default function GuidedSessionPage() {
   const hasHrTarget = !!state?.exercises.some((ex) => ex.hrTarget);
   const { state: userState } = useUserState(authLoaded && hasHrTarget);
   const hrMax = hrMaxFromState(userState);
+  // A332: the treadmill settings logged last time, for the rows that ask for
+  // them — same Clerk gate as above (a tokenless GET is a 401 → /sign-in).
+  // Only a pre-fill: while it loads, or if it fails, the inputs start empty.
+  const cardioIds = (state?.exercises ?? [])
+    .filter((ex) => (ex.cardioLog?.length ?? 0) > 0)
+    .map((ex) => ex.exerciseId);
+  const { data: cardioLast } = useCardioLast(cardioIds, authLoaded);
 
   // Ref to always have latest state for the beforeunload handler
   const stateRef = useRef(state);
@@ -513,6 +522,8 @@ export default function GuidedSessionPage() {
             lastSetReps: measures?.lastSetReps,
             hangMargin: measures?.hangMargin,
             hangHeldS: measures?.hangHeldS,
+            // A332: treadmill settings (undefined = nothing logged)
+            cardio: measures?.cardio,
             // A296: limit problem log (undefined = not logged)
             problems: problems && problems.length > 0 ? problems : undefined,
             // A299: the wall picked in the logger (custom/adhoc limit rows).
@@ -697,6 +708,8 @@ export default function GuidedSessionPage() {
         qc.invalidateQueries({ queryKey: queryKeys.state });
         // A245 G-3 (F36): loads just changed — drop cached resolutions.
         qc.invalidateQueries({ queryKey: queryKeys.sessionResolveAll });
+        // A332: this session's treadmill settings are the new "last time".
+        qc.invalidateQueries({ queryKey: queryKeys.cardioLastAll });
       } catch (err) {
         // B414 (ORPHAN): the session is no longer on that day of the plan —
         // the server saved nothing. Not a network error: keep the exact body
@@ -819,6 +832,16 @@ export default function GuidedSessionPage() {
     (notes: string) => {
       if (!state) return;
       updateExercise(state.currentIndex, { notes: notes || undefined });
+    },
+    [state, updateExercise]
+  );
+
+  // A332: treadmill settings, stored as typed (like the notes) — a row closed
+  // without Done but with every set counted still sends them.
+  const handleCardioChange = useCallback(
+    (cardio: CardioValues | undefined) => {
+      if (!state) return;
+      updateExercise(state.currentIndex, { cardio });
     },
     [state, updateExercise]
   );
@@ -1034,10 +1057,12 @@ export default function GuidedSessionPage() {
                 isTestSession={state.isTestSession}
                 bodyweightKg={state.bodyweightKg}
                 hrMax={hrMax}
+                cardioLast={cardioLast?.[currentExercise.exerciseId] ?? null}
                 onDone={handleDone}
                 onSkip={handleSkip}
                 onSetChange={handleSetChange}
                 onNotesChange={handleNotesChange}
+                onCardioChange={handleCardioChange}
                 nextExerciseName={(() => {
                   const next = state.exercises[state.currentIndex + 1];
                   return next ? next.name || next.exerciseId.replace(/_/g, " ") : undefined;

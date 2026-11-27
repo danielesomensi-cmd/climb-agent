@@ -58,6 +58,10 @@ export const queryKeys = {
   // Milestones (A239)
   milestones: ["milestones"] as const,
 
+  // A332: last logged treadmill settings, per set of exercise ids (sorted).
+  cardioLast: (exerciseIds: readonly string[]) => ["cardio-log", "last", ...exerciseIds] as const,
+  cardioLastAll: ["cardio-log", "last"] as const,
+
   // Quotes
   // B396 review — the daily quote is persisted (query-persist) with a 24 h
   // staleTime: keyed without the day, reopening the app the next morning

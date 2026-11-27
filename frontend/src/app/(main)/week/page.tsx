@@ -29,7 +29,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ChevronDown, BarChart3, Check, NotebookText } from "lucide-react";
-const FeedbackDialog = dynamic(() => import("@/components/training/feedback-dialog").then((m) => m.FeedbackDialog), { ssr: false });
+// A332: the dialog + the "last time" treadmill settings of its cardio rows.
+const FeedbackDialog = dynamic(() => import("@/components/training/session-feedback-dialog").then((m) => m.SessionFeedbackDialog), { ssr: false });
 import { useRouter } from "next/navigation";
 import { applyOverride, quickAddSession,
   ApiError, addExerciseToSession, apiErrorDetail, applyEvents, checkKeyConflicts, postFeedback, getOutdoorLogByDate, deleteFreeSession, getPitchLadder, setOutdoorPlan } from "@/lib/api";
@@ -1242,6 +1243,7 @@ export default function WeekPage() {
         estimatedMinutes={feedbackEstimatedMin}
         slot={feedbackSlot}
         gradeSystem={boulderGradeSystemOf(stateQuery.data)}
+        authReady={authReady}
       />
 
       {/* Gym/location picker dialog */}

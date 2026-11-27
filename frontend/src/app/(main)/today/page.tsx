@@ -23,7 +23,8 @@ import { WeatherCard } from "@/components/training/weather-card";
 import { CoachCard } from "@/components/training/coach-card";
 import { Banner } from "@/components/training/banner";
 import { Button } from "@/components/ui/button";
-const FeedbackDialog = dynamic(() => import("@/components/training/feedback-dialog").then((m) => m.FeedbackDialog), { ssr: false });
+// A332: the dialog + the "last time" treadmill settings of its cardio rows.
+const FeedbackDialog = dynamic(() => import("@/components/training/session-feedback-dialog").then((m) => m.SessionFeedbackDialog), { ssr: false });
 const QuickAddDialog = dynamic(() => import("@/components/training/quick-add-dialog").then((m) => m.QuickAddDialog), { ssr: false });
 const ReplanDialog = dynamic(() => import("@/components/training/replan-dialog").then((m) => m.ReplanDialog), { ssr: false });
 const MoveSessionDialog = dynamic(() => import("@/components/training/move-session-dialog").then((m) => m.MoveSessionDialog), { ssr: false });
@@ -1690,6 +1691,7 @@ function TodayContent() {
         estimatedMinutes={feedbackEstimatedMin}
         slot={feedbackSlot}
         gradeSystem={boulderGradeSystemOf(stateQuery.data)}
+        authReady={authReady}
       />
 
       {/* Replan dialog */}
