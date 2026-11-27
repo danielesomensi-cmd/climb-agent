@@ -167,6 +167,22 @@ Structured cardio band as a percentage of the athlete's max heart rate. Set on f
 
 The resolver copies it as-is onto the resolved instance (only when present; nothing is computed and selection is unaffected). Custom sessions get it from the catalog **at read time** (like `alt_sides`; done/skipped sessions are returned as saved). The bpm are computed only at display (`frontend/src/lib/hr-zones.ts`) and in the coach prompt (`backend/engine/hr_zones.py`): low end rounded up, high end rounded down, so the bpm band never leaves the % band. No age formula anywhere — without a recorded HRmax the band stays a percentage.
 
+#### Treadmill settings log (`attributes.cardio_log`, A332)
+
+The settings a cardio row lets the athlete record, in the order they are shown. Set on `treadmill_incline_walk` (`["incline_pct", "speed_kmh"]`) and `treadmill_hiit_4x4` (`["incline_pct", "speed_kmh", "recovery_speed_kmh"]`):
+
+```json
+"attributes": {"cardio_log": ["incline_pct", "speed_kmh", "recovery_speed_kmh"]}
+```
+
+- `incline_pct` — treadmill incline in % (0..40).
+- `speed_kmh` — belt speed of the work (or of the whole steady effort), km/h (0.5..30).
+- `recovery_speed_kmh` — belt speed of the easy jog between intervals, km/h (0.5..30).
+
+Record-only: selection, loads and progression never read it. The resolver copies `attributes` as they are, so a resolved instance carries `attributes.cardio_log`; custom rows get a top-level `cardio_log` from the catalog **at read time** (like `hr_target`; done/skipped sessions are returned as saved). Unknown names are ignored (`cardio_log.log_fields`).
+
+**Feedback item field `cardio`** (`exercise_feedback_v1`, optional): `{incline_pct?, speed_kmh?, recovery_speed_kmh?}` — what the treadmill was set to. Cleaned by the router (`cardio_log.sanitize_item`: unknown keys and out-of-range values dropped with a warning, one decimal, never a 4xx) and stored with the item in the session's `actual_exercises`. No working load, ladder or state key is written. "Last time" is `GET /api/cardio-log/last`, a read over those stored rows (`cardio_log.last_settings`: most recent **done** session, rows sent `completed: false` skipped).
+
 #### Heart-rate profile (`body.hr_max_bpm`, `body.hr_rest_bpm`, `body.hr_max_source`, A316)
 
 Optional fields written by Settings → Profile into `assessment.body` and mirrored into top-level `body` (the B270 flow). Readers take `body` first, then `assessment.body`; out-of-range values count as absent.

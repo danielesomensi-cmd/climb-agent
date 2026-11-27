@@ -805,7 +805,7 @@
    ]
   },
   "advanced|2026-10-07|treadmill_zone2_cardio": {
-   "digest": "0d5c042b47d7f6afbc064bdfca0603df545fdd223b38e461f5488f9b34917846",
+   "digest": "b106ca7ea585fe9dbfe063ace5a03a1a8f6752874190937085403f4f1a5a9686",
    "exercise_ids": [
     "treadmill_incline_walk",
     "arch_hold",
@@ -1327,7 +1327,7 @@
    ]
   },
   "advanced|2026-10-21|treadmill_zone2_cardio": {
-   "digest": "93efe13e81dfb7b9e78bdb3dc8e508ef1c0e43b84da0aa8d39edc43b7fc11d07",
+   "digest": "9bd462ce8816cc5dce5bfbbf3d1f4f53db90b7a4b3923ad1d41dcfc2420211ee",
    "exercise_ids": [
     "treadmill_incline_walk",
     "arch_hold",
@@ -1860,7 +1860,7 @@
    ]
   },
   "intermediate|2026-10-07|treadmill_zone2_cardio": {
-   "digest": "0d5c042b47d7f6afbc064bdfca0603df545fdd223b38e461f5488f9b34917846",
+   "digest": "b106ca7ea585fe9dbfe063ace5a03a1a8f6752874190937085403f4f1a5a9686",
    "exercise_ids": [
     "treadmill_incline_walk",
     "arch_hold",
@@ -2382,7 +2382,7 @@
    ]
   },
   "intermediate|2026-10-21|treadmill_zone2_cardio": {
-   "digest": "93efe13e81dfb7b9e78bdb3dc8e508ef1c0e43b84da0aa8d39edc43b7fc11d07",
+   "digest": "9bd462ce8816cc5dce5bfbbf3d1f4f53db90b7a4b3923ad1d41dcfc2420211ee",
    "exercise_ids": [
     "treadmill_incline_walk",
     "arch_hold",
@@ -2915,7 +2915,7 @@
    ]
   },
   "untested|2026-10-07|treadmill_zone2_cardio": {
-   "digest": "0d5c042b47d7f6afbc064bdfca0603df545fdd223b38e461f5488f9b34917846",
+   "digest": "b106ca7ea585fe9dbfe063ace5a03a1a8f6752874190937085403f4f1a5a9686",
    "exercise_ids": [
     "treadmill_incline_walk",
     "arch_hold",
@@ -3437,7 +3437,7 @@
    ]
   },
   "untested|2026-10-21|treadmill_zone2_cardio": {
-   "digest": "93efe13e81dfb7b9e78bdb3dc8e508ef1c0e43b84da0aa8d39edc43b7fc11d07",
+   "digest": "9bd462ce8816cc5dce5bfbbf3d1f4f53db90b7a4b3923ad1d41dcfc2420211ee",
    "exercise_ids": [
     "treadmill_incline_walk",
     "arch_hold",

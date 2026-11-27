@@ -39,6 +39,7 @@ from backend.engine.target_refresh import refresh_edited_session_targets
 from backend.engine.weekly_override import merge_override_into_availability
 from backend.engine import retest_policy as _retest_policy
 from backend.engine import anchored_load as _anchored
+from backend.engine import cardio_log as _cardio_log
 
 logger = logging.getLogger(__name__)
 
@@ -299,6 +300,10 @@ def _with_custom_anchored_loads(week_plan: dict, state: dict, archived_weeks: Op
                         _hr = (catalog.get(ex.get("exercise_id") or "") or {}).get("hr_target")
                         if _hr:
                             ex["hr_target"] = dict(_hr)
+                        # A332: the treadmill settings the row asks for, at read.
+                        _cardio = _cardio_log.log_fields(catalog.get(ex.get("exercise_id") or ""))
+                        if _cardio:
+                            ex[_cardio_log.CATALOG_KEY] = _cardio
     return out
 
 

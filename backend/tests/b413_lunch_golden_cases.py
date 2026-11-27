@@ -91,6 +91,15 @@ A328 (D288 R3) added 4 keys, ``advanced`` / ``intermediate`` × the two C272
 slots, for the new session ``deload_finger_touch``; no existing key changed —
 the ``daniele`` deload lunches of 2026-12-01 included (no second set cut on
 top of A312).
+
+A332 changed 10 keys, digest only: ``treadmill_zone2_cardio`` × ``advanced`` /
+``intermediate`` × the two C272 slots and ``treadmill_hiit_4x4`` × the six
+``daniele`` slots (Work has a treadmill). The two treadmill exercises gain the
+catalog attribute ``attributes.cardio_log`` (settings the player asks for,
+record-only), copied by the resolver with the other attributes. Same ids, same
+order, same doses. Checked under pytest: ``compute()`` on the catalog with
+that attribute removed — byte-identical to origin/main @ 13b6c9f — gives back
+the previous fixture key for key.
 """
 
 from __future__ import annotations

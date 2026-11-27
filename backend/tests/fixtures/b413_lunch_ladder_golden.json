@@ -490,7 +490,7 @@
   ]
  },
  "advanced|2026-10-07|treadmill_zone2_cardio": {
-  "digest": "c7a6b888ab378b1ff33d2e46fde5ba16362e3c6aff07d9925d45bb16cd650390",
+  "digest": "95acb69ca0fcba86bc9383256ff55c4c49723a13abed67d3918931cda6a68baf",
   "exercise_ids": [
    "treadmill_incline_walk",
    "arch_hold",
@@ -1012,7 +1012,7 @@
   ]
  },
  "advanced|2026-10-21|treadmill_zone2_cardio": {
-  "digest": "a6ee5dc60138bcfa1ff76599f1068b612ae2ede4872901e5141e39c443497c29",
+  "digest": "0ece0c01f878a2cf1e95e98a7b7ebdbe84ef1170fcce310e43efa6e34271bb2e",
   "exercise_ids": [
    "treadmill_incline_walk",
    "arch_hold",
@@ -1083,7 +1083,7 @@
   ]
  },
  "daniele|2026-10-13|base|treadmill_hiit_4x4": {
-  "digest": "13a8c0f23d4b2b1e219da0334377a3a5a2957eebfbaf363f1c658fd14d935c21",
+  "digest": "68f1d27d1f23c9bf92dfb8988ee849a9abe1c3c467f74dd0d46d016d2e85f9a1",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1134,7 +1134,7 @@
   ]
  },
  "daniele|2026-10-13|strength_power|treadmill_hiit_4x4": {
-  "digest": "13a8c0f23d4b2b1e219da0334377a3a5a2957eebfbaf363f1c658fd14d935c21",
+  "digest": "68f1d27d1f23c9bf92dfb8988ee849a9abe1c3c467f74dd0d46d016d2e85f9a1",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1185,7 +1185,7 @@
   ]
  },
  "daniele|2026-10-27|power_endurance|treadmill_hiit_4x4": {
-  "digest": "13a8c0f23d4b2b1e219da0334377a3a5a2957eebfbaf363f1c658fd14d935c21",
+  "digest": "68f1d27d1f23c9bf92dfb8988ee849a9abe1c3c467f74dd0d46d016d2e85f9a1",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1236,7 +1236,7 @@
   ]
  },
  "daniele|2026-11-10|performance|treadmill_hiit_4x4": {
-  "digest": "13a8c0f23d4b2b1e219da0334377a3a5a2957eebfbaf363f1c658fd14d935c21",
+  "digest": "68f1d27d1f23c9bf92dfb8988ee849a9abe1c3c467f74dd0d46d016d2e85f9a1",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1287,7 +1287,7 @@
   ]
  },
  "daniele|2026-11-17|performance|treadmill_hiit_4x4": {
-  "digest": "13a8c0f23d4b2b1e219da0334377a3a5a2957eebfbaf363f1c658fd14d935c21",
+  "digest": "68f1d27d1f23c9bf92dfb8988ee849a9abe1c3c467f74dd0d46d016d2e85f9a1",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1338,7 +1338,7 @@
   ]
  },
  "daniele|2026-12-01|deload|treadmill_hiit_4x4": {
-  "digest": "0ae1c1beb56e97f188d51893e344445876f9ea4e5553dcdc4ce48a27a6f0c74e",
+  "digest": "11342d25d51446d8dae649c9c056d5b005427142aecb407ef2e437a54b948687",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1851,7 +1851,7 @@
   ]
  },
  "intermediate|2026-10-07|treadmill_zone2_cardio": {
-  "digest": "c7a6b888ab378b1ff33d2e46fde5ba16362e3c6aff07d9925d45bb16cd650390",
+  "digest": "95acb69ca0fcba86bc9383256ff55c4c49723a13abed67d3918931cda6a68baf",
   "exercise_ids": [
    "treadmill_incline_walk",
    "arch_hold",
@@ -2373,7 +2373,7 @@
   ]
  },
  "intermediate|2026-10-21|treadmill_zone2_cardio": {
-  "digest": "a6ee5dc60138bcfa1ff76599f1068b612ae2ede4872901e5141e39c443497c29",
+  "digest": "0ece0c01f878a2cf1e95e98a7b7ebdbe84ef1170fcce310e43efa6e34271bb2e",
   "exercise_ids": [
    "treadmill_incline_walk",
    "arch_hold",

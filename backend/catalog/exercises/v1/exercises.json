@@ -14599,6 +14599,12 @@
         "base",
         "deload"
       ],
+      "attributes": {
+        "cardio_log": [
+          "incline_pct",
+          "speed_kmh"
+        ]
+      },
       "hr_target": {
         "basis": "hr_max",
         "work_pct": [
@@ -14660,6 +14666,13 @@
       "sources": [
         "https://pubmed.ncbi.nlm.nih.gov/17414804/"
       ],
+      "attributes": {
+        "cardio_log": [
+          "incline_pct",
+          "speed_kmh",
+          "recovery_speed_kmh"
+        ]
+      },
       "hr_target": {
         "basis": "hr_max",
         "work_pct": [

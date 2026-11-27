@@ -18,6 +18,7 @@ from backend.api.deps import (
     save_state,
 )
 from backend.api.models import CustomSessionCreateRequest, CustomSessionUpdateRequest
+from backend.engine import cardio_log as _cardio_log
 from backend.engine.load_units import load_unit_of
 from backend.engine.adhoc_prescription import propose_exercise_prescription
 from backend.engine.progression_v1 import limit_grade_target
@@ -390,6 +391,12 @@ def enrich_custom_sessions_for_play(sessions: list) -> list:
                 ex["hr_target"] = dict(_hr)
             else:
                 ex.pop("hr_target", None)
+            # A332: the treadmill settings the row asks for, derived at read too.
+            _cardio = _cardio_log.log_fields(catalog.get(ex.get("exercise_id") or ""))
+            if _cardio:
+                ex[_cardio_log.CATALOG_KEY] = _cardio
+            else:
+                ex.pop(_cardio_log.CATALOG_KEY, None)
             # B370: sessions saved before the rest default existed get it at read.
             _fill_rest_default(ex, catalog)
             # A295: the measure the player may ask for (last-set reps, hang

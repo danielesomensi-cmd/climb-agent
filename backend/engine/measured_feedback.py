@@ -689,6 +689,10 @@ def sanitize_log_entry(log_entry: Dict[str, Any]) -> List[str]:
         from backend.engine.bw_progression import sanitize_item as _bw_sanitize
 
         _bw_sanitize(item, warnings)
+        # A332: treadmill settings (incline / speed) — record-only.
+        from backend.engine.cardio_log import sanitize_item as _cardio_sanitize
+
+        _cardio_sanitize(item, warnings)
         if "problems" in item:
             # A296: limit problem log — invalid rows dropped one by one.
             from backend.engine.limit_log import sanitize_problems

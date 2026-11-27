@@ -21,6 +21,7 @@ from backend.api.routers import (
     assessment,
     body_part_picker,
     bw_progression,
+    cardio_log,
     catalog,
     coach,
     custom_session,
@@ -181,6 +182,7 @@ app.include_router(mobility.router)
 app.include_router(weather.router)
 app.include_router(coach.router)
 app.include_router(bw_progression.router)
+app.include_router(cardio_log.router)
 app.include_router(retest.router)
 app.include_router(quaderno.router)
 

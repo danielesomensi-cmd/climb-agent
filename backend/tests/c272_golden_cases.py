@@ -179,6 +179,16 @@ A328 (D288 R3) added 6 keys, one per profile × date, for the new session
 conditions, ladder stage off); no existing key changed — the slots are not
 deload dates, so the ``deload_sets: 0.5`` of the technique drills is dropped
 unread (A312) and ``technique_focus_gym`` is byte-identical.
+
+A332 changed 6 keys, all ``treadmill_zone2_cardio`` (3 profiles × 2 dates),
+digest only: ``treadmill_incline_walk`` gains the catalog attribute
+``attributes.cardio_log`` (the treadmill settings the player asks for,
+record-only), which the resolver copies with the other attributes. Same ids,
+same order, same prescriptions; ``other_engines`` unchanged. Checked under
+pytest (ladder stage off): ``compute()`` on the catalog with that attribute
+removed — byte-identical to origin/main @ 13b6c9f — gives back the previous
+fixture key for key. ``treadmill_hiit_4x4`` carries the attribute too but its
+strict pin fails on these profiles (no treadmill), so its keys do not move.
 """
 
 from __future__ import annotations
