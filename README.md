@@ -15,7 +15,7 @@ Methodology: Hörst 4-3-2-1 adaptive periodization with DUP (Daily Undulating Pe
 | Templates | 19 |
 | API endpoints | 105 |
 | Frontend pages | 46 |
-| Frontend components | 162 |
+| Frontend components | 164 |
 <!-- STATUS_TABLE_END -->
 
 ## Architecture
