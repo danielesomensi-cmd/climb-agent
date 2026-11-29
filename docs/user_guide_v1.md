@@ -129,7 +129,7 @@ profile without an account — nothing entered there is stored.
 
 ### Performance (2 weeks)
 
-**What you'll do**: Reduced volume, maintained intensity. Projecting, route practice, quality climbing. Each gym projecting session starts with 2-3 practice falls after the warm-up, before the first burn, so you commit to the attempts instead of taking.
+**What you'll do**: Reduced volume, maintained intensity. Projecting, route practice, quality climbing. Each gym projecting session starts with 2-3 practice falls after the warm-up, before the first burn, so you commit to the attempts instead of taking. Once you have tested your fingers, the limit session also keeps a short max-hang dose — 3 hangs of 7 seconds at your phase working load, right after the finger ramp-up and before the limit problems — so the finger strength of the earlier phases does not fade (the same dose sits in the limit session of Power Endurance). Without a hangboard at the gym it is left out.
 
 **What it feels like**: You're tapering. Volume drops 40–60%, but intensity stays high. Your body is consolidating all the gains from previous phases. This is where you send.
 

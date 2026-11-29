@@ -117,6 +117,51 @@ def _apply_deload_sets(
         out["deload_sets_applied"] = True
     return out
 
+def _module_active(
+    cond: Any,
+    *,
+    user_state: Optional[Dict[str, Any]],
+    target_date: Any,
+) -> bool:
+    """A333: a catalog module (inline block or template reference) may declare
+    ``active_when`` — the module exists only where every condition holds:
+
+    - ``phases``: the macrocycle phase of ``target_date`` (progression_v1's own
+      reading, the one A312 ``deload_sets`` uses) is in the list;
+    - ``tested``: ``"finger"`` | ``"pulling"`` — the athlete has a tested
+      official max on that axis (``retest_policy.is_tested``).
+
+    Fail-closed: no state, no date, a malformed condition or an unknown key
+    → the module is absent. A module without ``active_when`` never reaches
+    this function, so every other session resolves exactly as before. An
+    inactive module leaves nothing in the output (no skipped block), so a
+    phase where it does not apply is bit for bit the pre-A333 resolution.
+    """
+    if not isinstance(cond, dict) or not user_state or not target_date:
+        return False
+    known = {"phases", "tested"}
+    if set(cond) - known:
+        logger.warning("resolve_session: active_when has unknown keys %s — module skipped",
+                       sorted(set(cond) - known))
+        return False
+    day = str(target_date)[:10]
+    phases = cond.get("phases")
+    if phases is not None:
+        from backend.engine.progression_v1 import _get_current_phase_id
+        if not isinstance(phases, list) or _get_current_phase_id(user_state, day) not in phases:
+            return False
+    tested = cond.get("tested")
+    if tested is not None:
+        from backend.engine import retest_policy as _rp
+        protocol = {"finger": _rp.PROTOCOL_HANG_7S, "pulling": _rp.PROTOCOL_PULLUP_2RM}.get(str(tested))
+        if protocol is None:
+            logger.warning("resolve_session: active_when.tested %r unknown — module skipped", tested)
+            return False
+        if not _rp.is_tested(user_state, protocol, day):
+            return False
+    return True
+
+
 def _apply_load_override(
     prescription: Dict[str, Any],
     *,
@@ -2126,6 +2171,13 @@ def resolve_session(
             template_id = mod.get("template_id")
             template_version = mod.get("version") or mod.get("template_version") or "v1"
         else:
+            continue
+
+        # A333: a module that does not apply on this date (phase, tested axis)
+        # is absent — see _module_active.
+        if isinstance(mod, dict) and "active_when" in mod and not _module_active(
+            mod.get("active_when"), user_state=user_state, target_date=target_date,
+        ):
             continue
 
         # Inline block: has block_id + selection but no template_id

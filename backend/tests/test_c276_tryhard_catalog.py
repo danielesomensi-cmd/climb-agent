@@ -229,6 +229,8 @@ class TestResolution:
                          ("boulder_circuit_gym", "technique_drill", "after_warmup"),
                          ("lead_tryhard_gym", "falls_block", "after_warmup"),
                          ("limit_boulder_gym", "finger_rampup", "after_warmup"),
+                         # A333: 3 x 7 s max hang after the ramp-up (PE / performance, tested).
+                         ("limit_boulder_gym", "finger_max_maintenance", "after_warmup"),
                          ("limit_boulder_gym", "technique_drill", "after_warmup"),
                          ("power_contact_gym", "finger_rampup", "after_warmup"),
                          ("power_contact_gym", "technique_drill", "after_warmup"),

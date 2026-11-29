@@ -222,11 +222,12 @@ Senza roccia: giovedì lead in palestra (cadute 10', 2 vie con regola tecnica, n
 **Power Endurance.**
 - Chiave tecnica: lead con regole tecniche sotto pump vero; nei 4×4, 1 regola tecnica per serie.
 - Try-hard: limit nello stile debole quando lo chiede il gap di 12 giorni, altrimenti gara a 3 tentativi; no-take ogni settimana.
-- Mantenimento dita: max_hang_7s per al massimo 3 serie all'85-90%, nella stessa seduta del limit quando c'è.
+- Mantenimento dita: max_hang_7s per al massimo 3 serie all'85-90%, nella stessa seduta del limit quando c'è. Dal 29/11 (A333) è nel catalogo: `limit_boulder_gym` ha il blocco `finger_max_maintenance`, 3 × 7" al carico ancorato della fase, dopo la rampa e prima dei tentativi.
 
 **Performance.**
 - Chiave tecnica: outdoor o onsight in palestra con Beta Forecast a 1-2'. Niente drill nuovi, solo applicazione.
 - Chiave progetto: mappa dei punti di impegno, routine, 2-3 cadute a inizio giornata. Le 2-3 cadute sono nel catalogo: `route_projecting_gym` apre con il blocco `falls_primer` (C276).
+- Mantenimento dita (Daniele, 29/11: «trave controllata è importante per me»): come in PE, 3 × 7" `max_hang_7s` nel limit del mercoledì (A333, blocco `finger_max_maintenance` di `limit_boulder_gym`), carico ancorato di performance (90 %, tetto 95 %). Una custom con altre sospensioni max nella stessa settimana va contata: tetto 2 sedute max hang (A327).
 
 **Deload.** Riscaldamento tecnico e 20' di `slow_climbing` / hover a flash −2. Niente try-hard e niente cadute oltre il mantenimento.
 - Forma A328 (D288 R3, 13/11): stessi giorni di arrampicata di una settimana normale, serie × 0,5. Una seduta di tecnica (`technique_focus_gym`, drill a metà serie), un'esposizione dita (`deload_finger_touch`: 3 × 7" al carico di lavoro della fase −10 %, ≥ 3 s di riserva, nel primo giorno valido ≥ 48 h dopo l'ultimo giorno dita duro, mai negli ultimi 3 giorni), il resto arrampicata facile. Niente PE, test, cedimento, trazioni zavorrate. La settimana ridotta su trigger dentro il ciclo è solo un avviso (R3-b).

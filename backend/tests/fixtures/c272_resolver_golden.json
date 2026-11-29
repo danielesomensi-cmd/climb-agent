@@ -1133,13 +1133,14 @@
    ]
   },
   "advanced|2026-10-21|limit_boulder_gym": {
-   "digest": "eafd7105fae15d813061c66be0671b40689013665569c27c2f63f98479a74f09",
+   "digest": "1b179fbc98c96c1f87dccb87957738dd23762762d4b9bc5f926514a885af7198",
    "exercise_ids": [
     "active_hip_mobility",
     "bear_crawl",
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
+    "max_hang_7s",
     "supinated_inverted_row",
     "archer_pullup",
     "power_pullups_explosive",
@@ -2188,13 +2189,14 @@
    ]
   },
   "intermediate|2026-10-21|limit_boulder_gym": {
-   "digest": "eafd7105fae15d813061c66be0671b40689013665569c27c2f63f98479a74f09",
+   "digest": "e8fd90c9c7090b87e37f463ab669b2c404e091940a0a7d1e0e19b0154f5ba2fb",
    "exercise_ids": [
     "active_hip_mobility",
     "bear_crawl",
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
+    "max_hang_7s",
     "supinated_inverted_row",
     "archer_pullup",
     "power_pullups_explosive",

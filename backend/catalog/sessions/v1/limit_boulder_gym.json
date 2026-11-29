@@ -43,6 +43,30 @@
       }
     },
     {
+      "block_id": "finger_max_maintenance",
+      "active_when": {
+        "phases": ["power_endurance", "performance"],
+        "tested": "finger"
+      },
+      "required": false,
+      "priority": 87,
+      "module_role": "secondary",
+      "order": "after_warmup",
+      "notes": "A333 (Daniele, 2026-11-29: «controlled hangboard work matters to me»): in power-endurance and performance weeks the strength built in the strength phase is kept with one short max-hang dose inside the limit session — 3 x 7 s after the ramp-up, before the limit attempts, so the fingers are fresh for both. The load is the phase working load (anchored). Only for an athlete with a tested finger max; where the gym has no hangboard the block is skipped (pin_exhausted: skip).",
+      "selection": {
+        "primary": {
+          "exercise_id": "max_hang_7s",
+          "pin_exhausted": "skip",
+          "prescription_overrides": {
+            "sets": 3,
+            "work_seconds": 7,
+            "rest_between_sets_seconds": 180,
+            "notes": "Maintenance: 3 x 7 s on the 20 mm edge, half crimp, full rest between hangs. Clean hangs only — if a hang turns into a fight, stop the block."
+          }
+        }
+      }
+    },
+    {
       "block_id": "technique_drill",
       "required": false,
       "priority": 65,

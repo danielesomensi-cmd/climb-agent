@@ -459,6 +459,7 @@ resolve_session(
 3. **Load recency:** `load_recent_exercise_ids()` extracts exercise IDs from the last `RECENCY_LOOKBACK_WEEKS` = 3 weeks of completed sessions in `user_state.week_plans`.
 4. **Build recency groups:** Maps recent exercise IDs to their `recency_group` values for family-level dedup.
 5. **Iterate modules:** For each module in session JSON:
+   - **A333 `active_when`** (optional, any module): `_module_active` checks `phases` (macrocycle phase of the session date) and `tested` (`finger` | `pulling`: a tested official max on that axis). A module whose condition does not hold is skipped with nothing in the output — fail-closed on a malformed condition. First user: `limit_boulder_gym.finger_max_maintenance` (3 × 7 s `max_hang_7s` in power_endurance and performance, tested finger athletes).
    - **Inline block** (has `block_id` + `selection`, no `template_id`): → `_resolve_inline_block()` → `pick_best_exercise_p0()`.
    - **Template reference** (has `template_id`): Load template JSON → iterate its `blocks[]`.
 6. **Per block resolution:**
