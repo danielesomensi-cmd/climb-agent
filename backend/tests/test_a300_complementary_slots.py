@@ -439,7 +439,13 @@ class TestIdentity:
         A328 (D288 R3) regenerated the 36 ``deload`` cases, and only those: the
         deload form fills the climbing days of a normal week (technique + easy
         fillers; no finger exposure — the matrix passes no
-        ``deload_finger_exposure``) instead of the old recovery-only week."""
+        ``deload_finger_exposure``) instead of the old recovery-only week.
+
+        C287 regenerated 29 ``power_endurance`` cases, and only those: the
+        boulder circuit is aerobic and no longer a power-endurance session, so
+        a boulder pool gets ``power_endurance_gym`` where it had a circuit, and
+        a week that cannot hold two PE sessions reports ``power_endurance``
+        in ``unmet_stimulus`` (pinned by test_c287_circuit_aerobic)."""
         golden = json.loads(DIGESTS.read_text())
         got = {k: _digest(generate_phase_week(**kw)) for k, kw in _identity_matrix()}
         assert set(got) == set(golden)

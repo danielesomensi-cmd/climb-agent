@@ -1,7 +1,7 @@
 {
   "id": "boulder_circuit_gym",
   "name": "Boulder Circuit (Gym — Volume & Movement Quality)",
-  "version": "1.1",
+  "version": "1.2",
   "intent": {
     "primary_goal": "volume_climbing",
     "secondary_goals": [
@@ -55,7 +55,7 @@
       "required": true,
       "priority": 90,
       "module_role": "primary",
-      "notes": "Circuit bouldering: 4-6 problems linked back-to-back at -3/-4 from flash grade. 3-4 circuits with 3-5 min rest between circuits. Focus on smooth movement, silent feet, no falling.",
+      "notes": "Circuit bouldering: 4-6 problems linked back-to-back at -3/-4 from flash grade. 3-4 circuits with 3-5 min rest between circuits. Focus on smooth movement, silent feet, no falling. C287: aerobic only (ARC, pyramid, 1-on-1-off, long threshold) — the all-out options (4x4, linked boulders, EMOM, limit) and the rope-only threshold_climbing are out; power-endurance work lives in power_endurance_gym. The domain filter is the cap, not intensity_max: the B227 cascade would fill the block with a non-climbing exercise (a hangboard) when no wall is available. test_c287 pins every candidate to medium at most and outside the power-endurance / limit families.",
       "selection": {
         "primary": {
           "filters": {
@@ -63,11 +63,9 @@
               "main"
             ],
             "domain": [
-              "aerobic_capacity",
-              "power_endurance"
+              "aerobic_capacity"
             ],
             "pattern": [
-              "climbing_limit_boulder",
               "climbing_continuous",
               "climbing_intervals"
             ]

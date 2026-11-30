@@ -344,7 +344,7 @@ Any test that still cannot be placed is recorded in `week_plan.skipped_tests` wi
 Runs after the tests (3a / 3), before the A281 no-hard sweep, the deload transform and the complementary pass.
 Requirements come from `key_sessions_v1.phase_requirements` — the rows A294 reads — restricted to those that
 declare **`floor_candidates`** (phase-level fields of `key_stimuli.json`, ignored by A294: status and proposals
-unchanged). `floor_target` overrides the count (power_endurance: 2 PE sessions), `floor_alternate` rotates the
+unchanged). `floor_target` overrides the count (power_endurance: 2 PE sessions — C287: `power_endurance_gym` only, the boulder circuit is aerobic volume and no longer a PE carrier), `floor_alternate` rotates the
 candidates by the parity of `key_pass_week_index(start)` = `(Monday.toordinal() - 1) // 7` (power_endurance
 limit: `limit_boulder_gym` / `power_contact_gym` week by week; the planner places it every week, A294 keeps its
 12-day `max_gap_days` for "not due"). Phase-declared candidates bypass the phase intensity cap (the PE limit is

@@ -351,8 +351,11 @@ class TestResolverHomewallEquipment(unittest.TestCase):
         )
 
     def test_homewall_boulder_circuit_has_climbing_exercises(self):
-        """Boulder Circuit at home WITH homewall should include climbing exercises requiring gym_boulder."""
-        out = self._resolve("boulder_circuit_gym", location="home",
+        """A boulder session at home WITH homewall should include climbing exercises requiring gym_boulder.
+
+        C287: the vehicle is power_endurance_gym — boulder_circuit_gym is
+        aerobic only now, and no aerobic climbing exercise allows ``home``."""
+        out = self._resolve("power_endurance_gym", location="home",
                             home_equipment=["hangboard", "pullup_bar", "homewall"])
         self.assertEqual(out["resolution_status"], "success")
         exercises = out["resolved_session"]["exercise_instances"]

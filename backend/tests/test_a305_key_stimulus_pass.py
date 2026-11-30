@@ -219,11 +219,14 @@ class TestUnmet:
         hard_days = sum(1 for d in days_of(wp) if any(s["tags"].get("hard") for s in d["sessions"]))
         assert hard_days <= 1
         rows = {u["stimulus"]: u for u in wp["unmet_stimulus"] if u.get("source") == "key_stimulus_pass"}
-        assert set(rows) == {"limit_power", "try_hard"} or set(rows) == {"limit_power"}
+        assert set(rows) - {"try_hard"} == {"limit_power", "power_endurance"}
         assert rows["limit_power"]["target"] == 1 and rows["limit_power"]["placed"] == 0
         assert rows["limit_power"]["phase_id"] == "power_endurance" and rows["limit_power"]["reason"]
-        # The second PE session falls back to the non-hard circuit: the cap holds.
-        assert _count(wp, "power_endurance", "power_endurance") >= 2
+        # C287: the circuit is no longer a power-endurance session, so the
+        # second PE session cannot fall back to it — the cap holds and the
+        # shortfall is said (1 of 2), never silent.
+        assert rows["power_endurance"]["target"] == 2 and rows["power_endurance"]["placed"] == 1
+        assert _count(wp, "power_endurance", "power_endurance") == 1
 
     def test_no_equipment_is_left_to_a294(self):
         """No gym with routes → the lead try-hard is not carried at all: no

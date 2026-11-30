@@ -1010,7 +1010,7 @@ Verify with: `python _archive/scripts/audit_templates.py`
 Sessions live in `backend/catalog/sessions/v1/`. Each produces a full resolved session.
 
 - `arms_shoulders_handstand_lunch` *(strength_general, gym — A318 lunch, family `arms_shoulders`: overhead press right after the warm-up, then floor core, lateral raise, overhead triceps extension and hammer curl, and the handstand pair at the end (toe pulls, then the wall hold — B417 `order: last`); RIR 1-2, dumbbell loads per dumbbell; B413: floor core = side plank + hollow, or the tested athlete's ladder levels via `ladder_pin` — lateral, L-sit → rollout)*
-- `boulder_circuit_gym` *(volume_climbing, gym — C286: one technique drill right after the warm-up, `sticky_feet`, with one measurable target)*
+- `boulder_circuit_gym` *(volume_climbing, gym — C286: one technique drill right after the warm-up, `sticky_feet`, with one measurable target; C287: the main block picks aerobic drills only — ARC, pyramid, 1-on-1-off, long threshold — and the session is not a power-endurance key session)*
 - `complementary_conditioning` *(strength_general, home)*
 - `core_training` *(core, home)*
 - `deload_finger_touch` *(finger_max_strength, gym or home, hangboard — A328 (D288 R3): the deload's one finger exposure; finger warm-up, `max_hang_7s` 3 × 7 s at the previous phase's working load −10 % with ≥ 3 s in reserve (`anchored_load._deload_hang`), easy climbing pinned with `pin_exhausted: skip` (skipped at home), finger prehab; `finger` but not `hard`, intensity `medium`; placed by the deload form for a tested athlete only)*

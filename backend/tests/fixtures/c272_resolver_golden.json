@@ -330,7 +330,7 @@
    ]
   },
   "advanced|2026-10-07|boulder_circuit_gym": {
-   "digest": "d60365550ab66819a36cd02ce358700b6d1dc72a587a01816c27d4a296bb57e3",
+   "digest": "b01e9ddd35c509c3ecff73f0e18f24bef01d6ff0956b1e2154c8edf260ccd218",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -863,7 +863,7 @@
    ]
   },
   "advanced|2026-10-21|boulder_circuit_gym": {
-   "digest": "e8c1ff11aeb807c6d1974aa085d8923276e460443bd1dc6da92cc3d228e7b5f2",
+   "digest": "fe14a2a4ed63027cb7fbba1c602dc876ee0e505e8cf794d28611797eb63f4d4c",
    "exercise_ids": [
     "active_hip_mobility",
     "bear_crawl",
@@ -1386,7 +1386,7 @@
    ]
   },
   "intermediate|2026-10-07|boulder_circuit_gym": {
-   "digest": "e4efc660cea6e69735296e8581fab4ba6f907b121a210e5d7937e1ac8f706cd0",
+   "digest": "d9e8f3bbca7c00fabc33ca753e22ce124f94e98bdb3ecd757cdddbc6aca7f3ab",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -1919,7 +1919,7 @@
    ]
   },
   "intermediate|2026-10-21|boulder_circuit_gym": {
-   "digest": "89b89af19956940c1b5812dcdb5da793959d70f695e9cfa9a6b98f7cefc7ad69",
+   "digest": "14a99a428406fa3a2bb3054dc71333996a566ac41be463ac6434cf294d5a2a54",
    "exercise_ids": [
     "active_hip_mobility",
     "bear_crawl",
@@ -2442,7 +2442,7 @@
    ]
   },
   "untested|2026-10-07|boulder_circuit_gym": {
-   "digest": "a136cb540de94dafcc295138a7fb2db68d308f60e81fd7cdacf3cac4d26bf20b",
+   "digest": "2990f3c2774eab43c3a771d90e06193dd74f6ed453a275923e6f8f61613efc3d",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -2975,7 +2975,7 @@
    ]
   },
   "untested|2026-10-21|boulder_circuit_gym": {
-   "digest": "347a4369d2aea6be70e4bf9da29637adf9e8e8188216bc490a3da23af672b931",
+   "digest": "26e2ea039fc0895302f4074e331d94df41b62fd1d2560bd535aa1a71987c48c0",
    "exercise_ids": [
     "active_hip_mobility",
     "bear_crawl",

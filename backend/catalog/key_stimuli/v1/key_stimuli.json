@@ -47,7 +47,7 @@
       "label": "Power-endurance intervals",
       "why": "Intervals near your redpoint pace (4x4, linked boulders, route intervals) are the power-endurance phase's main adaptation.",
       "families": ["power_endurance"],
-      "session_ids": ["power_endurance_gym", "boulder_circuit_gym"],
+      "session_ids": ["power_endurance_gym"],
       "propose": ["power_endurance_gym"],
       "dose": "presence",
       "finger_hard": false
@@ -96,7 +96,7 @@
       {"stimulus": "try_hard", "target_per_week": 1, "priority": 3, "max_severity": "warning", "floor_candidates": ["lead_tryhard_gym"]}
     ],
     "power_endurance": [
-      {"stimulus": "power_endurance", "target_per_week": 1, "priority": 1, "max_severity": "critical", "floor_candidates": ["power_endurance_gym", "boulder_circuit_gym"], "floor_target": 2},
+      {"stimulus": "power_endurance", "target_per_week": 1, "priority": 1, "max_severity": "critical", "floor_candidates": ["power_endurance_gym"], "floor_target": 2},
       {"stimulus": "finger_maintenance", "target_per_week": 1, "priority": 2, "max_severity": "warning"},
       {"stimulus": "limit_power", "target_per_week": 1, "priority": 3, "max_severity": "warning", "max_gap_days": 12, "floor_candidates": ["limit_boulder_gym", "power_contact_gym"], "floor_alternate": true},
       {"stimulus": "technique", "target_per_week": 1, "priority": 2, "max_severity": "critical", "floor_candidates": ["technique_focus_gym"]},

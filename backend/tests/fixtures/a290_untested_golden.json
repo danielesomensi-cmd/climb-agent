@@ -127,7 +127,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-17|boulder_circuit_gym": {
-  "digest": "ecd0d9f73b5e18ecc3f2272e1d041d34303bf4c3728fa92ae687aa43d7e72009",
+  "digest": "ffa2bb24467587ebaabb3a7264e80984fb775719ae10d718e5c4b2385d006b6b",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -135,7 +135,7 @@
    "warmup_easy_boulders",
    "sticky_feet",
    "typewriter_pullup",
-   "otm_bouldering",
+   "arc_training",
    "core_l_sit",
    "pushup",
    "scapular_pullup",
