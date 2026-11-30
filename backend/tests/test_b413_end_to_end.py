@@ -557,19 +557,29 @@ def test_hiit_lateral_is_one_level_below(sim):
             assert doses["lateral"] == before["lateral"], day
 
 
+#: B413-LUNCH-55, Daniele 2026-11-04: a lunch a few minutes past 55' is
+#: accepted ("se scavalla di qualche minuto fa nulla"). The bound is 60'.
+LUNCH_BOUND_MIN = 60
+
+
 def test_lunches_fit_the_lunch_slot_at_the_starting_levels(sim):
     """The first view of the four weeks (W0 Monday: the persisted levels of
-    2026-11-04 and the archive seed) — every lunch within 55'."""
+    2026-11-04 and the archive seed) — every lunch within the slot.
+
+    B420: this used to say 55'. The simulated weeks follow the real date, and
+    the A/B order of the legs lunch core block (md5 of the phase start,
+    ``phase_anchor``) puts Copenhagen dynamic 3x6 (56') or the L-sit (55') on
+    the W0 legs lunch — so 55' held only on some weeks. The bound is the
+    decided one."""
     first = sim.view_durations[0]
     assert sorted(s for _, s, _ in first) == sorted(lg.LUNCHES)
-    assert [(d, s, m) for d, s, m in first if m > 55] == []
+    assert [(d, s, m) for d, s, m in first if m > LUNCH_BOUND_MIN] == []
 
 
 def test_lunches_fit_the_lunch_slot_over_four_weeks(sim):
-    """B413-LUNCH-55, Daniele 2026-11-04: with the ladders climbing the
-    lunches reach 56-57' within two weeks, and a few minutes past 55' is
-    accepted ("se scavalla di qualche minuto fa nulla"). The bound is 60'."""
-    over = sorted({(d, s, m) for d, s, m in sim.durations if m > 60})
+    """B413-LUNCH-55: with the ladders climbing the lunches reach 56-57'
+    within two weeks — within the 60' bound."""
+    over = sorted({(d, s, m) for d, s, m in sim.durations if m > LUNCH_BOUND_MIN})
     assert over == []
 
 
