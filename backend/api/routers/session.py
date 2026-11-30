@@ -14,6 +14,7 @@ from backend.api.deps import REPO_ROOT, get_user_id, load_state, require_active_
 from backend.api.plan_revision import guard_client_plan, read_view, serialized_by_user
 from backend.api.models import (
     AddExerciseRequest,
+    EditExerciseRequest,
     RemoveExerciseRequest,
     SessionResolveRequest,
     SurfaceOverrideRequest,
@@ -183,7 +184,25 @@ def add_exercise(req: AddExerciseRequest, user_id: Optional[str] = Depends(get_u
         "alt_sides": bool(exercise.get("alt_sides")),
     }
 
-    if req.position == "after_warmup":
+    if isinstance(req.position, int):
+        # A334: an explicit place (0 = first, len = last), e.g. before the
+        # cool-down. `before_exercise_id` pins what is there now (409 when the
+        # client's copy is off), so a stale index never lands elsewhere.
+        if not 0 <= req.position <= len(exercise_instances):
+            raise HTTPException(
+                status_code=422,
+                detail=f"position {req.position} out of range (session has {len(exercise_instances)} exercises)",
+            )
+        if req.before_exercise_id is not None:
+            at = (exercise_instances[req.position].get("exercise_id")
+                  if req.position < len(exercise_instances) else None)
+            if at != req.before_exercise_id:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"exercise at position {req.position} is {at!r}, not {req.before_exercise_id!r}",
+                )
+        exercise_instances.insert(req.position, new_instance)
+    elif req.position == "after_warmup":
         # A325: after the last warm-up exercise (0 → first, when there is none).
         last_warmup = max((i for i, inst in enumerate(exercise_instances)
                            if str((inst or {}).get("category") or "").startswith("warmup")), default=-1)
@@ -272,6 +291,88 @@ def remove_exercise(req: RemoveExerciseRequest, user_id: Optional[str] = Depends
 
     exercise_instances.pop(req.exercise_index)
     _recalc_load_score(resolved, exercise_instances)
+    # B153b: mark session so _auto_resolve skips re-resolution
+    session["_user_edited"] = True
+    _persist_week_plan(week_plan, state, user_id)
+
+    return {"week_plan": _view(week_plan, state, user_id),
+            "key_status": _key_status(week_plan, state, user_id, req.today)}
+
+
+@router.post("/edit-exercise", dependencies=[Depends(require_active_subscription)])
+@serialized_by_user
+def edit_exercise(req: EditExerciseRequest, user_id: Optional[str] = Depends(get_user_id)):
+    """A334: fix the grade and/or the note of one exercise of a pending session.
+
+    Before A334 the coach could only write ``suggested.suggested_grade`` with
+    PUT /api/state, and the next GET /api/week re-resolved the session (not
+    ``_user_edited``) and put the engine's grade back. Now the fix is stored
+    as ``inst["overrides"]``, the session becomes ``_user_edited`` (kept as it
+    is by every regeneration, like any pencil edit) and the A291 target
+    refresh writes the fixed grade back over the recomputed one. Done /
+    skipped sessions → 409 (immutability pillar)."""
+    from backend.engine.progression_v1 import grade_scale_for_ref, normalize_grade_on_scale
+    from backend.engine.target_refresh import OVERRIDE_GRADE, OVERRIDE_NOTES, set_override
+
+    clear = list(dict.fromkeys(req.clear or []))
+    if req.suggested_grade is None and req.notes is None and not clear:
+        raise HTTPException(status_code=422, detail="nothing to change: give suggested_grade, notes or clear")
+    if (req.suggested_grade is not None and OVERRIDE_GRADE in clear) or (
+            req.notes is not None and OVERRIDE_NOTES in clear):
+        raise HTTPException(status_code=422, detail="a field cannot be set and cleared in the same call")
+
+    state = load_state(user_id)
+    week_plan = req.week_plan
+    if not week_plan:
+        raise HTTPException(status_code=422, detail="week_plan is required")
+    # B371: stale copy → 409; read-time fields never saved.
+    guard_client_plan(state, week_plan, req.base_revision, endpoint="edit-exercise", user_id=user_id)
+
+    _, session, _resolved, exercise_instances = _find_session(week_plan, req.date, req.session_index)
+    _assert_session_mutable(session, req.date)
+    if session.get("is_custom"):
+        raise HTTPException(status_code=422, detail="custom sessions are edited in the custom itself")
+    if req.exercise_index < 0 or req.exercise_index >= len(exercise_instances):
+        raise HTTPException(
+            status_code=422,
+            detail=f"exercise_index {req.exercise_index} out of range (session has {len(exercise_instances)} exercises)",
+        )
+    inst = exercise_instances[req.exercise_index]
+    if inst.get("exercise_id") != req.exercise_id:
+        raise HTTPException(
+            status_code=409,
+            detail=f"exercise at index {req.exercise_index} is {inst.get('exercise_id')!r}, not {req.exercise_id!r}",
+        )
+
+    grade = None
+    if req.suggested_grade is not None:
+        sugg = inst.get("suggested") or {}
+        if sugg.get("suggested_boulder_target"):
+            # The limit family runs on its own problem ladder (target / low).
+            raise HTTPException(status_code=422, detail="limit boulders take no grade fix: their target is the problem ladder")
+        rx_ref = (inst.get("prescription") or {}).get("grade_ref")
+        scale = req.grade_scale or sugg.get("grade_scale") or (grade_scale_for_ref(rx_ref) if rx_ref else None)
+        if scale is None:
+            raise HTTPException(status_code=422, detail="grade_scale is required (french | font): the exercise has no grade target")
+        grade = normalize_grade_on_scale(req.suggested_grade, scale)
+        if grade is None:
+            raise HTTPException(status_code=422, detail=f"{req.suggested_grade!r} is not a {scale} grade")
+    note = None
+    if req.notes is not None:
+        note = req.notes.strip()
+        if not note:
+            raise HTTPException(status_code=422, detail="notes is empty (use clear to take a note back)")
+
+    # Every check passed: now the instance changes.
+    if grade is not None and req.grade_scale and not (inst.get("suggested") or {}).get("grade_scale"):
+        inst["suggested"] = {**(inst.get("suggested") or {}), "grade_scale": req.grade_scale}
+    for key in clear:
+        set_override(inst, key, None)
+    if grade is not None:
+        set_override(inst, OVERRIDE_GRADE, grade)
+    if note is not None:
+        set_override(inst, OVERRIDE_NOTES, note)
+
     # B153b: mark session so _auto_resolve skips re-resolution
     session["_user_edited"] = True
     _persist_week_plan(week_plan, state, user_id)

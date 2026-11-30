@@ -559,6 +559,14 @@ grade-target keys (`GRADE_TARGET_KEYS`: `suggested_grade`, `grade_ref`, `grade_o
 emits is removed). Exercises, prescriptions, loads and `user_added` instances do not move.
 Only pending sessions dated today or later: done/skipped/past sessions are never touched.
 
+**Fixed by hand (A334): `inst["overrides"]`.** `POST /api/session/edit-exercise` fixes the grade
+and/or the note of one instance: `overrides = {"suggested_grade" | "notes": {"value", "was"}}`,
+the value written where the app reads it (`suggested.suggested_grade` with
+`grade_source: "override"`, `prescription.notes`), `was` put back by `clear`. The session becomes
+`_user_edited`; the A291 refresh writes the fixed grade back over the recomputed one
+(`target_refresh.set_override` / `apply_overrides`). Lost with a `change_gym` re-resolution, like
+every pencil edit. Not for the limit family (`suggested_boulder_target`) nor custom sessions.
+
 **Units by module** (they differ on purpose — check before reusing a number):
 
 | where | unit |

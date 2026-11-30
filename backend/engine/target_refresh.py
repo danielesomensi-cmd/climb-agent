@@ -15,6 +15,9 @@ the resolver uses, ONLY the grade-target fields of the instances the engine
 placed in the session. Nothing else moves:
 
 - exercise_ids, prescriptions, order, user-added instances: untouched;
+- A334: a grade fixed by hand (``inst["overrides"]``, POST
+  /api/session/edit-exercise) is never recomputed — it is written back over
+  the fresh targets, with ``grade_source: "override"``;
 - loads (``suggested_*_kg`` and friends): untouched — the scope is the grade
   ladder, not the load anchors;
 - done / skipped sessions and sessions dated before today: never touched
@@ -45,6 +48,78 @@ GRADE_TARGET_KEYS = (
     # A292 (R6-PE): which grade produced the derived lead PE anchor.
     "grade_anchor_from",
 )
+
+
+# A334: what may be fixed by hand on one instance of a pending session
+# (POST /api/session/edit-exercise). Stored as
+# ``inst["overrides"] = {key: {"value": ..., "was": ...}}`` — ``was`` is what
+# the instance showed before, put back when the override is taken away. The
+# value is written where the app reads it (``suggested.suggested_grade``,
+# ``prescription.notes``) and wins over every target refresh.
+OVERRIDE_GRADE = "suggested_grade"
+OVERRIDE_NOTES = "notes"
+OVERRIDE_KEYS = (OVERRIDE_GRADE, OVERRIDE_NOTES)
+#: ``suggested.grade_source`` of an overridden grade.
+GRADE_SOURCE_OVERRIDE = "override"
+
+
+def _shown(inst: Dict[str, Any], key: str) -> Any:
+    if key == OVERRIDE_GRADE:
+        return (inst.get("suggested") or {}).get(OVERRIDE_GRADE)
+    return (inst.get("prescription") or {}).get(OVERRIDE_NOTES)
+
+
+def _write(inst: Dict[str, Any], key: str, value: Any) -> None:
+    """Show *value* for *key* on the instance (None → the field goes away)."""
+    if key == OVERRIDE_GRADE:
+        sugg = dict(inst.get("suggested") or {})
+        if value is None:
+            sugg.pop(OVERRIDE_GRADE, None)
+        else:
+            sugg[OVERRIDE_GRADE] = value
+        if sugg or "suggested" in inst:
+            inst["suggested"] = sugg
+        return
+    rx = dict(inst.get("prescription") or {})
+    if value is None:
+        rx.pop(OVERRIDE_NOTES, None)
+    else:
+        rx[OVERRIDE_NOTES] = value
+    inst["prescription"] = rx
+
+
+def apply_overrides(inst: Dict[str, Any]) -> None:
+    """Write every override of the instance where the app reads it."""
+    for key, entry in (inst.get("overrides") or {}).items():
+        if key not in OVERRIDE_KEYS or not isinstance(entry, dict):
+            continue
+        _write(inst, key, entry.get("value"))
+        if key == OVERRIDE_GRADE:
+            inst["suggested"]["grade_source"] = GRADE_SOURCE_OVERRIDE
+
+
+def set_override(inst: Dict[str, Any], key: str, value: Any) -> None:
+    """A334: fix *key* (``suggested_grade`` | ``notes``) on the instance, or
+    take the override back with ``value=None`` (the previous value returns —
+    for an engine grade, the next target refresh recomputes it anyway)."""
+    if key not in OVERRIDE_KEYS:
+        raise ValueError(f"not overridable: {key!r}")
+    ov = dict(inst.get("overrides") or {})
+    if value is None:
+        entry = ov.pop(key, None)
+        if isinstance(entry, dict):
+            _write(inst, key, entry.get("was"))
+            if key == OVERRIDE_GRADE and (inst.get("suggested") or {}).get("grade_source") == GRADE_SOURCE_OVERRIDE:
+                inst["suggested"].pop("grade_source", None)
+    else:
+        prev = ov.get(key)
+        was = prev.get("was") if isinstance(prev, dict) else _shown(inst, key)
+        ov[key] = {"value": value, "was": was}
+    if ov:
+        inst["overrides"] = ov
+    else:
+        inst.pop("overrides", None)
+    apply_overrides(inst)
 
 
 def _catalog_session(session_id: str) -> Optional[Dict[str, Any]]:
@@ -179,6 +254,11 @@ def refresh_edited_session_targets(
                 merged[key] = new_sugg[key]
             else:
                 merged.pop(key, None)
+        # A334: a grade fixed by hand wins over the recomputed one.
+        grade_ov = (inst.get("overrides") or {}).get(OVERRIDE_GRADE)
+        if isinstance(grade_ov, dict) and grade_ov.get("value") is not None:
+            merged[OVERRIDE_GRADE] = grade_ov["value"]
+            merged["grade_source"] = GRADE_SOURCE_OVERRIDE
         if merged != old:
             if merged or "suggested" in inst:
                 inst["suggested"] = merged

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 
 # --------------------------------------------------------------------------- #
@@ -105,7 +105,13 @@ class AddExerciseRequest(BaseModel):
     # A325: where the exercise lands. None / "end" (default, as before) or
     # "after_warmup": right after the last warm-up exercise — a technique
     # top-up is done fresh, before the main work.
-    position: Optional[Literal["end", "after_warmup"]] = None
+    # A334: or an index — the new exercise's place in the session (0 = first,
+    # len = last), e.g. before the cool-down.
+    position: Optional[Union[Literal["end", "after_warmup"], StrictInt]] = None
+    # A334: with an index, the exercise expected AT that index now (the new
+    # one goes right before it); a mismatch → 409, nothing written. Omit it
+    # (or null) to insert at the end by index.
+    before_exercise_id: Optional[str] = None
     # A325: client-local date, for the key status the response carries.
     today: Optional[str] = None
     week_plan: Optional[Dict[str, Any]] = None
@@ -126,6 +132,28 @@ class RemoveExerciseRequest(BaseModel):
     # B371: the plan_revision of the week_plan the client is editing. A
     # mismatch with the stored week → 409 {detail, current_revision}. None
     # (an installed PWA from before B371) → accepted and logged.
+    base_revision: Optional[int] = None
+
+
+class EditExerciseRequest(BaseModel):
+    """Body for POST /api/session/edit-exercise (A334): fix the grade and/or
+    the note of one exercise of a pending session. The fix survives every
+    target refresh and regeneration (the session becomes ``_user_edited``)."""
+    date: str
+    session_index: int = 0
+    exercise_index: int
+    # The exercise expected at ``exercise_index`` — a mismatch → 409.
+    exercise_id: str
+    # A grade on the exercise's scale (french for routes, font for boulders),
+    # stored canonical uppercase. ``grade_scale`` is needed only when the
+    # exercise carries no grade target yet (e.g. a hand-added one).
+    suggested_grade: Optional[str] = None
+    grade_scale: Optional[Literal["french", "font"]] = None
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    # Take back earlier fixes (the previous value returns).
+    clear: Optional[List[Literal["suggested_grade", "notes"]]] = None
+    today: Optional[str] = None
+    week_plan: Optional[Dict[str, Any]] = None
     base_revision: Optional[int] = None
 
 
