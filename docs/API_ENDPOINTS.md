@@ -4,7 +4,7 @@
 
 ## Endpoints
 
-105 endpoints total (103 router + 2 app-level: health check + stripe webhook). B320 retired `/api/user/recovery-code` and `/api/user/recover`.
+106 endpoints total (104 router + 2 app-level: health check + stripe webhook). B320 retired `/api/user/recovery-code` and `/api/user/recover`.
 
 | Method | Path | Description |
 |--------|------|-------------|
