@@ -1,7 +1,7 @@
 "use client";
 
 import type { QueryClient } from "@tanstack/react-query";
-import { applyEvents, getWeek } from "@/lib/api";
+import { ApiError, applyEvents, getWeek } from "@/lib/api";
 import { findDay, firstFreeSlot, type Slot } from "@/lib/day-slots";
 import { queryKeys } from "@/lib/query-keys";
 import { PERSIST_MAX_AGE_MS } from "@/lib/query-persist";
@@ -134,10 +134,20 @@ export class OrphanPlacementError extends Error {
   }
 }
 
+/** B418: the engine's code for an `add_custom_session` whose custom is gone. */
+export const CUSTOM_SESSION_NOT_FOUND = "custom_session_not_found";
+
+/** True for the /events 422 of a custom that no longer exists (B418). */
+export function isCustomSessionNotFound(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 422 && err.message.includes(`"${CUSTOM_SESSION_NOT_FOUND}:`);
+}
+
 /**
  * Put the played session back on its day (the feedback is sent afterwards).
- * Dry run first: `add_custom_session` skips a custom that is gone without an
- * error, and «in place of X» must never remove X for nothing.
+ * Dry run first: «in place of X» must never remove X for nothing. A custom
+ * that is gone is refused by the engine (B418: 422 `custom_session_not_found`,
+ * the whole call, nothing written); the check that the dry run shows the
+ * session on the day stays as a second net.
  */
 export async function placeOrphanSession(
   qc: QueryClient,
@@ -147,7 +157,13 @@ export async function placeOrphanSession(
   placement: OrphanPlacement,
 ): Promise<void> {
   const events = placementEvents(date, playedSessionId, placement);
-  const preview = await applyEvents({ events, week_plan: where.weekPlan, dry_run: true });
+  let preview: Awaited<ReturnType<typeof applyEvents>>;
+  try {
+    preview = await applyEvents({ events, week_plan: where.weekPlan, dry_run: true });
+  } catch (err) {
+    if (isCustomSessionNotFound(err)) throw new OrphanPlacementError();
+    throw err;
+  }
   const placed = findDay(preview.week_plan as WeekPlan, date)?.sessions?.some(
     (s) => s.session_id === playedSessionId,
   );

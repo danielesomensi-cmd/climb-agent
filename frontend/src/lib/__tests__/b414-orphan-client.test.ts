@@ -15,11 +15,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 
-import { SessionNotInPlanError, StalePlanError, applyEvents } from "@/lib/api";
+import { SessionNotInPlanError, StalePlanError, apiErrorDetail, applyEvents } from "@/lib/api";
 import { isSessionNotInPlan, parseSessionNotInPlan } from "@/lib/session-not-in-plan";
 import {
   OrphanPlacementError,
   canPlaceSession,
+  isCustomSessionNotFound,
   orphanOptions,
   placeOrphanSession,
   placementEvents,
@@ -186,6 +187,42 @@ describe("placeOrphanSession — dry run first", () => {
     ).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(OrphanPlacementError);
     expect(bodies).toHaveLength(1);
+  });
+
+  it("B418: the dry run 422 custom_session_not_found → the box's sentence, nothing written", async () => {
+    const bodies = mockFetch([
+      {
+        status: 422,
+        body: {
+          detail:
+            "custom_session_not_found: custom session 'cs_gone' does not exist (deleted, or a wrong id) — nothing was changed",
+        },
+      },
+    ]);
+    const err = await placeOrphanSession(
+      new QueryClient(),
+      { weekNum: 0, weekPlan: plan([custom]), day: day([custom]) },
+      DATE,
+      "custom_cs_gone",
+      { kind: "replace", target: custom },
+    ).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(OrphanPlacementError);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].dry_run).toBe(true);
+  });
+
+  it("another 422 of the dry run is not a missing custom (the engine's own sentence stays)", async () => {
+    mockFetch([{ status: 422, body: { detail: "Slot 'lunch' already occupied on 2026-11-04" } }]);
+    const err = await placeOrphanSession(
+      new QueryClient(),
+      { weekNum: 0, weekPlan: plan([custom]), day: day([custom]) },
+      DATE,
+      "custom_cs_abc",
+      { kind: "extra", slot: "lunch" },
+    ).catch((e: unknown) => e);
+    expect(err).not.toBeInstanceOf(OrphanPlacementError);
+    expect(isCustomSessionNotFound(err)).toBe(false);
+    expect(apiErrorDetail(err, "x")).toBe("Slot 'lunch' already occupied on 2026-11-04");
   });
 });
 
