@@ -12,7 +12,9 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Dict, List
 
-from backend.engine.replanner_v1 import apply_events
+import pytest
+
+from backend.engine.replanner_v1 import CustomSessionNotFound, apply_events
 
 
 # ── Fixtures ────────────────────────────────────────────────────────────
@@ -108,24 +110,25 @@ class TestAddCustomSessionEvent:
         assert added["status"] == "planned"
         assert added["tags"] == {"hard": False, "finger": False}
 
-    def test_add_invalid_custom_session_id_is_skipped(self):
+    def test_add_invalid_custom_session_id_is_refused(self):
+        # B418: refused (→ 422 at the router), no longer a silent skip.
         plan = _make_week_plan()
-        updated = apply_events(
-            plan,
-            [
-                {
-                    "event_type": "add_custom_session",
-                    "custom_session_id": "cs_does_not_exist",
-                    "target_date": "2026-03-18",
-                    "slot": "evening",
-                    "location": "home",
-                }
-            ],
-            custom_sessions=[_make_custom_session("cs_something_else")],
-        )
-        # Silent skip: no exception, no session added
-        for day in updated["weeks"][0]["days"]:
-            assert day["sessions"] == []
+        before = deepcopy(plan)
+        with pytest.raises(CustomSessionNotFound, match="^custom_session_not_found"):
+            apply_events(
+                plan,
+                [
+                    {
+                        "event_type": "add_custom_session",
+                        "custom_session_id": "cs_does_not_exist",
+                        "target_date": "2026-03-18",
+                        "slot": "evening",
+                        "location": "home",
+                    }
+                ],
+                custom_sessions=[_make_custom_session("cs_something_else")],
+            )
+        assert plan == before
 
     def test_custom_session_does_not_trigger_ripple(self):
         """Adding a high-load custom session must NOT cascade into other days.

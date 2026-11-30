@@ -435,6 +435,26 @@ def _default_gym_id_from_plan(plan: Dict[str, Any]) -> Optional[str]:
     return gym_id if isinstance(gym_id, str) and gym_id else None
 
 
+class CustomSessionNotFound(ValueError):
+    """B418 (D287-REPLANNER R3): an ``add_custom_session`` whose
+    ``custom_session_id`` is not in the athlete's pool (deleted from My
+    Sessions, or a typo by the coach). Before B418 the event was skipped with
+    a log line only: ``/events`` answered 200, the other events of the call
+    were applied and the plan revision went up — the caller believed the
+    session was on the plan. A ``ValueError`` → 422 at the router (dry run
+    included); the detail starts with ``custom_session_not_found`` so a client
+    can tell it from any other refusal."""
+
+    CODE = "custom_session_not_found"
+
+    def __init__(self, custom_session_id: Any):
+        super().__init__(
+            f"{self.CODE}: custom session {custom_session_id!r} does not exist "
+            "(deleted, or a wrong id) — nothing was changed"
+        )
+        self.custom_session_id = custom_session_id
+
+
 class SessionNotInPlan(ValueError):
     """B414 (INBOX-2026-11-04-ORPHAN): a ``mark_done`` whose session is not on
     that day of the plan (removed or replaced since the client loaded it — the
@@ -1889,27 +1909,19 @@ def apply_events(
             slot = event.get("slot") or "evening"
             location = event.get("location") or "home"
             gym_id = event.get("gym_id")
+            # B418: every malformed add is refused (422), never skipped — a
+            # skip answered 200 and the caller thought the session was placed.
             if not cs_id or not target_date:
-                logger.warning(
-                    "add_custom_session: missing custom_session_id or target_date — skipped"
+                raise ValueError(
+                    "add_custom_session requires 'custom_session_id' and 'target_date'"
                 )
-                continue
             cs = next(
                 (s for s in (custom_sessions or []) if s.get("id") == cs_id),
                 None,
             )
             if not cs:
-                logger.warning(
-                    "add_custom_session: custom_session_id %r not found — skipped", cs_id
-                )
-                continue
-            try:
-                day = _find_day(updated, target_date)
-            except ValueError:
-                logger.warning(
-                    "add_custom_session: target_date %r not in plan — skipped", target_date
-                )
-                continue
+                raise CustomSessionNotFound(cs_id)
+            day = _find_day(updated, target_date)
             # Slot conflict check (consistent with apply_day_add behaviour)
             for existing in day.get("sessions", []):
                 if existing.get("slot") == slot:
@@ -2088,19 +2100,12 @@ def apply_events(
             session_payload = event.get("session_payload") or {}
             target_date = event.get("target_date")
             slot = event.get("slot") or "evening"
+            # B418: refused (422), never skipped — same as add_custom_session.
             if not session_payload or not target_date:
-                logger.warning(
-                    "add_generated_session: missing session_payload or target_date — skipped"
+                raise ValueError(
+                    "add_generated_session requires 'session_payload' and 'target_date'"
                 )
-                continue
-            try:
-                day = _find_day(updated, target_date)
-            except ValueError:
-                logger.warning(
-                    "add_generated_session: target_date %r not in plan — skipped",
-                    target_date,
-                )
-                continue
+            day = _find_day(updated, target_date)
             # B218 Bug 1: generated sessions (body-part picker etc.) stack on
             # top of any existing planned session, same as quick-add. We only
             # reject when the day is marked as a rest/other-activity slot.
@@ -2157,8 +2162,9 @@ def apply_events(
             )
 
         else:
-            if event_type is not None:
-                logger.warning("apply_events: unknown event_type %r — event ignored", event_type)
+            # B418: an event the engine does not know is refused, not ignored —
+            # ignoring it answered 200 and still bumped the plan revision.
+            raise ValueError(f"apply_events: unknown event_type {event_type!r}")
 
         updated["adaptations"].append({"type": "event", "event": log_event})
 

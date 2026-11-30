@@ -121,26 +121,25 @@ class TestAddGeneratedSessionEvent:
                 "location": "home",
             }])
 
-    def test_add_generated_session_missing_payload_skipped(self):
+    def test_add_generated_session_missing_payload_refused(self):
+        # B418: refused (→ 422 at the router), no longer a silent skip.
         plan = _make_week_plan()
-        updated = apply_events(plan, [{
-            "event_type": "add_generated_session",
-            "target_date": "2026-04-22",
-            "slot": "evening",
-        }])
-        for day in updated["weeks"][0]["days"]:
-            assert day["sessions"] == []
+        with pytest.raises(ValueError, match="requires 'session_payload'"):
+            apply_events(plan, [{
+                "event_type": "add_generated_session",
+                "target_date": "2026-04-22",
+                "slot": "evening",
+            }])
 
-    def test_add_generated_session_invalid_date_skipped(self):
+    def test_add_generated_session_invalid_date_refused(self):
         plan = _make_week_plan()
-        updated = apply_events(plan, [{
-            "event_type": "add_generated_session",
-            "session_payload": _make_generated_payload(),
-            "target_date": "2099-01-01",
-            "slot": "evening",
-        }])
-        for day in updated["weeks"][0]["days"]:
-            assert day["sessions"] == []
+        with pytest.raises(ValueError, match="Date not present in plan"):
+            apply_events(plan, [{
+                "event_type": "add_generated_session",
+                "session_payload": _make_generated_payload(),
+                "target_date": "2099-01-01",
+                "slot": "evening",
+            }])
 
     def test_add_generated_session_no_ripple_effect(self):
         """High-load generated session must NOT trigger ripple into other days."""
