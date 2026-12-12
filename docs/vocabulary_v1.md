@@ -1361,6 +1361,18 @@ Top-level keys: `version` (`a293.1`), `as_of`, `constants`, `athlete_plan`, `pos
 - **ENGINEERING CONSTANTS**: `TEST_HOLD_FACTOR` 0.80, `LOAD_DOWN_PCT` 0.10, `TERMINAL_RESTART_STEPS` 2, `VH_STREAK_LEVEL_DOWN` 2, `FROZEN_MIN_SETS` 2, the technique thresholds above, caps 30 reps / 60 s (`bw_ladders.json` `caps`).
 - **Migration** `scripts/migrate_bw_ladders.py` (dry-run default): prints the level of every family; sets `progress_mode: ladder` on the ladder rows without a mode of tested users' customs and their not-yet-played slots.
 
+### 4.9 Weekly done load (`load_done`, B422)
+
+ONE definition of the load done in a week: `report_engine.week_done_load(week_plan, outdoor_sessions, free_sessions, week_start)` (pure). The weekly report's `load.actual_total` (`_build_load`) and `GET /api/week` → `load_done` both read it.
+
+- **`sessions`** — done sessions only, each by `load_score.effective_session_load` (B312 cascade: `session_load_actual` → `session_load_score` → `estimated_load_score`, slot then `resolved`; an actual 0 counts, a prescribed 0 falls through).
+- **`other_activities`** — `other_activity_v1.other_activity_total_load` of each day (B164 / B276).
+- **`outdoor`** — `compute_outdoor_load_score` of every outdoor log entry dated in the week (planned crag day or not).
+- **`free_sessions`** — `load_score` of every free session with `finished_at`, dated in the week (A138).
+- **`total`** — the sum. `GET /api/week` adds **`plan_revision`** (the served plan's, B371): a client whose cached plan has a different revision sums the plan part itself (`frontend/src/lib/week-load.ts`, a mirror pinned to `backend/tests/fixtures/b422_done_load_week.json`) and keeps the server's `outdoor` + `free_sessions` until the next GET.
+- A response sibling of `week_plan` (`plan_revision._SIBLING_KEYS`): computed at read on the served plan, never stored. Displayed rounded (Today / This Week bar, report «Total Load»).
+- Not the coach prompt's «Actual training load completed so far» (`prompt_builder`), which is the done sessions only and says so.
+
 ### 3.1 Template structure
 
 Required fields:

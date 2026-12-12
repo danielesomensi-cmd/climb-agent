@@ -183,6 +183,8 @@ Your daily workflow:
 
 Dismissing **Plan your week** keeps it hidden until the next week, even if you close the app. A dismissed "Did you know?" tip and milestone toasts do not come back when you return to Today.
 
+**The week's load.** The bar on **Today** and on **This Week** reads *6/11 sessions · Load 191 / 535*: the load you have done so far against the load the week plans. It is the same number as **Total Load** in the Weekly Report — what you actually did in each session (exercises you skipped inside a session don't count), plus your other activities, every crag day you logged that week and your finished free sessions. Right after you mark a session done it moves at once; the exact figure is confirmed the next time the week loads.
+
 ### Same main exercise for the whole phase (once you have tested)
 
 Once you have done a strength test (max hang or weighted pull-up), the main exercises stay **fixed for the whole phase**, so you can see your progress week on week. This stays on when your test gets older than 90 days: nothing switches off when a test expires.
@@ -1057,7 +1059,7 @@ If you keep a route report of your crag days outside the app (the "quaderno": ro
 The **Weekly Report** (Reports tab) gives you a snapshot of your training week:
 
 - **Adherence**: How many planned sessions you completed vs. skipped
-- **Load**: Total training load for the week (engine sessions + free sessions + supplementary). It counts what you **actually did**: if you skip exercises inside a guided session, only the ones you completed contribute, so a half-done session no longer shows as a full one.
+- **Load**: Total training load for the week (engine sessions + free sessions + supplementary). It counts what you **actually did**: if you skip exercises inside a guided session, only the ones you completed contribute, so a half-done session no longer shows as a full one. It is the same number as the **Load** on the Today and This Week bar.
 - **Difficulty Distribution**: How exercises felt across the week (histogram of feedback)
 - **Progression Table**: Which exercises progressed, regressed, or stayed flat
 - **Stimulus balance**: for finger strength, boulder power, endurance and complementary work, how many sessions you did this week and how many days since the last one before it. Your **custom sessions count** too, by what is in them (max hangs → finger strength, limit boulders → boulder power + fingers, threshold or ARC climbing → endurance, gym and treadmill work → complementary; warm-ups don't count), and so do your **crag days**: a day of routes counts as endurance, a day of bouldering as boulder power. A warning like "No Endurance training in 30 days" only appears when none of these happened.

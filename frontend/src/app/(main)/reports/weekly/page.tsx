@@ -267,15 +267,16 @@ function WeeklyReportContent() {
                     )}
                   </div>
 
-                  {/* Training Load */}
+                  {/* Training Load — B422: rounded like the Load on Today and This Week
+                      (same number, `load_done`; free sessions carry decimals). */}
                   <div className="text-center">
                     <p className="text-xs text-muted-foreground">Total Load</p>
-                    <p className="text-lg font-bold">{report.load.actual_total}</p>
+                    <p className="text-lg font-bold">{Math.round(report.load.actual_total)}</p>
                     {report.load.outdoor_load > 0 && (
-                      <p className="text-[10px] text-muted-foreground">+{report.load.outdoor_load} outdoor</p>
+                      <p className="text-[10px] text-muted-foreground">+{Math.round(report.load.outdoor_load)} outdoor</p>
                     )}
                     {report.load.free_session_load > 0 && (
-                      <p className="text-[10px] text-muted-foreground">+{report.load.free_session_load} free</p>
+                      <p className="text-[10px] text-muted-foreground">+{Math.round(report.load.free_session_load)} free</p>
                     )}
                   </div>
                 </div>

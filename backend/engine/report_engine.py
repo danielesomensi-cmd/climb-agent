@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from backend.engine.session_duration import plausible_duration
 from backend.engine import storage
 from backend.engine.closed_loop_v1 import STIMULUS_CATEGORIES, _session_categories
-from backend.engine.other_activity_v1 import normalize_other_activities
+from backend.engine.other_activity_v1 import normalize_other_activities, other_activity_total_load
 from backend.engine.limit_log import sends_by_surface
 from backend.engine.load_score import effective_session_load
 from backend.engine.outdoor_attempt import route_clean_non_lead, route_lead_sent
@@ -267,6 +267,69 @@ def _build_adherence(
 # ---------------------------------------------------------------------------
 
 
+def week_done_load(
+    week_plan: Optional[Dict[str, Any]],
+    outdoor_sessions: List[Dict[str, Any]],
+    free_sessions: List[Dict[str, Any]],
+    week_start: str,
+) -> Dict[str, Any]:
+    """B422 (D289 U3) — the load actually done in a week: the ONE definition.
+
+    The weekly report's «Total Load» (``_build_load`` → ``actual_total``) and
+    the load on Today / This Week (``GET /api/week`` → ``load_done``) both read
+    it. Before B422 the progress bar re-summed it in the browser as
+    ``session_load_score ?? estimated_load_score`` off the slot — where the
+    prescribed score never lives — with its own outdoor and free-session
+    sources: Today said «Load 294» while the report said 191 for the same week.
+
+    Parts, each restricted to the 7 days from *week_start*:
+
+    - ``sessions``: the done sessions, by ``effective_session_load`` (B312:
+      actual → prescribed on the slot or the resolved payload → estimate);
+    - ``other_activities``: the days' other activities (B164 / B276);
+    - ``outdoor``: ``compute_outdoor_load_score`` of each outdoor log entry —
+      every crag day logged that week, planned or not;
+    - ``free_sessions``: ``load_score`` of each finished free session (A138).
+
+    ``total`` is their sum. Pure: the caller reads storage.
+    """
+    start = datetime.strptime(week_start, "%Y-%m-%d").date()
+    since = start.isoformat()
+    until = (start + timedelta(days=6)).isoformat()
+
+    sessions_load: float = 0
+    other_load: float = 0
+    if week_plan:
+        for week in week_plan.get("weeks") or []:
+            for day in week.get("days") or []:
+                if not (since <= day.get("date", "") <= until):
+                    continue
+                sessions_load += sum(
+                    effective_session_load(s)
+                    for s in (day.get("sessions") or [])
+                    if isinstance(s, dict) and s.get("status") == "done"
+                )
+                other_load += other_activity_total_load(day)
+
+    outdoor_load = sum(
+        compute_outdoor_load_score(s)
+        for s in outdoor_sessions
+        if since <= str(s.get("date") or "") <= until
+    )
+    free_load = sum(
+        fs.get("load_score") or 0
+        for fs in free_sessions
+        if fs.get("finished_at") and since <= fs.get("date", "") <= until
+    )
+    return {
+        "total": sessions_load + other_load + outdoor_load + free_load,
+        "sessions": sessions_load,
+        "other_activities": other_load,
+        "outdoor": outdoor_load,
+        "free_sessions": free_load,
+    }
+
+
 def _build_load(
     week_plan: Optional[Dict[str, Any]],
     indoor_sessions: List[Dict[str, Any]],
@@ -280,7 +343,6 @@ def _build_load(
     since = start.isoformat()
     until = end.isoformat()
 
-    actual_total = 0
     hard_days = 0
     recovery_days = 0
 
@@ -299,39 +361,18 @@ def _build_load(
                 if not (since <= d <= until):
                     continue
                 sessions = day.get("sessions") or []
-                # B312: effective_session_load prefers session_load_actual (what
-                # was really done, skipped exercises excluded) and reads the
-                # prescribed score from the resolved payload, where it actually
-                # lives — pre-B312 this looked it up on the slot only, so every
-                # session silently fell back to estimated_load_score.
-                day_load_actual = sum(
-                    effective_session_load(s)
-                    for s in sessions
-                    if s.get("status") == "done"
-                )
-                actual_total += day_load_actual
-                # B164/B276: include other-activity load (sum across the day's list)
-                actual_total += sum(
-                    int(oa.get("load") or 0) for oa in normalize_other_activities(day)
-                )
-
                 has_hard = any(s.get("tags", {}).get("hard") for s in sessions)
                 if has_hard:
                     hard_days += 1
                 elif not sessions:
                     recovery_days += 1
 
-    # Add outdoor load to actual total
-    outdoor_load = sum(compute_outdoor_load_score(s) for s in outdoor_sessions)
-    actual_total += outdoor_load
-
-    # Add free session load to actual total (A138)
-    free_session_load = sum(
-        fs.get("load_score", 0)
-        for fs in free_sessions
-        if fs.get("finished_at") and since <= fs.get("date", "") <= until
-    )
-    actual_total += free_session_load
+    # B422: done sessions (B312 cascade) + other activities + outdoor + free
+    # sessions — the same function GET /api/week serves as `load_done`.
+    done = week_done_load(week_plan, outdoor_sessions, free_sessions, week_start)
+    actual_total = done["total"]
+    outdoor_load = done["outdoor"]
+    free_session_load = done["free_sessions"]
 
     # Fallback: if no planned_load in summary, sum estimated_load_score (pre-B164)
     if not planned_total:

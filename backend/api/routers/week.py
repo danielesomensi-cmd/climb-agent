@@ -614,6 +614,36 @@ def _compute_retest_status(state: dict, user_id: Optional[str]) -> Optional[dict
         return None
 
 
+def _load_done(plan: dict, state: dict, user_id: Optional[str], week_start: str) -> Optional[dict]:
+    """B422 (D289 U3) — the load done this week, by the weekly report's own
+    definition (``report_engine.week_done_load``), on the plan as served.
+
+    Computed at read, never stored. ``plan_revision`` is the revision of the
+    plan it was computed on: a client whose plan moved since (a tap wrote a
+    newer revision into its cache) knows the number is behind. The outdoor
+    rows are the guards' memoised read (B376/B399: no extra round-trip).
+    None when the outdoor log cannot be read — the client then sums it itself.
+    """
+    try:
+        from backend.api.guard_status import outdoor_rows_for
+        from backend.engine.report_engine import week_done_load
+
+        rows = outdoor_rows_for(user_id, week_start)
+        if rows is None:
+            return None
+        outdoor = [
+            r["entry"] if isinstance(r, dict) and isinstance(r.get("entry"), dict) else r
+            for r in rows
+        ]
+        free = [fs for fs in (state.get("free_sessions") or []) if isinstance(fs, dict)]
+        out = week_done_load(plan, outdoor, free, week_start)
+        out["plan_revision"] = plan.get("plan_revision", 1)
+        return out
+    except Exception:
+        logger.warning("B422: load_done failed — omitted", exc_info=True)
+        return None
+
+
 @router.get("/{week_num}")
 def get_week(
     week_num: int,
@@ -1056,6 +1086,11 @@ def get_week(
     # B371: the client always gets a revision to send back as base_revision
     # (a plan from before B369 has none → 1, the server's own default).
     result["week_plan"].setdefault("plan_revision", 1)
+    # B422 (D289 U3): the week's done load, the number the weekly report shows —
+    # a sibling of week_plan like key_status, never persisted.
+    load_done = _load_done(result["week_plan"], state, user_id, week_start_key)
+    if load_done is not None:
+        result["load_done"] = load_done
     if regeneration_failed:
         # B369: the week could not be regenerated with the new settings; the
         # previous plan is served unchanged and stays flagged for the next read.

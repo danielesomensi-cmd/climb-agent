@@ -49,6 +49,7 @@ import type {
   GuardWarning,
   ReducedWeekSuggestion,
   AdaptiveSuggestion,
+  LoadDone,
 } from "./types";
 import { localToday } from "./key-sessions";
 import {
@@ -491,6 +492,8 @@ export const getWeek = (weekNum: number, force?: boolean, preserveBefore?: strin
     guard_warnings?: GuardWarning[];
     /** A328 (b) — current week only, present only when a reduced week is suggested. */
     reduced_week?: ReducedWeekSuggestion;
+    /** B422 — the week's done load, the weekly report's number (sibling, never persisted). */
+    load_done?: LoadDone;
   }>(`/api/week/${weekNum}${qs ? `?${qs}` : ""}`);
 };
 

@@ -1017,6 +1017,7 @@ export default function WeekPage() {
         {!loading && !error && weekPlan && (
           <WeekProgressBar
             weekPlan={weekPlan}
+            loadDone={weekQuery.data?.load_done}
             freeSessions={allFreeSessions as Array<Record<string, unknown>>}
             freeSessionsLoaded={freeSessionsLoaded}
             outdoorLoad={weekOutdoorLoad}
