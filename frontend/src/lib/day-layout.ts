@@ -14,6 +14,7 @@ import { plausibleDuration } from "@/lib/session-duration";
 import { sessionTitle, shownSession } from "@/lib/session-title";
 import { shortDay } from "@/lib/key-sessions";
 import { shiftISODate } from "@/lib/dates";
+import { mondayOf } from "@/lib/week-freshness";
 
 /** A day before today: collapsed on /week until the athlete opens it. */
 export function isPastDay(date: string, today: string): boolean {
@@ -131,6 +132,10 @@ export type WeekFocusStep =
  * scroll to that day when the week shown holds it; from the current week,
  * one step to the next (or previous) week when the date lies just past it;
  * otherwise nothing (the page stays on today, as before).
+ *
+ * D289-fix: with `today`, a date before today's week is ignored — the links
+ * point forward, so such a date is a stale link (history, a bookmark) and
+ * must not reopen last week with a past day unfolded.
  */
 export function weekFocusStep(args: {
   focusDate: string;
@@ -138,9 +143,11 @@ export function weekFocusStep(args: {
   weekNum: number;
   serverWeekNum: number | null | undefined;
   totalWeeks: number;
+  today?: string;
 }): WeekFocusStep {
-  const { focusDate, days, weekNum, serverWeekNum, totalWeeks } = args;
+  const { focusDate, days, weekNum, serverWeekNum, totalWeeks, today } = args;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(focusDate) || days.length === 0) return { kind: "none" };
+  if (today && /^\d{4}-\d{2}-\d{2}$/.test(today) && focusDate < mondayOf(today)) return { kind: "none" };
   if (days.some((d) => d.date === focusDate)) return { kind: "scroll" };
   if (weekNum !== 0 || serverWeekNum == null) return { kind: "none" };
   const dates = days.map((d) => d.date).sort();

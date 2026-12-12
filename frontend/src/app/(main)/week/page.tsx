@@ -904,29 +904,40 @@ function WeekContent() {
     dayRefs.current[today]?.scrollIntoView({ block: "start" });
   }, [loading, weekPlan, isCurrentWeekView, todayInWeek, today, focusPending]);
 
+  // D289-fix — the ?date= is one-shot: once handled (or dropped) it leaves the
+  // URL, so a reload, a stale link or a later visit does not land there again.
+  const clearFocusParam = useCallback(() => {
+    if (focusDate) setFocusDone(focusDate);
+    weekRouter.replace("/week", { scroll: false });
+  }, [focusDate, weekRouter]);
+
   // A335 — /week?date=…: scroll to that day; from the current week, one step
   // to the adjacent week that holds it (lib/day-layout weekFocusStep). Once
-  // only: A323's re-tap still goes top → today.
+  // only: A323's re-tap still goes top → today. D289-fix: a date before
+  // today's week is ignored (a stale link), and the param goes once resolved.
   useEffect(() => {
     if (!focusPending || !focusDate || loading || !weekPlan) return;
-    const step = weekFocusStep({ focusDate, days, weekNum, serverWeekNum, totalWeeks });
+    const step = weekFocusStep({ focusDate, days, weekNum, serverWeekNum, totalWeeks, today });
     if (step.kind === "go") {
       setWeekNum(step.weekNum);
       return;
     }
-    setFocusDone(focusDate);
+    clearFocusParam();
     if (step.kind !== "scroll") return;
     autoScrolledRef.current = true;
     if (isPastDay(focusDate, today)) setPastOpen(focusDate, true);
     requestAnimationFrame(() => {
       dayRefs.current[focusDate]?.scrollIntoView({ block: "start" });
     });
-  }, [focusPending, focusDate, loading, weekPlan, days, weekNum, serverWeekNum, totalWeeks, today, setPastOpen]);
+  }, [focusPending, focusDate, loading, weekPlan, days, weekNum, serverWeekNum, totalWeeks, today, setPastOpen, clearFocusParam]);
 
   // A323 — a tap on the Week tab while on /week: to the top, then to today,
   // and so on (see weekReselectAction). From another week, back to the
   // current one: the A308 effect above lands on today once it is shown.
   useTabReselect("/week", () => {
+    // D289-fix — a tap on the tab drops a pending ?date= jump (it would pull
+    // the page back to that week after "current_week").
+    if (focusDate) clearFocusParam();
     const action = weekReselectAction({ scrollY: window.scrollY, isCurrentWeekView, todayInWeek });
     if (action === "top") {
       window.scrollTo({ top: 0, behavior: scrollBehavior() });
