@@ -35,6 +35,7 @@ import { describeLimitSend } from "@/lib/limit-problems";
 import { useUserState } from "@/lib/hooks/queries/use-user-state";
 import { useMonthlyHeatmap } from "@/lib/hooks/queries/use-misc";
 import { parseISODateLocal, shiftISODate, toISODateLocal } from "@/lib/dates";
+import { progressionName, progressionTone, progressionValues, reportSessionName } from "@/lib/report-format";
 
 // A286 — la barra Difficulty usa i token della scala assi/funzionali invece
 // di cinque colori Tailwind grezzi; le classi sono affiancate a una legenda
@@ -345,7 +346,8 @@ function WeeklyReportContent() {
                               STATUS_COLORS[s.status] ?? "text-muted-foreground bg-muted border-border"
                             }`}
                           >
-                            {s.session_id.replace(/_/g, " ")}
+                            {/* B421: the session's name, never the raw id */}
+                            {reportSessionName(s)}
                           </span>
                         ))}
                         {day.outdoor && (
@@ -520,31 +522,30 @@ function WeeklyReportContent() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2">
-                    {report.progression.map((p, i) => (
-                      <div key={i} className="flex items-center justify-between text-sm">
-                        <span className="font-medium">
-                          {p.exercise_id.replace(/_/g, " ")}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-muted-foreground">{p.previous_load}</span>
-                          <span className="text-muted-foreground">&rarr;</span>
-                          <span className={
-                            p.direction === "up"
-                              ? "text-success font-medium"
-                              : p.direction === "down"
-                              ? "text-danger"
-                              : ""
-                          }>
-                            {p.current_load}
-                          </span>
-                          {p.change_pct != null && (
-                            <Badge variant={p.direction === "up" ? "default" : "secondary"} className="text-xs">
-                              {p.change_pct > 0 ? "+" : ""}{p.change_pct}%
-                            </Badge>
-                          )}
+                    {report.progression.map((p, i) => {
+                      // B421: catalog name + unit; a decrease is muted, not red
+                      // (a deload lowers loads on purpose).
+                      const v = progressionValues(p, gradeSystem);
+                      const tone = progressionTone(p.direction);
+                      return (
+                        <div key={i} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
+                          <span className="min-w-0 font-medium">{progressionName(p)}</span>
+                          <div className="ml-auto flex shrink-0 items-center gap-2">
+                            <span className="text-muted-foreground">{v.previous}</span>
+                            <span className="text-muted-foreground">&rarr;</span>
+                            <span className={tone.value}>
+                              {v.current}
+                              {v.unit && <span className="ml-1 text-xs font-normal text-muted-foreground">{v.unit}</span>}
+                            </span>
+                            {p.change_pct != null && (
+                              <Badge variant="outline" className={`text-xs ${tone.badge}`}>
+                                {p.change_pct > 0 ? "+" : ""}{p.change_pct}%
+                              </Badge>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </CardContent>
               </Card>

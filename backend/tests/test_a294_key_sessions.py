@@ -221,7 +221,7 @@ class TestStatus:
         # A294 review: the limit session alone is not the try-hard — it is
         # owed until a fall-practice block is in, and the hint says where.
         assert s["summary"]["missing"] == ["try_hard"]
-        assert "2026-10-05" in _req(s, "try_hard")["hint"]
+        assert "Mon 5 Oct" in _req(s, "try_hard")["hint"]  # B421: readable day
 
     def test_supporting_outside_reentry(self):
         st = _state()

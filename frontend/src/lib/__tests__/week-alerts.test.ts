@@ -87,7 +87,7 @@ describe("alertsForSession", () => {
     const out = alertsForSession([], p, "2026-10-07", session({ session_id: "treadmill_hiit_4x4", slot: "lunch" }));
     expect(out).toHaveLength(1);
     expect(out[0].source).toBe("structure");
-    expect(out[0].message).toContain("2026-10-08 finger_max");
+    expect(out[0].message).toContain("Finger max on Thu 8 Oct"); // B421: readable ref
   });
 
   it("never flags a done or skipped session (history)", () => {

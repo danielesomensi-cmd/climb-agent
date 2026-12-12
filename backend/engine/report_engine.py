@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional, Tuple
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from backend.engine.session_duration import plausible_duration
 from backend.engine import storage
@@ -11,6 +14,7 @@ from backend.engine.closed_loop_v1 import STIMULUS_CATEGORIES, _session_categori
 from backend.engine.other_activity_v1 import normalize_other_activities
 from backend.engine.limit_log import sends_by_surface
 from backend.engine.load_score import effective_session_load
+from backend.engine.load_units import load_unit_of
 from backend.engine.outdoor_attempt import route_clean_non_lead, route_lead_sent
 from backend.engine.outdoor_log import compute_outdoor_load_score, load_outdoor_sessions
 
@@ -185,6 +189,33 @@ def _skipped_session_id(
     return session.get("session_id", "")
 
 
+def _logged_skips(
+    week_plan: Optional[Dict[str, Any]],
+    week_start: str,
+    completion_log: Optional[List[Dict[str, Any]]],
+) -> Dict[str, List[str]]:
+    """B389: skip rows of the week by date, minus the ids a stub already names
+    (only legacy stubs without skipped_session_id fall back to these).
+
+    A fresh dict per caller: ``_skipped_session_id`` consumes it in order."""
+    start = datetime.strptime(week_start, "%Y-%m-%d").date()
+    since = start.isoformat()
+    until = (start + timedelta(days=6)).isoformat()
+    named = {
+        (day.get("date"), s.get("skipped_session_id") or (s.get("skipped_original") or {}).get("session_id"))
+        for week in (week_plan or {}).get("weeks") or []
+        for day in week.get("days") or []
+        for s in day.get("sessions") or []
+        if s.get("status") == "skipped"
+    }
+    logged: Dict[str, List[str]] = {}
+    for row in completion_log or []:
+        d, sid = row.get("date") or "", row.get("session_id") or ""
+        if row.get("status") == "skipped" and sid and since <= d <= until and (d, sid) not in named:
+            logged.setdefault(d, []).append(sid)
+    return logged
+
+
 def _build_adherence(
     week_plan: Optional[Dict[str, Any]],
     week_start: str,
@@ -202,20 +233,7 @@ def _build_adherence(
     added = 0
     skipped_sessions: List[Dict[str, str]] = []
 
-    # B389: skip rows of the week by date, minus the ids a stub already names
-    # (only legacy stubs without skipped_session_id fall back to these).
-    named = {
-        (day.get("date"), s.get("skipped_session_id") or (s.get("skipped_original") or {}).get("session_id"))
-        for week in (week_plan or {}).get("weeks") or []
-        for day in week.get("days") or []
-        for s in day.get("sessions") or []
-        if s.get("status") == "skipped"
-    }
-    logged: Dict[str, List[str]] = {}
-    for row in completion_log or []:
-        d, sid = row.get("date") or "", row.get("session_id") or ""
-        if row.get("status") == "skipped" and sid and since <= d <= until and (d, sid) not in named:
-            logged.setdefault(d, []).append(sid)
+    logged = _logged_skips(week_plan, week_start, completion_log)
 
     if week_plan:
         for week in week_plan.get("weeks") or []:
@@ -754,6 +772,23 @@ def _build_stimulus_balance(
 # Progression section
 # ---------------------------------------------------------------------------
 
+#: B421 — what the kg of a progression row count (``load_kind``):
+#: ``added`` = weight added to the body (a bodyweight exercise's external
+#: load: max hangs, weighted pull-ups), ``load`` = the implement / bar
+#: (an ``external_load`` exercise, ``load_unit`` says per dumbbell or not),
+#: ``total`` = body + added (a ``*_total_load_kg`` entry).
+LOAD_KIND_ADDED = "added"
+LOAD_KIND_LOAD = "load"
+LOAD_KIND_TOTAL = "total"
+
+
+def _load_kind(entry: Mapping[str, Any], meta: Mapping[str, Any]) -> str:
+    """B421: the kind of the kg the row reports — read off the same field the
+    current value comes from (``next_external_load_kg or next_total_load_kg``)."""
+    if not entry.get("next_external_load_kg"):
+        return LOAD_KIND_TOTAL
+    return LOAD_KIND_LOAD if meta.get("load_model") == "external_load" else LOAD_KIND_ADDED
+
 
 def _build_progression(
     working_loads: Dict[str, Any],
@@ -768,6 +803,7 @@ def _build_progression(
 
     entries = working_loads.get("entries") or []
     result: List[Dict[str, Any]] = []
+    catalog = _exercise_catalog()
 
     for entry in entries:
         updated = entry.get("updated_at", "")
@@ -775,6 +811,10 @@ def _build_progression(
             continue
 
         exercise_id = entry.get("exercise_id", "")
+        # B421 (D289): the catalog name and the unit, so the card reads
+        # "Back Squat 30 → 32 kg" instead of "back squat 30 → 32".
+        meta = catalog.get(str(exercise_id or "")) or {}
+        exercise_name = str(meta.get("name") or str(exercise_id or "").replace("_", " ").strip().capitalize())
 
         # Determine load values — either kg-based or grade-based
         previous_load = entry.get("last_external_load_kg") or entry.get("last_total_load_kg")
@@ -788,10 +828,14 @@ def _build_progression(
                 direction = "up" if curr > prev else ("down" if curr < prev else "same")
                 result.append({
                     "exercise_id": exercise_id,
+                    "exercise_name": exercise_name,
                     "previous_load": prev,
                     "current_load": curr,
                     "change_pct": change_pct,
                     "direction": direction,
+                    "unit": "kg",
+                    "load_kind": _load_kind(entry, meta),
+                    "load_unit": load_unit_of(meta) if meta.get("load_model") == "external_load" else None,
                 })
             except (ValueError, TypeError):
                 pass
@@ -807,10 +851,14 @@ def _build_progression(
             if prev_grade and next_grade:
                 result.append({
                     "exercise_id": exercise_id,
+                    "exercise_name": exercise_name,
                     "previous_load": prev_grade,
                     "current_load": next_grade,
                     "change_pct": None,
                     "direction": "grade_change",
+                    "unit": "grade",
+                    "load_kind": None,
+                    "load_unit": None,
                 })
 
     return result
@@ -901,14 +949,74 @@ def _build_outdoor(outdoor_sessions: List[Dict[str, Any]]) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+_SESSIONS_DIR = Path(__file__).resolve().parents[1] / "catalog" / "sessions" / "v1"
+
+
+@lru_cache(maxsize=1)
+def _catalog_session_names() -> Dict[str, str]:
+    """session_id → catalog ``name`` (the week card's title for an engine session)."""
+    out: Dict[str, str] = {}
+    if not _SESSIONS_DIR.is_dir():
+        return out
+    for path in sorted(_SESSIONS_DIR.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and data.get("name"):
+            out[str(data.get("id") or path.stem)] = str(data["name"])
+    return out
+
+
+def _custom_session_names(user_state: Optional[Mapping[str, Any]]) -> Dict[str, str]:
+    """``custom_<id>`` → the name the athlete gave the custom session."""
+    names: Dict[str, str] = {}
+    for cs in (user_state or {}).get("custom_sessions") or []:
+        if isinstance(cs, Mapping) and cs.get("id") and cs.get("name"):
+            names[f"custom_{cs['id']}"] = str(cs["name"])
+    return names
+
+
+def _name_for_id(session_id: str, custom_names: Mapping[str, str]) -> str:
+    """A session id the plan copy carries no name for: the custom's own name,
+    else the catalog name, else the id made readable (never ``custom_cs_…``)."""
+    from backend.engine.alert_text import humanize_id
+
+    if not session_id:
+        return ""
+    return custom_names.get(session_id) or _catalog_session_names().get(session_id) or humanize_id(session_id)
+
+
+def _plain_session_name(s: Mapping[str, Any], custom_names: Mapping[str, str]) -> str:
+    """B421: the week card's title — the slot's own name (a custom's), else
+    the resolved session name, else the catalog / custom name of the id."""
+    name = s.get("name")
+    if isinstance(name, str) and name.strip():
+        return name.strip()
+    resolved = s.get("resolved") if isinstance(s.get("resolved"), Mapping) else {}
+    rs = resolved.get("session") if isinstance(resolved.get("session"), Mapping) else {}
+    if rs.get("session_name"):
+        return str(rs["session_name"])
+    return _name_for_id(str(s.get("session_id") or ""), custom_names)
+
+
 def _build_days(
     week_plan: Optional[Dict[str, Any]],
     outdoor_sessions: List[Dict[str, Any]],
     free_sessions: List[Dict[str, Any]],
     week_start: str,
+    completion_log: Optional[List[Dict[str, Any]]] = None,
+    custom_names: Optional[Mapping[str, str]] = None,
 ) -> List[Dict[str, Any]]:
-    """Build 7-day timeline with session details."""
+    """Build 7-day timeline with session details.
+
+    B421 (D289 U1): every session carries ``name`` (the week card's title).
+    A skip stub (``regeneration_easy``, status skipped) reports what was
+    skipped — ``session_id`` via ``_skipped_session_id`` (as B389 did for the
+    adherence) and the name of ``skipped_original`` when recorded."""
     start = datetime.strptime(week_start, "%Y-%m-%d").date()
+    custom_names = custom_names or {}
+    logged = _logged_skips(week_plan, week_start, completion_log)
 
     # Index outdoor sessions by date
     outdoor_by_date: Dict[str, List[Dict[str, Any]]] = {}
@@ -940,8 +1048,24 @@ def _build_days(
         sessions_raw = plan_day.get("sessions") or []
         sessions = []
         for s in sessions_raw:
+            sid = s.get("session_id", "")
+            if s.get("status") == "skipped":
+                skipped_sid = _skipped_session_id(s, d_str, logged)
+                original = s.get("skipped_original")
+                if isinstance(original, Mapping) and original:
+                    name = _plain_session_name(original, custom_names)
+                elif skipped_sid and skipped_sid != sid:
+                    name = _name_for_id(skipped_sid, custom_names)
+                elif skipped_sid:  # the slot itself carries the skip (no stub)
+                    name = _plain_session_name(s, custom_names)
+                else:
+                    name = "Skipped session"  # a stub whose skipped session nobody recorded
+                sid = skipped_sid or sid
+            else:
+                name = _plain_session_name(s, custom_names)
             sessions.append({
-                "session_id": s.get("session_id", ""),
+                "session_id": sid,
+                "name": name,
                 "status": s.get("status", "planned"),
                 "slot": s.get("slot", ""),
                 "estimated_load_score": s.get("estimated_load_score"),
@@ -1382,7 +1506,8 @@ def generate_weekly_report(
     # A299 (R6c frontend §7): hardest boulder sent per surface this week —
     # limit log (planned/custom/adhoc problems) + free boulder sessions.
     limit_sends = sends_by_surface(user_state, free_sessions, since, until)
-    days = _build_days(week_plan, outdoor_filtered, free_sessions, week_start)
+    days = _build_days(week_plan, outdoor_filtered, free_sessions, week_start,
+                       completion_log, _custom_session_names(user_state))
     training_time = _build_training_time(
         week_plan, completion_log, outdoor_filtered, free_sessions, week_start,
     )

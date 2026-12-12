@@ -60,6 +60,7 @@ from functools import lru_cache
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 from backend.engine import guards_v1 as _guards_mod
+from backend.engine.alert_text import days_text, humanize_id, ref_text, short_day
 from backend.engine.stimulus import (
     FAMILY_FINGER_MAX,
     FAMILY_LIMIT_POWER,
@@ -268,6 +269,21 @@ def _week_plan(state: Mapping[str, Any], ws: date, archived_weeks: ArchivedWeeks
 def _session_name(session_id: Optional[str]) -> str:
     sid = str(session_id or "")
     return sid.replace("_", " ").strip().capitalize() if sid else ""
+
+
+def _finger_day_text(plan: Optional[Mapping[str, Any]], d: str, row: Mapping[str, Any]) -> str:
+    """B421: a ``finger_hard_days`` row for a message — the session by its
+    name (read from *plan*), a crag day or a free session; the date as
+    ``Sun 13 Dec``. Message text only: ``with`` keeps the raw refs."""
+    if row.get("reason") == "outdoor_hard":
+        return f"the outdoor day on {short_day(d)}"
+    if row.get("source") == "free":
+        return f"a free session on {short_day(d)}"
+    sid = row.get("session_id")
+    name = next((s.get("name") for w in (plan or {}).get("weeks") or [] for day in w.get("days") or []
+                 if str(day.get("date") or "")[:10] == d for s in day.get("sessions") or []
+                 if s.get("session_id") == sid and s.get("name")), None)
+    return f"{name or humanize_id(sid)} on {short_day(d)}"
 
 
 def _ref(d: str, s: Mapping[str, Any], **extra: Any) -> Dict[str, Any]:
@@ -1620,7 +1636,7 @@ def compute_key_status(
                      key=lambda p: p["date"])
         host_name = "projecting" if tryhard_host == "project" else "limit"
         by_key["try_hard"]["hint"] = (
-            f"add a fall-practice block (fall_practice) to the {host_name} session of {nxt[0]['date']}"
+            f"add a fall-practice block (fall_practice) to the {host_name} session on {short_day(nxt[0]['date'])}"
             if nxt else f"add a fall-practice block (fall_practice) to your next {host_name} session")
 
     # Roles: the minimal set of sessions that covers each target is "key".
@@ -1733,7 +1749,7 @@ def compute_key_status(
             topups.append(topup)
             r["resolution"] = "topup"
             r["hint"] = (f"{r['progress']['done']} of {r['progress']['needed']} drills done — add "
-                         f"{topup['exercise_name']} to {topup['session_name']} on {topup['date']}")
+                         f"{topup['exercise_name']} to {topup['session_name']} on {short_day(topup['date'])}")
             # Later proposals must not take the host session's slot.
             work_index.setdefault((topup["date"], str(topup["slot"])), []).append(req["key"])
         elif not with_proposals or not req.get("propose"):
@@ -1884,8 +1900,8 @@ def _conflicts(
         if e.get("role") == "downgraded" and d >= t_iso:
             out.append({"code": "key_downgraded", "severity": "high", "date": d, "slot": e.get("slot"),
                         "session_id": e.get("downgraded_from"), "keys": e.get("keys"),
-                        "message": f"{_session_name(e.get('downgraded_from'))} on {d} was turned into recovery "
-                                   "by the spacing rules — the key stimulus is lost unless you move it."})
+                        "message": f"{humanize_id(e.get('downgraded_from'))} on {short_day(d)} was turned into "
+                                   "recovery by the spacing rules — the key stimulus is lost unless you move it."})
     gap = _recovery_gap_days(plan)
     fh = _finger_hard_map(state, ws - timedelta(days=gap), we + timedelta(days=gap), archived_weeks, outdoor_rows)
     for d, s in week_sessions:
@@ -1898,8 +1914,8 @@ def _conflicts(
             if tests:
                 out.append({"code": "pre_test_fatigue", "severity": "high", "date": d, "slot": s.get("slot"),
                             "session_id": s.get("session_id"), "tests": tests,
-                            "message": f"Hard session on {d} within 72 h of a max test ({tests[0]}): "
-                                       "the test would measure fatigue, not strength."})
+                            "message": f"Hard session on {short_day(d)} within 72 h of a max test "
+                                       f"({ref_text(tests[0])}): the test would measure fatigue, not strength."})
         role = (roles.get((d, str(s.get("slot")))) or {}).get("role")
         if role == "key" and is_finger_hard_session(s):
             clash = []
@@ -1916,8 +1932,8 @@ def _conflicts(
             if clash:
                 out.append({"code": "finger_gap", "severity": "medium", "date": d, "slot": s.get("slot"),
                             "session_id": s.get("session_id"), "with": sorted(set(clash)),
-                            "message": f"Another finger-hard day sits within {gap} day(s) of the key session "
-                                       f"on {d}: one of them will not be at full quality."})
+                            "message": f"Another finger-hard day sits within {days_text(gap)} of the key session "
+                                       f"on {short_day(d)}: one of them will not be at full quality."})
         if role == "key" and (FAMILY_LIMIT_POWER in session_stimuli(s) or s.get("session_id") == "strength_long"):
             for k in range(1, PRE_LIMIT_PULL_D + 1):
                 prev = (dd - timedelta(days=k)).isoformat()
@@ -1931,7 +1947,7 @@ def _conflicts(
                     out.append({"code": "pulling_overlap", "severity": "medium", "date": d, "slot": s.get("slot"),
                                 "session_id": s.get("session_id"),
                                 "with": [f"{prev} {x.get('session_id')}" for x in heavy],
-                                "message": f"Heavy pulling within 24 h before the key session on {d}."})
+                                "message": f"Heavy pulling within 24 h before the key session on {short_day(d)}."})
     return out
 
 
@@ -2051,7 +2067,8 @@ def check_insertion(
             "partial_replacement": partial_same and not replaces,
             "downgraded": cause,
             "message": (f"This session takes the place of your {lk.get('label') or lk['key']} key session"
-                        + (f" ({cause[0]['previous_session_id']} on {cause[0]['date']} becomes recovery)" if cause else "")
+                        + (f" ({humanize_id(cause[0]['previous_session_id'])} on {short_day(cause[0]['date'])} "
+                           "becomes recovery)" if cause else "")
                         + (": it delivers the same stimulus, so it can replace it." if replaces
                            else ": it trains the same stimulus, but below the dose of the phase." if partial_same
                            else ": the key stimulus of the week would be lost.")),
@@ -2076,7 +2093,8 @@ def check_insertion(
                 "code": "key_replaced", "severity": "medium", "key": k, "label": label,
                 "replace_key": True, "downgraded": [a],
                 "message": (f"This session replaces your {label} key session "
-                            f"({a.get('previous_session_id')} on {a.get('date')} becomes recovery): "
+                            f"({humanize_id(a.get('previous_session_id'))} on {short_day(a.get('date'))} "
+                            "becomes recovery): "
                             "it delivers the same stimulus."),
             })
     # A test the reconcile turned into recovery because of the insertion.
@@ -2085,7 +2103,8 @@ def check_insertion(
             conflicts.append({
                 "code": "test_downgraded", "severity": "high", "date": a.get("date"), "slot": a.get("slot"),
                 "session_id": a.get("previous_session_id"), "downgraded": [a],
-                "message": (f"The {a.get('previous_session_id')} planned on {a.get('date')} would be turned into "
+                "message": (f"{humanize_id(a.get('previous_session_id'))} planned on {short_day(a.get('date'))} "
+                            "would be turned into "
                             "recovery by the spacing rules: move this session or the test."),
             })
     # Pending tests are read on the plan BEFORE the insertion (the reconcile
@@ -2098,7 +2117,8 @@ def check_insertion(
             if tests:
                 conflicts.append({"code": "pre_test_fatigue", "severity": "high", "date": d, "slot": slot,
                                   "tests": tests,
-                                  "message": f"Hard work on {d} within 72 h of a max test ({tests[0]})."})
+                                  "message": f"Hard work on {short_day(d)} within 72 h of a max test "
+                                             f"({ref_text(tests[0])})."})
         if is_finger_hard_session(s):
             # A294 review: read on the plan AFTER the insertion (what the
             # reconcile downshifted is reported as key_removed instead), minus
@@ -2108,14 +2128,16 @@ def check_insertion(
             gap = _recovery_gap_days(after_plan)
             fh = _finger_hard_map(st_after, dd - timedelta(days=gap), dd + timedelta(days=gap),
                                   archived_weeks, outdoor_rows)
-            clash = sorted({f"{x} {r.get('session_id') or r.get('reason')}" for x, rs in fh.items() for r in rs
-                            if not (x == d and r.get("session_id") == s.get("session_id"))})
+            clash_rows = {f"{x} {r.get('session_id') or r.get('reason')}": (x, r) for x, rs in fh.items()
+                          for r in rs if not (x == d and r.get("session_id") == s.get("session_id"))}
+            clash = sorted(clash_rows)
             if clash:
+                other = _finger_day_text(after_plan, *clash_rows[clash[0]])
                 conflicts.append({"code": "finger_gap", "severity": "high", "date": d, "slot": slot,
                                   "with": clash,
-                                  "message": f"Finger-hard session on {d} within {gap} day(s) of another "
-                                             f"finger-hard day ({clash[0]}): the fingers need that gap to "
-                                             "recover."})
+                                  "message": f"Finger-hard session on {short_day(d)} within {days_text(gap)} of "
+                                             f"another finger-hard day ({other}): "
+                                             "the fingers need that gap to recover."})
     # A301: what the insertion adds to the guard alerts of the week (finger
     # gap, 72 h before a finger test, heavy pulls, HIIT next to a max, hard
     # cap, pre-trip) — the insertion itself rewrites nothing any more.
@@ -2248,10 +2270,14 @@ def composer_guard(
     if g["near_finger_key"]:
         k = g["near_finger_key"][0]
         ids |= finger_ids
+        # B421: the key session by its name (a custom key has no readable id).
+        k_name = next((e.get("name") for e in status.get("sessions") or []
+                       if e.get("date") == k["date"] and e.get("session_id") == k.get("session_id")
+                       and e.get("name")), None) or humanize_id(k.get("session_id"))
         out["warnings"].append({
             "code": "near_finger_key", "date": k["date"], "session_id": k.get("session_id"),
             "message": (f"Finger-hard exercises were left out: your key session "
-                        f"{_session_name(k.get('session_id'))} on {k['date']} is within the recovery gap. "
+                        f"{k_name} on {short_day(k['date'])} is within the recovery gap. "
                         + ("To train fingers that day instead, move or replace the key session from the week view."
                            if k.get("status") != "done" else "Your fingers need that gap to recover.")),
         })
@@ -2264,7 +2290,7 @@ def composer_guard(
             ids |= pull_ids
         out["warnings"].append({
             "code": "pre_test", "tests": g["pre_test"],
-            "message": f"Max test coming up ({g['pre_test'][0]}): hard finger/pulling work was left out "
+            "message": f"Max test coming up ({ref_text(g['pre_test'][0])}): hard finger/pulling work was left out "
                        "so the test measures strength, not fatigue.",
         })
     out["exclude_ids"] = sorted(ids)

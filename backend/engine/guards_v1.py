@@ -126,6 +126,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
+from backend.engine.alert_text import day_span, relative_days, session_label, short_day
 from backend.engine.stimulus import (
     FINGER_LOAD_LOW,
     finger_load_of,
@@ -309,7 +310,8 @@ class _Emitter:
 
 
 def _label(s: Mapping[str, Any]) -> str:
-    return str(s.get("name") or s.get("session_id") or "session")
+    # B421: the name, else the id made readable — never a raw custom_cs_… id.
+    return session_label(s)
 
 
 def _outdoor_ref(d: str) -> Dict[str, Any]:
@@ -318,7 +320,7 @@ def _outdoor_ref(d: str) -> Dict[str, Any]:
 
 def _outdoor_label(o: Mapping[str, Any], capital: bool = False) -> str:
     where = f" at {o['spot']}" if o.get("spot") else ""
-    return f"{'The' if capital else 'the'} outdoor day{where} on {o['date']}"
+    return f"{'The' if capital else 'the'} outdoor day{where} on {short_day(o['date'])}"
 
 
 _OUTDOOR_WHY = {
@@ -340,10 +342,11 @@ def _finger_gap(tl: _Timeline, em: _Emitter, gap: int) -> None:
         here = [s for s in tl.on(d) if is_finger_high(s)]
         if not here:
             continue
-        before: List[Dict[str, Any]] = []
+        before_s: List[Tuple[str, Mapping[str, Any]]] = []
         for k in range(1, gap + 1):
             prev = d - timedelta(days=k)
-            before.extend(_ref(prev.isoformat(), x) for x in tl.on(prev) if is_finger_high(x))
+            before_s.extend((prev.isoformat(), x) for x in tl.on(prev) if is_finger_high(x))
+        before = [_ref(p_iso, x) for p_iso, x in before_s]
         # B372: an outdoor day on either side. The day right after a crag day
         # is ``post_outdoor``'s. One alert per session: sessions and crag days
         # all go in ``with``.
@@ -357,21 +360,24 @@ def _finger_gap(tl: _Timeline, em: _Emitter, gap: int) -> None:
         if not before and not crags:
             continue
         with_ = before + [_outdoor_ref(o["date"]) for _k, o in crags]
+        # B421 (D289 U2): the other session by its name (was its raw id) and
+        # the real distance ("the day after", "2 days before"), not "1 day(s)".
         if before:
-            side = "of"
-            msg_tail = f"{before[0]['session_id']} on {before[0]['date']}"
+            b_iso, b_s = before_s[0]
+            msg_tail = f"{relative_days((d - _parse(b_iso)).days, 'after')} {_label(b_s)} on {short_day(b_iso)}"
             if crags:
-                msg_tail += f" and {_outdoor_label(crags[0][1])}"
+                k0, o0 = crags[0]
+                msg_tail += f", and {relative_days(k0, 'before' if k0 < 0 else 'after')} {_outdoor_label(o0)}"
         else:
             k0, o0 = crags[0]
-            side = "before" if k0 < 0 else "of"
-            msg_tail = f"{_outdoor_label(o0)} ({_OUTDOOR_WHY.get(o0.get('reason'), 'outdoor')})"
+            msg_tail = (f"{relative_days(k0, 'before' if k0 < 0 else 'after')} {_outdoor_label(o0)} "
+                        f"({_OUTDOOR_WHY.get(o0.get('reason'), 'outdoor')})")
         extra = {"outdoor": _outdoor_info(crags[0][1])} if crags else {}
         for s in here:
             if not em.flaggable(d_iso, s):
                 continue
             em.emit(CODE_FINGER_GAP, d_iso, s, with_,
-                    f"{_label(s)} on {d_iso} loads the fingers within {gap} day(s) {side} {msg_tail}: "
+                    f"{_label(s)} on {short_day(d_iso)} loads the fingers {msg_tail}: "
                     f"the finger gap asks for {24 * (gap + 1)} h between them.",
                     gap_days=gap, **extra)
 
@@ -435,12 +441,12 @@ def _finger_low_gap(tl: _Timeline, em: _Emitter, mult: float) -> None:
         what = "light" if b_tier == FINGER_LOAD_LOW else "finger-high"
         if partners:
             p = partners[-1]
-            other = (f"{p[5].get('session_id')} on {p[4]}" if p[5] is not None
-                     else f"the outdoor day on {p[4]}")
-            msg = (f"{_label(b_s)} on {b_iso} is a {what} finger session less than {gap_h:g} h after {other}: "
-                   f"a light finger session needs {gap_h:g} h from any other finger session.")
+            other = (f"{_label(p[5])} on {short_day(p[4])}" if p[5] is not None
+                     else f"the outdoor day on {short_day(p[4])}")
+            msg = (f"{_label(b_s)} on {short_day(b_iso)} is a {what} finger session less than {gap_h:g} h "
+                   f"after {other}: a light finger session needs {gap_h:g} h from any other finger session.")
         else:
-            msg = (f"{_label(b_s)} on {b_iso} is light finger session {lows_today.index(b) + 1} of the day: "
+            msg = (f"{_label(b_s)} on {short_day(b_iso)} is light finger session {lows_today.index(b) + 1} of the day: "
                    f"at most {FINGER_LOW_MAX_PER_DAY}.")
         em.emit(CODE_FINGER_LOW_GAP, b_iso, b_s, with_, msg,
                 detail="gap" if partners else "per_day", gap_h=gap_h, low_count=len(lows_today))
@@ -464,8 +470,8 @@ def _finger_test(tl: _Timeline, em: _Emitter, block_days: int) -> None:
                     if k == 0 and _slot_index(s.get("slot")) >= _slot_index(t.get("slot")):
                         continue  # same day, after (or with) the test
                     s_iso = sd.isoformat()
-                    msg = (f"{_label(s)} on {s_iso} loads the fingers hard within "
-                           f"{block_days * 24} h before the {t.get('session_id')} on {t_iso}: "
+                    msg = (f"{_label(s)} on {short_day(s_iso)} loads the fingers hard within "
+                           f"{block_days * 24} h before {_label(t)} on {short_day(t_iso)}: "
                            "the test would measure fatigue.")
                     if em.flaggable(s_iso, s):
                         em.emit(CODE_FINGER_TEST, s_iso, s, [_ref(t_iso, t)], msg)
@@ -483,8 +489,8 @@ def _finger_test(tl: _Timeline, em: _Emitter, block_days: int) -> None:
                 if o is None:
                     continue
                 em.emit(CODE_FINGER_TEST, t_iso, t, [_outdoor_ref(o["date"])],
-                        f"{_outdoor_label(o, capital=True)} loads the fingers within {block_days * 24} h before the "
-                        f"{t.get('session_id')} on {t_iso}: the test would measure fatigue.",
+                        f"{_outdoor_label(o, capital=True)} loads the fingers within {block_days * 24} h before "
+                        f"{_label(t)} on {short_day(t_iso)}: the test would measure fatigue.",
                         outdoor=_outdoor_info(o))
 
 
@@ -509,7 +515,7 @@ def _heavy_pull(tl: _Timeline, em: _Emitter, state: Mapping[str, Any], max_per_7
             if not em.flaggable(d_iso, s):
                 continue
             em.emit(CODE_HEAVY_PULL, d_iso, s, others,
-                    f"{_label(s)} on {d_iso} is heavy pulling day {len(window)} in 7 days "
+                    f"{_label(s)} on {short_day(d_iso)} is heavy pulling day {len(window)} in 7 days "
                     f"(the limit is {max_per_7d}).",
                     count=len(window), limit=max_per_7d)
 
@@ -534,19 +540,21 @@ def _hiit_near_max(tl: _Timeline, em: _Emitter) -> None:
                 continue
             # B405: a max session starting less than 24 h after the HIIT.
             t = _clock(d, h.get("slot"), 13)
-            maxes = [_ref(x.isoformat(), s) for x in (d, d + timedelta(days=1))
+            max_s = [(x.isoformat(), s) for x in (d, d + timedelta(days=1))
                      for s in tl.on(x) if s is not h and not is_hiit_like(s) and _is_max(s)
                      and hiit_too_close(t, _clock(x, s.get("slot"), 19))]
+            maxes = [_ref(m_iso, s) for m_iso, s in max_s]
             # B372: a crag day is a max day for HIIT (as in complementary_v1).
             crag = [tl.outdoor_on(x) for x in (d, d + timedelta(days=1))
                     if tl.outdoor_on(x) and hiit_too_close(t, x.toordinal() * 24 + OUTDOOR_START_HOUR, outdoor=True)]
             if not maxes and not crag:
                 continue
             if maxes:
-                msg = (f"{_label(h)} on {d_iso} is HIIT less than 24 h before a max session "
-                       f"({maxes[0]['session_id']} on {maxes[0]['date']}).")
+                msg = (f"{_label(h)} on {short_day(d_iso)} is HIIT less than 24 h before a max session "
+                       f"({_label(max_s[0][1])} on {short_day(max_s[0][0])}).")
             else:
-                msg = f"{_label(h)} on {d_iso} is HIIT on, or less than 24 h before, {_outdoor_label(crag[0])}."
+                msg = (f"{_label(h)} on {short_day(d_iso)} is HIIT on, or less than 24 h before, "
+                       f"{_outdoor_label(crag[0])}.")
             extra = {"outdoor": _outdoor_info(crag[0])} if crag else {}
             if em.flaggable(d_iso, h):
                 em.emit(CODE_HIIT_NEAR_MAX, d_iso, h, maxes + [_outdoor_ref(o["date"]) for o in crag], msg, **extra)
@@ -586,7 +594,7 @@ def _hard_cap(plan: Mapping[str, Any], em: _Emitter, outdoor: Optional[Mapping[s
                 continue
             em.emit(CODE_HARD_CAP, d_iso, s, [r for r in all_refs if r["date"] != d_iso],
                     f"The week has {len(hard_days)} hard days, the cap is {cap}: "
-                    f"{_label(s)} on {d_iso} is past it.",
+                    f"{_label(s)} on {short_day(d_iso)} is past it.",
                     count=len(hard_days), cap=cap)
 
 
@@ -614,7 +622,8 @@ def _week_count_cap(plan: Mapping[str, Any], tl: _Timeline, em: _Emitter, code: 
             if not em.flaggable(d_iso, s):
                 continue
             em.emit(code, d_iso, s, [r for r in all_refs if r["date"] != d_iso],
-                    f"The week has {len(counted)} {noun}, the cap is {cap}: {_label(s)} on {d_iso} is past it.",
+                    f"The week has {len(counted)} {noun}, the cap is {cap}: {_label(s)} on {short_day(d_iso)} "
+                    "is past it.",
                     count=len(counted), cap=cap)
 
 
@@ -676,7 +685,7 @@ def _crag_block(tl: _Timeline, em: _Emitter) -> set:
         ok_t = crag_finger_ok_hour(c)
         ok_day = date.fromordinal(ok_t // 24)
         ok_from = f"{ok_day.isoformat()}T{ok_t % 24:02d}:00"
-        span = f"{run[0]}..{run[-1]}"
+        span = day_span(run[0], run[-1])
         with_ = [_outdoor_ref(x) for x in run]
         info = {"crag_days": list(run), "finger_ok_from": ok_from, "outdoor": _outdoor_info(tl.outdoor[run[-1]])}
         rest_after.add((c + timedelta(days=1)).isoformat())
@@ -686,16 +695,17 @@ def _crag_block(tl: _Timeline, em: _Emitter) -> set:
             for s in tl.on(d):
                 if k == 1 and not is_rest_day_session(s):
                     detail = CRAG_DETAIL_REST_DAY
-                    msg = (f"{_label(s)} on {d_iso} is the day after a {len(run)}-day crag block ({span}): "
+                    msg = (f"{_label(s)} on {short_day(d_iso)} is the day after a {len(run)}-day crag block ({span}): "
                            "after two or more hard days out, the next day is a true rest day.")
                 elif k == 2 and _is_hard(s):
                     detail = CRAG_DETAIL_NO_HARD
-                    msg = (f"{_label(s)} on {d_iso} is a hard session two days after a {len(run)}-day crag "
+                    msg = (f"{_label(s)} on {short_day(d_iso)} is a hard session two days after a {len(run)}-day crag "
                            f"block ({span}): that day should not be hard.")
                 elif _finger_high(s) and _clock(d, s.get("slot"), 19) < ok_t:
                     detail = CRAG_DETAIL_FINGER_72H
-                    msg = (f"{_label(s)} on {d_iso} loads the fingers less than 72 h after a {len(run)}-day crag "
-                           f"block ({span}): the next finger session waits until {ok_day.isoformat()} evening.")
+                    msg = (f"{_label(s)} on {short_day(d_iso)} loads the fingers less than 72 h after a "
+                           f"{len(run)}-day crag block ({span}): the next finger session waits until "
+                           f"{short_day(ok_day)} evening.")
                 else:
                     continue
                 if not em.flaggable(d_iso, s):
@@ -724,7 +734,7 @@ def _pre_trip(plan: Mapping[str, Any], em: _Emitter, state: Mapping[str, Any]) -
         for s in day.get("sessions") or []:
             if _live(s) and session_flag(s, "hard") and em.flaggable(d_iso, s):
                 em.emit(CODE_PRE_TRIP, d_iso, s, [],
-                        f"{_label(s)} on {d_iso} is a hard session in the days before a trip.")
+                        f"{_label(s)} on {short_day(d_iso)} is a hard session in the days before a trip.")
 
 
 def _post_outdoor(tl: _Timeline, em: _Emitter, skip: Iterable[str] = ()) -> None:
@@ -750,7 +760,7 @@ def _post_outdoor(tl: _Timeline, em: _Emitter, skip: Iterable[str] = ()) -> None
             if not (session_flag(s, "hard") or is_finger_high(s)) or not em.flaggable(d_iso, s):
                 continue
             em.emit(CODE_POST_OUTDOOR, d_iso, s, [_outdoor_ref(prev)],
-                    f"{_label(s)} on {d_iso} follows {_outdoor_label(o)} ({why}).",
+                    f"{_label(s)} on {short_day(d_iso)} follows {_outdoor_label(o)} ({why}).",
                     outdoor_load=o.get("load"), outdoor=_outdoor_info(o))
 
 
@@ -774,8 +784,8 @@ def _hard_back_to_back(tl: _Timeline, em: _Emitter) -> None:
             pair = [e for e in earlier if is_user_owned(s) or is_user_owned(e)]
             if not pair:
                 continue
-            msg = (f"{_label(s)} on {d_iso} is a hard session the day after "
-                   f"{_label(pair[0])} on {prev}: back-to-back hard days.")
+            msg = (f"{_label(s)} on {short_day(d_iso)} is a hard session the day after "
+                   f"{_label(pair[0])} on {short_day(prev)}: back-to-back hard days.")
             if em.flaggable(d_iso, s):
                 em.emit(CODE_HARD_BACK_TO_BACK, d_iso, s, [_ref(prev, e) for e in pair], msg)
             else:
@@ -797,7 +807,7 @@ def _hard_back_to_back(tl: _Timeline, em: _Emitter) -> None:
             if not _is_hard(s) or is_finger_high(s) or not em.flaggable(d_iso, s):
                 continue
             em.emit(CODE_HARD_BACK_TO_BACK, d_iso, s, [_outdoor_ref(o["date"])],
-                    f"{_label(s)} on {d_iso} is a hard session the day before {_outdoor_label(o)} "
+                    f"{_label(s)} on {short_day(d_iso)} is a hard session the day before {_outdoor_label(o)} "
                     f"({_OUTDOOR_WHY.get(o.get('reason'), 'outdoor')}): back-to-back hard days.",
                     outdoor=_outdoor_info(o))
 
@@ -852,7 +862,7 @@ def _low_rest_days(plan: Mapping[str, Any], tl: _Timeline, em: _Emitter) -> None
         "rest_days": len(rest),
         "min_rest_days": MIN_REST_DAYS,
         "rest_dates": sorted(rest),
-        "message": (f"The week of {dates[0]} has {len(rest)} true rest day"
+        "message": (f"The week of {short_day(dates[0])} has {len(rest)} true rest day"
                     f"{'' if len(rest) == 1 else 's'} (fewer than {MIN_REST_DAYS}): "
                     "a day with only a complementary lunch or recovery work counts as rest."),
     })

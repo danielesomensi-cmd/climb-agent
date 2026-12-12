@@ -122,7 +122,7 @@ class TestTopUp:
         s = ks.compute_key_status(st, TUE)
         tech = _req(s, "technique")
         assert tech["resolution"] == "topup"
-        assert tech["hint"] == "1 of 2 drills done — add Hard Target to Boulder circuit gym on 2026-10-06"
+        assert tech["hint"] == "1 of 2 drills done — add Hard Target to Boulder circuit gym on Tue 6 Oct"
         assert not any("technique" in (p.get("keys") or [p.get("key")]) for p in s["proposals"])
         (t,) = s["topups"]
         assert (t["date"], t["slot"], t["session_index"], t["session_id"]) == (TUE, "evening", 1, "boulder_circuit_gym")
