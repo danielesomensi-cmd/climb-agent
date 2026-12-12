@@ -496,6 +496,13 @@ What the kg of an `external_load` exercise counts. Catalog field, render + barbe
 - `total` *(barbell, cable, machine — the whole load; e.g., bench press, barbell row, Romanian deadlift)*
 - missing → `total` (the pre-B380 reading)
 
+**Weekly report progression row (B421).** `GET /api/reports/weekly` `progression[]` adds `exercise_name` (catalog
+name, else the id made readable), `unit` (`kg` | `grade`), `load_kind` for kg rows — `added` (the
+`*_external_load_kg` of a non-`external_load` exercise: weight added to the body, shown signed «+18 kg»),
+`load` (the `*_external_load_kg` of an `external_load` exercise: the implement / bar), `total` (a
+`*_total_load_kg` entry: body + added) — read off the field the current value comes from; `null` on grade rows —
+and `load_unit` (this section's value, `external_load` kg rows only, else `null`).
+
 Barbell ↔ dumbbell pairs (`BARBELL_DUMBBELL_PAIRS`: `bench_press` ↔ `dumbbell_bench_press`, `barbell_row` ↔ `dumbbell_row`) convert with per dumbbell = total ÷ 2 and total = per dumbbell × 2, rounded to 0.5 kg. The engine writes `suggested.load_unit` only when it is not `total`; custom / ad-hoc / body-part / user-added rows carry `load_unit` from the catalog.
 
 ---
@@ -1791,6 +1798,12 @@ GuardWarning (backend/engine/guards_v1.py, computed at read, NEVER persisted):
                            include_week=True) / evaluate_week(), sent as GET /api/week `week_guard_warnings[]`
                            (never in `guard_warnings`, A305 review).
   Only sessions that can still change are flagged (not done/skipped, not before `today`); history counts.
+  B421 (D289-1): `message` is reader text only — days as `Sun 13 Dec`, distances as «the day after» /
+  «2 days before» / «within a day» (never «1 day(s)»), sessions by `name`, else the id made readable
+  (`alert_text.session_label`; an unnamed custom is «Custom session», never `custom_cs_…`). The same
+  wording applies to the key-session `conflicts[].message`, `requirements[].hint`, `check_insertion`
+  `key_conflicts[].message` and `composer_guard` `warnings[].message`. Codes, `date`, `with`, `tests`,
+  `finger_ok_from` and every structured field keep the ISO / id form: nothing may parse a message.
   A327 step D: the planner (`generate_phase_week`, new optional input `crag_hard_dates: [ISO]` — GET /api/week
   passes the outdoor_fatigue_days of the previous week + this one; None = the declared B382(b) reading) respects
   finger_hard_cap / max_hang_cap / crag_block on its own placements, so an engine-built week raises none of them.

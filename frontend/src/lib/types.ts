@@ -831,10 +831,18 @@ export interface WeeklyReportStimulusEntry {
 
 export interface WeeklyReportProgression {
   exercise_id: string;
+  /** B421: the catalog name (absent from an older backend → the id made readable). */
+  exercise_name?: string;
   previous_load: number | string;
   current_load: number | string;
   change_pct: number | null;
   direction: "up" | "down" | "same" | "grade_change";
+  /** B421: "kg" for a load row, "grade" for a grade row. */
+  unit?: "kg" | "grade";
+  /** B421 (kg rows): "added" = weight added to the body, "load" = the implement / bar, "total" = body + added. */
+  load_kind?: "added" | "load" | "total" | null;
+  /** B421 (kg rows of an external-load exercise): what the kg counts (B380). */
+  load_unit?: LoadUnit | null;
 }
 
 export interface WeeklyReportOutdoor {
@@ -865,7 +873,10 @@ export interface WeeklyReportLimitSend {
 }
 
 export interface WeeklyReportSession {
+  /** B421: for a skipped slot, the id of the session that was skipped (not the recovery stub's). */
   session_id: string;
+  /** B421: the week card's title (custom name, else catalog name); absent from an older backend. */
+  name?: string;
   status: "planned" | "done" | "skipped";
   slot: string;
   estimated_load_score: number | null;

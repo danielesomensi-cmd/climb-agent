@@ -198,25 +198,37 @@ const STRUCTURE_TITLES: Record<string, string> = {
   hiit_weekly_cap: "More than one HIIT this week",
 };
 
+/** B421: a `"<date> <session_id>"` ref for the reader — "Finger max on Thu 8 Oct". */
+function refText(ref: string): string {
+  const [d, ...rest] = ref.split(" ");
+  const sid = rest.join(" ");
+  if (!isIsoDay(d)) return ref;
+  const day = shortDay(d.slice(0, 10));
+  return sid ? `${formatSessionId(sid)} on ${day}` : day;
+}
+
 function withText(refs: string[] | undefined): string {
-  return refs && refs.length ? ` (${refs.join(", ")})` : "";
+  return refs && refs.length ? ` (${refs.map(refText).join(", ")})` : "";
 }
 
 function structureMessage(w: SecondaryWarning): string {
-  const what = w.session_id ?? focusLabel(w.focus);
+  // B421 (D289): the session and the day as the athlete reads them, not
+  // "treadmill_hiit_4x4 on 2026-10-07".
+  const what = w.session_id ? formatSessionId(w.session_id) : focusLabel(w.focus);
+  const day = isIsoDay(w.date) ? shortDay(w.date.slice(0, 10)) : w.date;
   switch (w.code) {
     case "hiit_near_max":
-      return `${what} on ${w.date} is HIIT less than 24 h before a max session${withText(w.with)}.`;
+      return `${what} on ${day} is HIIT less than 24 h before a max session${withText(w.with)}.`;
     case "biceps_before_heavy_pull":
-      return `${what} on ${w.date} trains biceps within 24 h before heavy pulling${withText(w.with)}.`;
+      return `${what} on ${day} trains biceps within 24 h before heavy pulling${withText(w.with)}.`;
     case "legs_before_limit":
-      return `${what} on ${w.date} loads the legs within 48 h before a limit or outdoor day${withText(w.with)}.`;
+      return `${what} on ${day} loads the legs within 48 h before a limit or outdoor day${withText(w.with)}.`;
     case "pretrip_no_hard":
-      return `${what} on ${w.date} is a demanding lunch on a pre-trip easy day.`;
+      return `${what} on ${day} is a demanding lunch on a pre-trip easy day.`;
     case "hiit_weekly_cap":
-      return `${what} on ${w.date} is a second HIIT this week (the rotation plans at most one).`;
+      return `${what} on ${day} is a second HIIT this week (the rotation plans at most one).`;
     default:
-      return `${what} on ${w.date}: ${w.code}${withText(w.with)}.`;
+      return `${what} on ${day}: ${w.code}${withText(w.with)}.`;
   }
 }
 

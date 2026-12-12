@@ -102,7 +102,7 @@ class TestQuickAddToday:
         assert _day(out, 0) == before_mon
         assert adj == []
         assert _day(out, 1)["sessions"][0]["session_id"] == FINGER
-        assert any("2026-10-06" in w and "finger" in w.lower() for w in warnings)
+        assert any("Tue 6 Oct" in w and "finger" in w.lower() for w in warnings)  # B421: readable day
 
 
 # ── #5: override sees the previous week and the frozen past ──────────────────
