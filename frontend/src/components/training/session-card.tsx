@@ -27,7 +27,7 @@ import { sessionStillPlanned, startNeedsPlanCheck } from "@/lib/start-plan-check
 import { ChunkErrorBoundary } from "@/components/chunk-error-boundary";
 import { notifyChunkLoadFailure } from "@/lib/chunk-load";
 import { ChevronDown, Check, X, Undo2, Play, ArrowRightLeft, Trash2, Pencil, Plus, RefreshCw, Mountain, Star, AlertTriangle, Loader2, RotateCcw, CloudOff } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,6 +63,8 @@ import { formatSessionName } from "@/lib/format";
 import { formatLoad, pickLoadUnit } from "@/lib/load-units";
 import { asCardioValues, cardioLogOrUndefined, formatCardio } from "@/lib/cardio-log";
 import { DailyCueLine } from "@/components/training/daily-cue-banner";
+import { slotLabel as formatSlot } from "@/lib/slot-label";
+import { sessionLocationLabel as getLocationLabel, sessionTitle, shownSession } from "@/lib/session-title";
 
 // B396 — its own chunk, fetched on the first "Add exercise" (it was inlined
 // here and shipped with every /today and /week first load).
@@ -118,49 +120,16 @@ interface SessionCardProps {
   alerts?: SessionAlert[];
   /** A308 — the day's process cue, when this is the session it belongs to (/today). */
   focusCue?: string;
+  /** A335 — the next thing to do today: the one row of the day kept highlighted. */
+  highlight?: boolean;
 }
 
 
 // A286 — la mappa vive in feedback-colors.ts: era duplicata (e divergente) qui,
 // in exercise-card e in day-card.
 
-/** Map slot key to display label */
-function formatSlot(slot: string): string {
-  const slotMap: Record<string, string> = {
-    morning: "Morning",
-    afternoon: "Afternoon",
-    evening: "Evening",
-  };
-  return slotMap[slot] ?? slot;
-}
-
-/**
- * B407 — a skipped session is stored as a regeneration_easy stub that carries
- * the session actually skipped (B367 `skipped_original`): the card shows that
- * one — its name, place and exercises — not the stub. Status stays the stub's.
- */
-function shownSession(session: SessionSlot): SessionSlot {
-  const original = session.status === "skipped" ? session.skipped_original : null;
-  return original ? { ...original, status: "skipped" } : session;
-}
-
-/** Session headline: the custom's own name, else the catalog session name. */
-function sessionTitle(session: SessionSlot): string {
-  if (session.is_custom) return session.name || formatSessionName(session.session_id);
-  return (session.resolved as Record<string, Record<string, string>> | undefined)?.session?.session_name
-    || formatSessionName(session.session_id);
-}
-
-/** Resolve location display name */
-function getLocationLabel(session: SessionSlot, gyms?: Gym[]): string {
-  if (session.location !== "gym") return "Home";
-  if (session.gym_id && gyms) {
-    const gym = gyms.find((g) => (g.gym_id || g.name) === session.gym_id);
-    if (gym) return gym.name;
-  }
-  if (gyms && gyms.length > 0 && gyms[0].name) return gyms[0].name;
-  return "Gym";
-}
+// A335 — slot label, displayed session and its place now live in lib (shared
+// with the /today «Tomorrow» card and the collapsed past days of /week).
 
 /** Build a GuidedExercise from a resolver exercise instance */
 function buildGuidedExercise(inst: Record<string, unknown>): GuidedExercise {
@@ -466,6 +435,7 @@ export function SessionCard({
   keyRole,
   alerts,
   focusCue,
+  highlight = false,
 }: SessionCardProps) {
   const [expanded, setExpanded] = useState(false);
   // F6 — un secondo tap su Done/Skip prima che il primo abbia risposto partiva
@@ -770,14 +740,19 @@ export function SessionCard({
           {boulderOverrideError}
         </div>
       )}
-      <Card
-        className={`gap-0 py-0 overflow-hidden transition-shadow duration-500 ${
-          justCompleted ? "ring-2 ring-success/60" : ""
-        }`}
+      {/* A335 (D289-3 c) — a row of the day card, not a card inside it: no
+          border of its own (DayCard puts a divider between rows). Only the
+          next thing to do today keeps a subtle highlight. */}
+      <div
+        data-slot="session-row"
+        data-highlight={highlight ? "true" : undefined}
+        className={`flex flex-col overflow-hidden rounded-lg transition-shadow duration-500 ${
+          highlight ? "bg-primary/5 ring-1 ring-inset ring-primary/25" : ""
+        } ${justCompleted ? "ring-2 ring-success/60" : ""}`}
       >
         {/* Header — clickable to expand */}
         <CardHeader
-          className="cursor-pointer select-none py-3"
+          className="cursor-pointer select-none px-3 py-3"
           onClick={() => setExpanded((prev) => !prev)}
         >
           <div className="flex items-start justify-between gap-2">
@@ -949,7 +924,7 @@ export function SessionCard({
             mentre Start ne costava 1. Stesse funzioni di prima, nessuna
             logica duplicata. */}
         {!isFinalized && (hasExercises || onMarkDone || onMarkSkipped) && (
-          <div className="flex flex-wrap items-center gap-1.5 px-6 pb-3">
+          <div className="flex flex-wrap items-center gap-1.5 px-3 pb-3">
             {hasExercises && (
               <Button
                 className="min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground"
@@ -1037,7 +1012,7 @@ export function SessionCard({
 
         {/* Expanded content */}
         {expanded && (
-          <CardContent className="pt-0 pb-3 space-y-3">
+          <CardContent className="px-3 pt-0 pb-3 space-y-3">
             {/* A308 — details that used to crowd the header chips. */}
             {(hasLoadingPin || shown.estimated_load_score != null) && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1239,7 +1214,7 @@ export function SessionCard({
                 visible button. */}
           </CardContent>
         )}
-      </Card>
+      </div>
 
       {/* A286 — il FAB "Start session" sporgeva di 16px nel gap e finiva sopra
           la card successiva. L'azione ora è nella barra in flusso sotto la

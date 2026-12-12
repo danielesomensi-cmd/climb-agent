@@ -373,6 +373,54 @@ export function alertsOffSessions(
   return weekAlerts(guardWarnings, plan, date).filter((a) => !inline.has(key(a)));
 }
 
+const alertKey = (a: SessionAlert) => `${a.source}|${a.code}|${a.date}|${a.slot ?? ""}|${a.session_id ?? ""}`;
+
+/**
+ * A335 — the alerts the session cards of *date* show inline, each once (an
+ * alert with no slot matches every session of its day; it is one alert).
+ */
+export function sessionAlertsOfDay(
+  guardWarnings: GuardWarning[] | null | undefined,
+  plan: WeekPlan | null | undefined,
+  date: string,
+): SessionAlert[] {
+  const day = days(plan).find((d) => d.date === date);
+  const seen = new Set<string>();
+  const out: SessionAlert[] = [];
+  for (const s of day?.sessions ?? []) {
+    for (const a of alertsForSession(guardWarnings, plan, date, s)) {
+      const k = alertKey(a);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(a);
+    }
+  }
+  return out;
+}
+
+/**
+ * A335 (D289-3 e) — /week says each alert once, as /today does since A308:
+ * `onSessions` are shown inline on their session card (the week card only
+ * points to them), `offSessions` are the ones no session card carries (a done
+ * or skipped session, a day with no session left) and stay listed in the
+ * week card. Both in `weekAlerts` order.
+ */
+export function splitWeekAlerts(
+  guardWarnings: GuardWarning[] | null | undefined,
+  plan: WeekPlan | null | undefined,
+): { onSessions: SessionAlert[]; offSessions: SessionAlert[] } {
+  const inline = new Set<string>();
+  for (const d of days(plan)) {
+    for (const a of sessionAlertsOfDay(guardWarnings, plan, d.date)) inline.add(alertKey(a));
+  }
+  const onSessions: SessionAlert[] = [];
+  const offSessions: SessionAlert[] = [];
+  for (const a of weekAlerts(guardWarnings, plan)) {
+    (inline.has(alertKey(a)) ? onSessions : offSessions).push(a);
+  }
+  return { onSessions, offSessions };
+}
+
 /** The guard alerts a mutation response carries, if any (undefined = not in the response). */
 export function guardWarningsOf(result: unknown): GuardWarning[] | undefined {
   if (!result || typeof result !== "object") return undefined;

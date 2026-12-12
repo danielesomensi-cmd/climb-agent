@@ -1889,6 +1889,14 @@ Other A301 semantics:
   move, so `side_effects` is empty in practice. `check_insertion` no longer produces `key_removed` /
   `key_replaced` / `test_downgraded` from an insertion (they came from reconcile downshifts).
 
+Display only (A335, frontend `lib/week-alerts.ts`, nothing stored): each alert is shown **once**. `splitWeekAlerts`
+splits the week's alerts into **`onSessions`** (shown inline on a session card: `alertsForSession`, so never on a
+done / skipped session) and **`offSessions`** (listed in the /week alerts card, which only points to the days of the
+others); /today does the same per day (`alertsOffSessions`, A308). Folded past days on /week carry a
+**`PastDayStatus`** (`lib/day-layout.ts`): `done` · `partial` ("1/2 done") · `skipped` · `not_logged` (a past
+session never marked) · `rest`. Slot labels come from `lib/slot-label.ts` (`morning` → Morning, `lunch` → Lunch,
+`afternoon` → Afternoon, `evening` → Evening).
+
 ### 5.7.2 User-owned sessions and stale weeks (B369)
 
 ```
