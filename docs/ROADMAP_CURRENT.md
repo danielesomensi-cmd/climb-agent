@@ -11,6 +11,8 @@
 
 ## Open
 
+**D290 — climb-agent come app nativa? (confronto con climbritz)** ✅ (2026-12-13, sola lettura). Memo in `docs/audit/D290_native_app_decision.md`: **resta PWA**. Unico guadagno nativo reale: avviso di fine riposo a telefono bloccato (notifica locale + vibrazione); store = settimane di lavoro (export statico, Clerk in WebView, Stripe vs Guideline 3.1.1, cancellazione account, Android 12 tester/14 giorni) per un pubblico che oggi non c'è. Condizioni per riaprire nella voce «Capacitor Native Wrap» di `docs/ROADMAP_BACKLOG.md`.
+
 **D289 — audit UX dell'app in produzione** ✅ (2026-12-12, sola lettura, screenshot a 390 px con l'account di Daniele). Report in `docs/audit/D289_ux_audit.md`: 3 bug di testo/dati (Day by Day del report con id crudi e skip come «regeneration easy»; `custom_cs_…` negli avvisi da `guards_v1.py:362`; carico fatto 294 in Today contro 191 nel report), testi grezzi, densità di /today e /week, target del blocco sepolto nel player. Brief proposti D289-1…4 nella sezione «UX — finding aperti di [[D289]]».
 
 **B420 — `test_b413_end_to_end` falliva a settimane alterne** ✅ (2026-11-30, solo test). Le settimane simulate seguono la data reale, e l'ordine A/B del blocco core del pranzo gambe (`phase_anchor`, md5 della data d'inizio fase) mette nella W0 il Copenhagen dynamic 3x6 (56') o l'L-sit (55'): il controllo «primo giro ≤ 55'» passava solo con l'L-sit. Simulazione rilanciata spostata di 0-3 settimane: primo giro 55-56', quattro settimane ≤ 57', nessuna violazione. Il limite del primo giro diventa quello deciso (B413-LUNCH-55: 60'), come per le quattro settimane. Nessun cambio al motore.
