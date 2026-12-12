@@ -8,8 +8,9 @@
  *
  * State matrix:
  *   - pre_start   : today < macrocycle.start_date (fallback fired, plan is future)
- *   - offday      : today has no sessions but the week has a next training day
- *   - empty_week  : today has no sessions AND no next training day this week
+ *   - offday      : today has no sessions but the week has some (before or after
+ *                   today; "Next session" only when one is left — D289-fix)
+ *   - empty_week  : the week has no session at all (lib/today-hero-state)
  *
  * The "Change start date" affordance is rendered for offday / empty_week only.
  * It is omitted from pre_start because the backend fallback has already made

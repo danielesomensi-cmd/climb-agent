@@ -79,6 +79,7 @@ const OutdoorLogForm = dynamic(() => import("@/components/training/OutdoorLogFor
 import { TodayHeroCTA, type NextSessionInfo } from "@/components/training/today-hero-cta";
 import { TomorrowCard } from "@/components/training/tomorrow-card";
 import { nextWeekNum, nextWeekUsable, pickTomorrow, tomorrowCardVisible, tomorrowSource, tomorrowSummary } from "@/lib/tomorrow";
+import { todayHeroState } from "@/lib/today-hero-state";
 import { ratedSessionCount, showFeedbackEdu } from "@/lib/feedback-edu";
 import { PausedBanner } from "@/components/training/paused-banner";
 import { OrphanSessionsBanner } from "@/components/training/orphan-sessions-banner";
@@ -515,8 +516,8 @@ function TodayContent() {
   /** A-ACTIVATION-TIMING Day 3: hero empty-state decision.
    *
    * pre_start   : today < macrocycle.start_date (fallback fired, plan is future)
-   * offday      : dayPlan exists but has 0 sessions AND there IS a next training day
-   * empty_week  : dayPlan empty (or missing) AND no next training day this week
+   * offday      : dayPlan has 0 sessions AND the week has sessions (D289-fix)
+   * empty_week  : dayPlan empty (or missing) AND the week has no session at all
    * session     : dayPlan has sessions → DayCard renders, no hero
    *
    * pre_start supersedes offday/empty_week when today is before start_date.
@@ -573,14 +574,8 @@ function TodayContent() {
     )
   );
 
-  const heroState: "pre_start" | "offday" | "empty_week" | null = (() => {
-    if (!isViewingToday || !weekPlan) return null;
-    if (isPreStart) return "pre_start";
-    const dayEmpty = !dayPlan || dayPlan.sessions.length === 0;
-    if (!dayEmpty) return null; // DayCard handles it
-    if (hasNonEngineContent) return null; // A217: defer to DayCard for non-engine days
-    return nextTrainingDay ? "offday" : "empty_week";
-  })();
+  // D289-fix: empty_week only for a week with no session at all (lib/today-hero-state).
+  const heroState = todayHeroState({ isViewingToday, weekPlan, isPreStart, dayPlan, hasNonEngineContent });
 
   /**
    * A335 (D289-3 a) — the «Tomorrow» card, once today is closed (or a rest
