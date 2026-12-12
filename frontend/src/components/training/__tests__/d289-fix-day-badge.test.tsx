@@ -63,8 +63,10 @@ describe("dayBadgeStatus", () => {
   it("an outdoor day and other activities count, like the backend", () => {
     expect(dayBadgeStatus(day([s("done")], { outdoor_session_status: "planned" }))).toBe("planned");
     expect(dayBadgeStatus(day([s("done")], { outdoor_session_status: "done" }))).toBe("done");
-    expect(dayBadgeStatus(day([], { other_activity: "yoga", other_activity_status: "completed" } as Partial<DayPlan>))).toBe("done");
-    expect(dayBadgeStatus(day([s("done")], { other_activity: "yoga" } as Partial<DayPlan>))).toBe("planned");
+    expect(dayBadgeStatus(day([], { other_activities: [{ slot: "morning", name: "Yoga", status: "completed" }] }))).toBe("done");
+    expect(dayBadgeStatus(day([s("done")], { other_activities: [{ slot: "morning", name: "Yoga" }] }))).toBe("planned");
+    // Legacy scalar fields (pre-B276 days).
+    expect(dayBadgeStatus(day([], { other_activity: true, other_activity_status: "completed" }))).toBe("done");
   });
 
   it("a rest day keeps the stored status", () => {
