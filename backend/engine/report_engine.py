@@ -823,10 +823,26 @@ LOAD_KIND_LOAD = "load"
 LOAD_KIND_TOTAL = "total"
 
 
-def _load_kind(entry: Mapping[str, Any], meta: Mapping[str, Any]) -> str:
-    """B421: the kind of the kg the row reports — read off the same field the
-    current value comes from (``next_external_load_kg or next_total_load_kg``)."""
-    if not entry.get("next_external_load_kg"):
+def _load_pair(entry: Mapping[str, Any]) -> Tuple[Any, Any, bool]:
+    """D289-fix: ``(previous, current, external)`` — both values from the SAME
+    pair of fields: the external one when both external values are recorded,
+    else the total one.
+
+    It used to be ``last_external or last_total`` on each side: a bodyweight
+    side (external 0 kg) is falsy, fell through to the total field and the row
+    read «Weighted Pull-up +72 → +2.5 kg −96.5%» (body + 0 against 2.5 added).
+    """
+    prev_ext = entry.get("last_external_load_kg")
+    curr_ext = entry.get("next_external_load_kg")
+    if prev_ext is not None and curr_ext is not None:
+        return prev_ext, curr_ext, True
+    return entry.get("last_total_load_kg"), entry.get("next_total_load_kg"), False
+
+
+def _load_kind(external: bool, meta: Mapping[str, Any]) -> str:
+    """B421: the kind of the kg the row reports — that of the pair the two
+    values come from (:func:`_load_pair`)."""
+    if not external:
         return LOAD_KIND_TOTAL
     return LOAD_KIND_LOAD if meta.get("load_model") == "external_load" else LOAD_KIND_ADDED
 
@@ -857,15 +873,16 @@ def _build_progression(
         meta = catalog.get(str(exercise_id or "")) or {}
         exercise_name = str(meta.get("name") or str(exercise_id or "").replace("_", " ").strip().capitalize())
 
-        # Determine load values — either kg-based or grade-based
-        previous_load = entry.get("last_external_load_kg") or entry.get("last_total_load_kg")
-        current_load = entry.get("next_external_load_kg") or entry.get("next_total_load_kg")
+        # Determine load values — either kg-based or grade-based. Both from
+        # one pair of fields (D289-fix: a 0 kg bodyweight side is a value).
+        previous_load, current_load, external = _load_pair(entry)
 
         if previous_load is not None and current_load is not None:
             try:
                 prev = float(previous_load)
                 curr = float(current_load)
-                change_pct = round((curr - prev) / prev * 100, 1) if prev else 0.0
+                # From 0 kg (bodyweight) a percentage means nothing: no badge.
+                change_pct = round((curr - prev) / prev * 100, 1) if prev else None
                 direction = "up" if curr > prev else ("down" if curr < prev else "same")
                 result.append({
                     "exercise_id": exercise_id,
@@ -875,7 +892,7 @@ def _build_progression(
                     "change_pct": change_pct,
                     "direction": direction,
                     "unit": "kg",
-                    "load_kind": _load_kind(entry, meta),
+                    "load_kind": _load_kind(external, meta),
                     "load_unit": load_unit_of(meta) if meta.get("load_model") == "external_load" else None,
                 })
             except (ValueError, TypeError):
@@ -890,6 +907,7 @@ def _build_progression(
                 from backend.engine.progression_v1 import limit_next_target
                 next_grade = limit_next_target(user_state, entry, updated) or next_grade
             if prev_grade and next_grade:
+                from backend.engine.progression_v1 import grade_scale_for_ref
                 result.append({
                     "exercise_id": exercise_id,
                     "exercise_name": exercise_name,
@@ -900,6 +918,14 @@ def _build_progression(
                     "unit": "grade",
                     "load_kind": None,
                     "load_unit": None,
+                    # D289-fix: the scale the two grades are on (french for a
+                    # lead_* anchor, font otherwise — the ladder progression_v1
+                    # steps them on). The app renders a Font grade in the
+                    # athlete's boulder preference and a French one lower case;
+                    # the canonical values are upper case for both ("6C+").
+                    "grade_scale": grade_scale_for_ref(
+                        (meta.get("prescription_defaults") or {}).get("grade_ref")
+                    ),
                 })
 
     return result

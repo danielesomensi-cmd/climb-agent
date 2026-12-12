@@ -70,10 +70,11 @@ describe("progressionValues", () => {
   });
 
   it("grades: boulder in the athlete's preference, sport as stored", () => {
-    const boulder = row({ unit: "grade", direction: "grade_change", previous_load: "7A", current_load: "7A+", change_pct: null });
+    // D289-fix: the scale comes with the row (grade_scale), not from the casing.
+    const boulder = row({ unit: "grade", direction: "grade_change", previous_load: "7A", current_load: "7A+", change_pct: null, grade_scale: "font" });
     expect(progressionValues(boulder, "font")).toEqual({ previous: "7A", current: "7A+", unit: "" });
     expect(progressionValues(boulder, "v_scale")).toEqual({ previous: "V6", current: "V7", unit: "" });
-    const sport = row({ unit: "grade", direction: "grade_change", previous_load: "7a", current_load: "7a+", change_pct: null });
+    const sport = row({ unit: "grade", direction: "grade_change", previous_load: "7a", current_load: "7a+", change_pct: null, grade_scale: "french" });
     expect(progressionValues(sport, "v_scale")).toEqual({ previous: "7a", current: "7a+", unit: "" });
   });
 

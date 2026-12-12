@@ -28,12 +28,19 @@ export function progressionName(p: Pick<WeeklyReportProgression, "exercise_id" |
   return (p.exercise_name && p.exercise_name.trim()) || humanize(p.exercise_id);
 }
 
-/** Boulder grades are stored in Font, upper case ("7A+"); sport grades in French, lower case. */
-const FONT_GRADE = /^[3-9][ABC]\+?$/;
-
-function grade(v: number | string, system: BoulderGradeSystem): string {
+/**
+ * A grade of a progression row on its own scale (`grade_scale`, D289-fix).
+ * Both scales are stored canonical upper case ("7A+", "6C+"), so the value
+ * alone cannot tell a Font boulder grade from a French route grade:
+ * - "font" → the athlete's boulder preference (Font / V);
+ * - "french" → lower case ("6c+ → 7a"), never a V-grade;
+ * - no scale (an older backend) → the value as sent.
+ */
+function grade(v: number | string, scale: WeeklyReportProgression["grade_scale"], system: BoulderGradeSystem): string {
   const g = String(v);
-  return FONT_GRADE.test(g) ? displayBoulderGrade(g, system) : g;
+  if (scale === "font") return displayBoulderGrade(g, system);
+  if (scale === "french") return g.toLowerCase();
+  return g;
 }
 
 /** 32 → "32", 32.5 → "32.5", 17.25 → "17.3". */
@@ -53,13 +60,14 @@ export interface ProgressionValues {
  * - weight added to the body (max hangs, weighted pull-ups) → "+18 → +16 kg";
  * - an implement / bar → "30 → 32 kg" ("kg per dumbbell" for a pair);
  * - body + added (a total entry) → "100 → 102.5 kg total";
- * - a grade → "7A → 7A+" (boulder grades in the athlete's Font / V preference).
+ * - a grade → "7A → 7A+" (boulder grades in the athlete's Font / V preference),
+ *   "6c+ → 7a" (route grades in French).
  */
 export function progressionValues(p: WeeklyReportProgression, system: BoulderGradeSystem = "font"): ProgressionValues {
   const prev = p.previous_load;
   const curr = p.current_load;
   if (p.unit === "grade") {
-    return { previous: grade(prev, system), current: grade(curr, system), unit: "" };
+    return { previous: grade(prev, p.grade_scale, system), current: grade(curr, p.grade_scale, system), unit: "" };
   }
   if (p.unit === "kg" && typeof prev === "number" && typeof curr === "number") {
     const signed = p.load_kind === "added";

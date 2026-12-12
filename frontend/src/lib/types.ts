@@ -862,6 +862,12 @@ export interface WeeklyReportProgression {
   load_kind?: "added" | "load" | "total" | null;
   /** B421 (kg rows of an external-load exercise): what the kg counts (B380). */
   load_unit?: LoadUnit | null;
+  /**
+   * D289-fix (grade rows): the scale of the two grades — "font" (boulder, shown
+   * in the athlete's Font / V preference) or "french" (routes, lower case).
+   * Absent from an older backend → the grades are shown as sent.
+   */
+  grade_scale?: "font" | "french" | null;
 }
 
 export interface WeeklyReportOutdoor {
