@@ -401,7 +401,7 @@ function WeekContent() {
           const result = await applyEvents({ events: [event], week_plan: plan });
           updateWeekCache(result.week_plan, siblingsOf(result));
           // A301: the custom goes in as built; what it trips is an alert.
-          const alert = describeActionAlerts(alertMessagesFor(result.guard_warnings, event.target_date, event.slot));
+          const alert = describeActionAlerts(alertMessagesFor(result.guard_warnings, event.target_date, event.slot, result.week_plan));
           if (alert) toast(alert.title, { description: alert.description, duration: 10000 });
         } catch (e) {
           const msg = e instanceof Error ? e.message : "Failed to add custom session";
@@ -464,7 +464,7 @@ function WeekContent() {
       });
       updateWeekCache(result.week_plan, siblingsOf(result));
       // A301: the move is applied as asked; what it trips is an alert.
-      const alert = describeActionAlerts(alertMessagesFor(result.guard_warnings, data.to_date, data.to_slot), "Moved");
+      const alert = describeActionAlerts(alertMessagesFor(result.guard_warnings, data.to_date, data.to_slot, result.week_plan), "Moved");
       if (alert) toast(alert.title, { description: alert.description, duration: 10000 });
     } catch (e) {
       // A301: a refused move (422 — e.g. onto a done or skipped slot) is a

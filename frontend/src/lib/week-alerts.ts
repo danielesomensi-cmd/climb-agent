@@ -23,6 +23,7 @@ import type {
 } from "@/lib/types";
 import { FOCUS_FAMILIES } from "@/lib/slot-structure";
 import { formatSessionId, shortDay } from "@/lib/key-sessions";
+import { sessionTitle, shownSession } from "@/lib/session-title";
 
 /** One alert line on a session card or in a list. */
 export interface SessionAlert {
@@ -97,9 +98,33 @@ export function guardTitle(code: string, detail?: string | null): string {
 const isIsoDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
-/** "Limit boulder gym" — the session's display name, else its id made readable. */
-function sessionName(w: GuardWarning): string {
-  return (w.name && w.name.trim()) || formatSessionId(w.session_id);
+/**
+ * D289-fix — a session an alert names, for the reader: its title in the plan
+ * (what its card says, found by date + session_id), else its id made
+ * readable. An opaque custom id is «Custom session», never «Cs 51b1b0cf»
+ * (mirror of backend `alert_text.humanize_id`).
+ */
+export function alertSessionLabel(
+  sessionId: string | null | undefined,
+  date: string | null | undefined,
+  plan?: WeekPlan | null,
+): string {
+  if (sessionId && date && plan) {
+    const day = days(plan).find((d) => d.date === date.slice(0, 10));
+    const hit = (day?.sessions ?? []).find((s) => s.session_id === sessionId)
+      ?? (day?.sessions ?? []).find((s) => shownSession(s).session_id === sessionId);
+    if (hit) {
+      const shown = shownSession(hit);
+      if (!(shown.is_custom && !(shown.name && shown.name.trim()))) return sessionTitle(shown);
+    }
+  }
+  if (sessionId && sessionId.startsWith("custom_")) return "Custom session";
+  return formatSessionId(sessionId);
+}
+
+/** "Limit boulder gym" — the session's display name, else its plan title / id made readable. */
+function sessionName(w: GuardWarning, plan?: WeekPlan | null): string {
+  return (w.name && w.name.trim()) || alertSessionLabel(w.session_id, w.date, plan);
 }
 
 /** "Sat 7 Nov – Sun 8 Nov" (two or more days), or the one day. */
@@ -131,7 +156,7 @@ function hours(h: number): string {
  * before the flagged session (the later of a pair is the one flagged; a crag
  * day has no slot and runs 08-18).
  */
-function partnerLabel(w: GuardWarning): string | null {
+function partnerLabel(w: GuardWarning, plan?: WeekPlan | null): string | null {
   const refs = (w.with ?? []).filter((r) => isIsoDay(r.date));
   const before = refs.filter(
     (r) => r.date < w.date || (r.date === w.date && (!r.session_id || slotOrder(r.slot) <= slotOrder(w.slot))),
@@ -141,12 +166,15 @@ function partnerLabel(w: GuardWarning): string | null {
   if (!p) return null;
   if (!p.session_id) return `your crag day on ${shortDay(p.date.slice(0, 10))}`;
   const when = p.date === w.date ? "same day" : shortDay(p.date.slice(0, 10));
-  return `${formatSessionId(p.session_id)} (${when}${p.slot ? `, ${p.slot}` : ""})`;
+  return `${alertSessionLabel(p.session_id, p.date, plan)} (${when}${p.slot ? `, ${p.slot}` : ""})`;
 }
 
-/** The app's message for a guard alert (the backend's for the codes it does not word). */
-export function guardMessage(w: GuardWarning): string {
-  const name = sessionName(w);
+/**
+ * The app's message for a guard alert (the backend's for the codes it does not
+ * word). *plan* (optional) names the sessions as their cards do.
+ */
+export function guardMessage(w: GuardWarning, plan?: WeekPlan | null): string {
+  const name = sessionName(w, plan);
   const day = isIsoDay(w.date) ? shortDay(w.date.slice(0, 10)) : w.date;
   switch (w.code) {
     case "finger_hard_cap":
@@ -177,7 +205,7 @@ export function guardMessage(w: GuardWarning): string {
     }
     case "finger_low_gap":
       if (w.detail === "gap" && isNum(w.gap_h)) {
-        const other = partnerLabel(w);
+        const other = partnerLabel(w, plan);
         if (other) {
           return `${name} on ${day} is less than ${hours(w.gap_h)} h from ${other}: a light finger session needs ${hours(w.gap_h)} h from any other finger session.`;
         }
@@ -198,58 +226,62 @@ const STRUCTURE_TITLES: Record<string, string> = {
   hiit_weekly_cap: "More than one HIIT this week",
 };
 
-/** B421: a `"<date> <session_id>"` ref for the reader — "Finger max on Thu 8 Oct". */
-function refText(ref: string): string {
+/**
+ * B421: a `"<date> <session_id>"` ref for the reader — "Finger max on Thu 8 Oct".
+ * D289-fix: the session's title in *plan* when it is there (a custom by its
+ * name, not «Cs 51b1b0cf»).
+ */
+function refText(ref: string, plan?: WeekPlan | null): string {
   const [d, ...rest] = ref.split(" ");
   const sid = rest.join(" ");
   if (!isIsoDay(d)) return ref;
   const day = shortDay(d.slice(0, 10));
-  return sid ? `${formatSessionId(sid)} on ${day}` : day;
+  return sid ? `${alertSessionLabel(sid, d, plan)} on ${day}` : day;
 }
 
-function withText(refs: string[] | undefined): string {
-  return refs && refs.length ? ` (${refs.map(refText).join(", ")})` : "";
+function withText(refs: string[] | undefined, plan?: WeekPlan | null): string {
+  return refs && refs.length ? ` (${refs.map((r) => refText(r, plan)).join(", ")})` : "";
 }
 
-function structureMessage(w: SecondaryWarning): string {
+function structureMessage(w: SecondaryWarning, plan?: WeekPlan | null): string {
   // B421 (D289): the session and the day as the athlete reads them, not
   // "treadmill_hiit_4x4 on 2026-10-07".
-  const what = w.session_id ? formatSessionId(w.session_id) : focusLabel(w.focus);
+  const what = w.session_id ? alertSessionLabel(w.session_id, w.date, plan) : focusLabel(w.focus);
   const day = isIsoDay(w.date) ? shortDay(w.date.slice(0, 10)) : w.date;
   switch (w.code) {
     case "hiit_near_max":
-      return `${what} on ${day} is HIIT less than 24 h before a max session${withText(w.with)}.`;
+      return `${what} on ${day} is HIIT less than 24 h before a max session${withText(w.with, plan)}.`;
     case "biceps_before_heavy_pull":
-      return `${what} on ${day} trains biceps within 24 h before heavy pulling${withText(w.with)}.`;
+      return `${what} on ${day} trains biceps within 24 h before heavy pulling${withText(w.with, plan)}.`;
     case "legs_before_limit":
-      return `${what} on ${day} loads the legs within 48 h before a limit or outdoor day${withText(w.with)}.`;
+      return `${what} on ${day} loads the legs within 48 h before a limit or outdoor day${withText(w.with, plan)}.`;
     case "pretrip_no_hard":
       return `${what} on ${day} is a demanding lunch on a pre-trip easy day.`;
     case "hiit_weekly_cap":
       return `${what} on ${day} is a second HIIT this week (the rotation plans at most one).`;
     default:
-      return `${what} on ${day}: ${w.code}${withText(w.with)}.`;
+      return `${what} on ${day}: ${w.code}${withText(w.with, plan)}.`;
   }
 }
 
-export function guardAlert(w: GuardWarning): SessionAlert {
+export function guardAlert(w: GuardWarning, plan?: WeekPlan | null): SessionAlert {
   return {
     source: "guard",
     code: w.code,
     title: guardTitle(w.code, w.detail),
-    message: guardMessage(w),
+    message: guardMessage(w, plan),
     date: w.date,
     slot: w.slot ?? null,
     session_id: w.session_id ?? null,
   };
 }
 
-export function structureAlert(w: SecondaryWarning): SessionAlert {
+export function structureAlert(w: SecondaryWarning, plan?: WeekPlan | null): SessionAlert {
   return {
     source: "structure",
     code: w.code,
     title: STRUCTURE_TITLES[w.code] ?? "Lunch rotation alert",
-    message: structureMessage(w),
+    message: structureMessage(w, plan),
     date: w.date,
     slot: w.slot ?? null,
     session_id: w.session_id ?? null,
@@ -336,10 +368,10 @@ export function alertsForSession(
   if (session.status === "done" || session.status === "skipped") return [];
   const guards = (guardWarnings ?? [])
     .filter((w) => matches(w, date, session.slot, session.session_id))
-    .map(guardAlert);
+    .map((w) => guardAlert(w, plan));
   const structure = (plan?.secondary_warnings ?? [])
     .filter((w) => matches(w, date, session.slot, session.session_id))
-    .map(structureAlert);
+    .map((w) => structureAlert(w, plan));
   return [...guards, ...dedupeStructure(guards, structure)];
 }
 
@@ -350,10 +382,10 @@ export function weekAlerts(
   onlyDate?: string,
 ): SessionAlert[] {
   const slotIdx = (s: string | null) => (s === "morning" ? 0 : s === "lunch" ? 1 : s === "evening" ? 2 : 3);
-  const guards = (guardWarnings ?? []).map(guardAlert);
+  const guards = (guardWarnings ?? []).map((w) => guardAlert(w, plan));
   const all = [
     ...guards,
-    ...dedupeStructure(guards, (plan?.secondary_warnings ?? []).map(structureAlert)),
+    ...dedupeStructure(guards, (plan?.secondary_warnings ?? []).map((w) => structureAlert(w, plan))),
   ].filter((a) => !onlyDate || a.date === onlyDate);
   return all
     .map((a, i) => ({ a, i }))
@@ -449,12 +481,13 @@ export function alertMessagesFor(
   warnings: GuardWarning[] | null | undefined,
   date: string,
   slot?: string | null,
+  plan?: WeekPlan | null,
 ): string[] {
   const hit = (d: string | null | undefined, s: string | null | undefined) =>
     d === date && (slot == null || s == null || s === slot);
   return (warnings ?? [])
     .filter((w) => hit(w.date, w.slot) || (w.with ?? []).some((r) => hit(r.date, r.slot)))
-    .map((w) => guardMessage(w));
+    .map((w) => guardMessage(w, plan));
 }
 
 /**
