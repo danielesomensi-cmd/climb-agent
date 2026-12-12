@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import uuid
 from datetime import datetime, timezone
@@ -369,33 +370,134 @@ def attach_limit_targets(state: dict, exercises: list, day: str) -> list:
     return out
 
 
-def session_note_of(ex: dict, catalog: dict) -> Optional[str]:
+#: D289-fix: fingerprints of every catalog default note ever shipped
+#: (``scripts/default_notes_history.py``).
+DEFAULT_NOTES_HISTORY_PATH = EXERCISES_PATH.parent / "default_notes_history.json"
+_DEFAULT_NOTES_HISTORY: Optional[frozenset] = None
+
+
+def _note_hash(text: str) -> str:
+    """Same fingerprint as ``scripts/default_notes_history.note_hash``."""
+    return hashlib.sha256(text.strip().encode("utf-8")).hexdigest()[:16]
+
+
+def _default_notes_history() -> frozenset:
+    global _DEFAULT_NOTES_HISTORY
+    if _DEFAULT_NOTES_HISTORY is None:
+        try:
+            with open(DEFAULT_NOTES_HISTORY_PATH, encoding="utf-8") as f:
+                _DEFAULT_NOTES_HISTORY = frozenset(json.load(f).get("sha256_16") or [])
+        except (OSError, ValueError):
+            _DEFAULT_NOTES_HISTORY = frozenset()
+    return _DEFAULT_NOTES_HISTORY
+
+
+def is_catalog_default_note(text: str, exercise_id: Any, catalog: dict) -> bool:
+    """D289-fix: *text* is a catalog default note — the exercise's current one,
+    or any default ever shipped (a past one a row copied before the catalog
+    changed it)."""
+    t = text.strip()
+    cat_ex = catalog.get(str(exercise_id or "")) or {}
+    default = (cat_ex.get("prescription_defaults") or {}).get("notes")
+    if isinstance(default, str) and t == default.strip():
+        return True
+    return _note_hash(t) in _default_notes_history()
+
+
+def own_note_texts(source_rows: Optional[list]) -> Dict[str, frozenset]:
+    """D289-fix: ``exercise_id → the notes the stored rows hold``.
+
+    *source_rows* are the rows of the custom session as stored in
+    ``state.custom_sessions`` (the template): since B387 a stored row keeps
+    ``notes`` only when it is not the catalog default (``storage_form``), so
+    what is there is the coach's / athlete's text — or, on a row saved before
+    B387, the default of that day (:func:`is_catalog_default_note` drops it).
+    """
+    out: Dict[str, set] = {}
+    for row in source_rows or []:
+        if not isinstance(row, dict):
+            continue
+        notes = row.get("notes")
+        if isinstance(notes, str) and notes.strip():
+            out.setdefault(str(row.get("exercise_id") or ""), set()).add(notes.strip())
+    return {k: frozenset(v) for k, v in out.items()}
+
+
+def _pinned_note(ex: dict) -> Optional[str]:
+    """A note pinned by hand (A334 ``overrides.notes = {value, was}``)."""
+    entry = (ex.get("overrides") or {}).get("notes") if isinstance(ex.get("overrides"), dict) else None
+    value = entry.get("value") if isinstance(entry, dict) else None
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def session_note_of(ex: dict, catalog: dict, own: Optional[Dict[str, frozenset]] = None) -> Optional[str]:
     """A336: the row's own note — the coach's target, the athlete's text — or
-    None when ``notes`` is empty or just the catalog default the read fills in
-    (``_enrich_exercise_display``). The player shows it above the fold; the
-    catalog text stays under "How to"."""
+    None. The player shows it above the fold; the catalog text stays under
+    "How to".
+
+    D289-fix: decided from a source that holds only user / coach text, never
+    from the row's ``notes`` alone. A week-plan slot of a custom session copies
+    the rows when it is added, with the catalog default of THAT day filled in
+    (``enrich_custom_sessions_for_play`` → ``add_custom_session``): once the
+    catalog changes the text, comparing with the CURRENT default promoted the
+    old one to «Target». Now a note is the session's own when:
+
+    - it is pinned by hand (A334 ``overrides.notes``: the explicit marker —
+      A334 itself refuses custom sessions, so such rows come only from planned
+      sessions, which the app reads through ``overrides`` already), or
+    - *own* (:func:`own_note_texts` of the stored template) holds the same text
+      for the same exercise, and it is no catalog default, current or past.
+
+    *own* None (no template: a deleted one, a generated body-part session) →
+    no own note: everything stays under "How to", as before A336.
+    """
+    pinned = _pinned_note(ex)
+    if pinned:
+        return pinned
     notes = ex.get("notes")
     if not isinstance(notes, str) or not notes.strip():
         return None
-    cat_ex = catalog.get(ex.get("exercise_id") or "") or {}
-    default = (cat_ex.get("prescription_defaults") or {}).get("notes")
-    if isinstance(default, str) and notes.strip() == default.strip():
+    text = notes.strip()
+    ex_id = str(ex.get("exercise_id") or "")
+    if own is None or text not in own.get(ex_id, ()):
         return None
-    return notes.strip()
+    if is_catalog_default_note(text, ex_id, catalog):
+        return None
+    return text
 
 
-def attach_session_notes(exercises: list, catalog: dict) -> list:
+def attach_session_notes(exercises: list, catalog: dict, source_rows: Optional[list] = None) -> list:
     """A336: ``session_note`` on every row that has one (:func:`session_note_of`).
-    Read-time only, never stored: a stale value on the row is dropped first."""
+    Read-time only, never stored: a stale value on the row is dropped first.
+
+    *source_rows*: the stored rows of the custom session the exercises come
+    from (``state.custom_sessions[...]["exercises"]``); None = unknown."""
+    own = own_note_texts(source_rows) if source_rows is not None else None
     out = []
     for ex in exercises or []:
         ex = dict(ex)
         ex.pop("session_note", None)
-        note = session_note_of(ex, catalog)
+        note = session_note_of(ex, catalog, own)
         if note:
             ex["session_note"] = note
         out.append(ex)
     return out
+
+
+def template_rows_for_slot(state: dict, slot: dict) -> Optional[list]:
+    """D289-fix: the stored rows of the custom session a week-plan slot was
+    added from (``custom_session_id``, else ``custom_<id>``), or None (a
+    generated session, a template deleted since)."""
+    cs_id = slot.get("custom_session_id")
+    sid = str(slot.get("session_id") or "")
+    if not cs_id and sid.startswith("custom_"):
+        cs_id = sid[len("custom_"):]
+    if not cs_id:
+        return None
+    for s in _get_custom_sessions(state):
+        if isinstance(s, dict) and s.get("id") == cs_id:
+            return list(s.get("exercises") or [])
+    return None
 
 
 def enrich_custom_sessions_for_play(sessions: list) -> list:
@@ -522,7 +624,9 @@ def get_session(
                 # model would drop it anyway) and are logged problem by problem.
                 out["exercises"] = attach_limit_targets(state, out.get("exercises") or [], day)
                 # A336: the row's own note (target) apart from the catalog text.
-                out["exercises"] = attach_session_notes(out.get("exercises") or [], _load_exercises_catalog())
+                out["exercises"] = attach_session_notes(
+                    out.get("exercises") or [], _load_exercises_catalog(), s.get("exercises") or [],
+                )
             return out
     raise HTTPException(status_code=404, detail=f"Custom session not found: {session_id}")
 

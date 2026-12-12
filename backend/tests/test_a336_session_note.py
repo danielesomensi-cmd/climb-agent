@@ -17,6 +17,7 @@ from backend.api.main import app
 from backend.api.routers.custom_session import (
     _load_exercises_catalog,
     attach_session_notes,
+    own_note_texts,
     session_note_of,
 )
 
@@ -35,25 +36,36 @@ def _no_default_notes_id() -> str:
     )
 
 
+def _own(*texts, ex_id=TAC):
+    """D289-fix: the stored template rows that hold *texts* for *ex_id*."""
+    return own_note_texts([{"exercise_id": ex_id, "notes": t} for t in texts])
+
+
 def test_catalog_default_is_not_a_session_note():
-    assert session_note_of({"exercise_id": TAC, "notes": TAC_DEFAULT}, CATALOG) is None
+    # Even when a (pre-B387) template row stored the default itself.
+    own = _own(TAC_DEFAULT)
+    assert session_note_of({"exercise_id": TAC, "notes": TAC_DEFAULT}, CATALOG, own) is None
     # Whitespace around the default does not make it the coach's text.
-    assert session_note_of({"exercise_id": TAC, "notes": f"  {TAC_DEFAULT}\n"}, CATALOG) is None
+    assert session_note_of({"exercise_id": TAC, "notes": f"  {TAC_DEFAULT}\n"}, CATALOG, own) is None
 
 
 def test_coach_note_is_the_session_note_trimmed():
-    assert session_note_of({"exercise_id": TAC, "notes": f"  {TARGET}  "}, CATALOG) == TARGET
+    assert session_note_of({"exercise_id": TAC, "notes": f"  {TARGET}  "}, CATALOG, _own(TARGET)) == TARGET
+    # D289-fix: no source (no template) → never a session note.
+    assert session_note_of({"exercise_id": TAC, "notes": TARGET}, CATALOG) is None
 
 
 def test_empty_or_missing_notes_give_none():
     for notes in (None, "", "   ", 12):
-        assert session_note_of({"exercise_id": TAC, "notes": notes}, CATALOG) is None
-    assert session_note_of({"exercise_id": TAC}, CATALOG) is None
+        assert session_note_of({"exercise_id": TAC, "notes": notes}, CATALOG, _own(TARGET)) is None
+    assert session_note_of({"exercise_id": TAC}, CATALOG, _own(TARGET)) is None
 
 
 def test_note_on_exercise_without_catalog_default_or_unknown_id():
-    assert session_note_of({"exercise_id": _no_default_notes_id(), "notes": "x"}, CATALOG) == "x"
-    assert session_note_of({"exercise_id": "not_in_catalog", "notes": "y"}, CATALOG) == "y"
+    no_default = _no_default_notes_id()
+    assert session_note_of({"exercise_id": no_default, "notes": "x"}, CATALOG, _own("x", ex_id=no_default)) == "x"
+    assert session_note_of({"exercise_id": "not_in_catalog", "notes": "y"}, CATALOG,
+                           _own("y", ex_id="not_in_catalog")) == "y"
 
 
 def test_attach_drops_stale_value_and_does_not_mutate_input():
@@ -62,7 +74,7 @@ def test_attach_drops_stale_value_and_does_not_mutate_input():
         {"exercise_id": TAC, "notes": TAC_DEFAULT, "session_note": "stale"},
         {"exercise_id": TAC, "notes": ""},
     ]
-    out = attach_session_notes(rows, CATALOG)
+    out = attach_session_notes(rows, CATALOG, [{"exercise_id": TAC, "notes": TARGET}, {"exercise_id": TAC}])
     assert out[0]["session_note"] == TARGET
     assert "session_note" not in out[1]
     assert "session_note" not in out[2]
@@ -80,7 +92,7 @@ def test_week_read_adds_session_note_to_unplayed_custom_slots_only():
     default = {"exercise_id": TAC, "sets": 1, "reps": 6, "notes": TAC_DEFAULT}
     plan = {"weeks": [{"days": [
         {"date": "2026-12-13", "sessions": [
-            {"session_id": "custom_cs_a", "is_custom": True, "status": "planned",
+            {"session_id": "custom_cs_a", "custom_session_id": "cs_a", "is_custom": True, "status": "planned",
              "exercises": [dict(noted), dict(default)]},
             {"session_id": "custom_cs_b", "is_custom": True, "status": "done",
              "exercises": [dict(noted)]},
@@ -88,7 +100,12 @@ def test_week_read_adds_session_note_to_unplayed_custom_slots_only():
              "exercises": [dict(noted)]},
         ]},
     ]}]}
-    out = _with_custom_anchored_loads(plan, {})
+    # D289-fix: the template the slot was added from (stored lean, B387).
+    state = {"custom_sessions": [{"id": "cs_a", "exercises": [
+        {"exercise_id": TAC, "sets": 1, "reps": 6, "notes": TARGET},
+        {"exercise_id": TAC, "sets": 1, "reps": 6},
+    ]}]}
+    out = _with_custom_anchored_loads(plan, state)
     sessions = out["weeks"][0]["days"][0]["sessions"]
     assert sessions[0]["exercises"][0]["session_note"] == TARGET
     assert "session_note" not in sessions[0]["exercises"][1]

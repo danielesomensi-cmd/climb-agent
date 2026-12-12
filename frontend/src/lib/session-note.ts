@@ -10,10 +10,11 @@
  * - Planned (resolver) rows: a note pinned with A334 lives in
  *   `overrides.notes = {value, was}` — `value` is the session note, `was` the
  *   text it replaced (the catalog note, back in "How to").
- * - Custom / ad-hoc rows: the server adds `session_note` at read when the row's
- *   `notes` is not the catalog default it fills in (GET /api/week, GET custom
- *   `?date=`). Absent (older payload, saved state) = everything stays in
- *   "How to", as before.
+ * - Custom / ad-hoc rows: the server adds `session_note` at read when the
+ *   stored custom session holds that text for the row and it is no catalog
+ *   default, current or past (GET /api/week, GET custom `?date=`; D289-fix:
+ *   never decided from the row's `notes` alone). Absent (older payload, saved
+ *   state, no template) = everything stays in "How to", as before.
  */
 
 export interface RowNotes {

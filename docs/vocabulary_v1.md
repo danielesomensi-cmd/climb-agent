@@ -579,9 +579,12 @@ belongs to *this* session — the measurable target of a technique / try-hard bl
 coach's pinned note — as opposed to the catalog's generic text. Planned rows: the A334
 `overrides.notes.value` (its `was` goes back under "How to"). Custom / ad-hoc rows: the server adds
 `session_note` at read (`custom_session.attach_session_notes`, from GET /api/week on unplayed
-custom slots and GET custom `?date=`) when the row's `notes` is non-empty and not the catalog's
-`prescription_defaults.notes` that `_enrich_exercise_display` fills in. Read-time only, never
-stored; `notes` itself is unchanged. Frontend: `lib/session-note.ts` → `GuidedExercise.sessionNote`,
+custom slots and GET custom `?date=`) when the stored custom session (`state.custom_sessions`,
+the template the slot was added from) holds that text for the same exercise and it is no catalog
+default, current or past (`default_notes_history.json`, D289-fix: a slot's copy carries the
+default of the day it was added, so the row alone cannot tell). No template (deleted, generated
+body-part session) → no session note; an A334 `overrides.notes` pin always is one. Read-time only,
+never stored; `notes` itself is unchanged. Frontend: `lib/session-note.ts` → `GuidedExercise.sessionNote`,
 shown by `SessionNote` under the prescription as **Target** (category `technique`) or **Note**.
 
 **Units by module** (they differ on purpose — check before reusing a number):
