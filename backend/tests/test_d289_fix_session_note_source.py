@@ -191,3 +191,16 @@ def test_get_custom_with_date_uses_the_stored_rows(stored_notes):
     played = client.get(f"/api/custom-session/{sid}?date=2026-12-14").json()["exercises"]
     assert played[0]["session_note"] == TARGET
     assert "session_note" not in played[1]
+
+
+def test_every_current_catalog_default_is_in_the_history():
+    # D289-fix review: a commit that adds or changes a catalog default must
+    # regenerate the history (`python scripts/default_notes_history.py`) in the
+    # same commit, so the default it replaces is already covered.
+    hashes = set(json.loads(cs.DEFAULT_NOTES_HISTORY_PATH.read_text(encoding="utf-8"))["sha256_16"])
+    missing = sorted(
+        ex_id for ex_id, ex in CATALOG.items()
+        if ((ex.get("prescription_defaults") or {}).get("notes") or "").strip()
+        and cs._note_hash(ex["prescription_defaults"]["notes"]) not in hashes
+    )
+    assert not missing, f"run scripts/default_notes_history.py — missing defaults: {missing}"

@@ -926,9 +926,10 @@ export function SessionCard({
             "fatta" costava 2 tap + lo scroll di tutta la lista esercizi,
             mentre Start ne costava 1. Stesse funzioni di prima, nessuna
             logica duplicata. */}
-        {/* D289-fix — at 390 px Skip wrapped to a second line (~318 px needed,
-            ~308 available): the icon took the button's own gap PLUS mr-1, and
-            Done / Skip the full px-3. One gap-1 and px-2.5 → ~286 px, one row. */}
+        {/* D289-fix — at 390 px Skip wrapped to a second line (321.5 px needed,
+            308 available, measured in Chromium): the icon took the button's own
+            gap PLUS mr-1, and Done / Skip the full px-3. One gap-1 and px-2.5 →
+            289.5 px, one row. */}
         {!isFinalized && (hasExercises || onMarkDone || onMarkSkipped) && (
           <div data-testid="session-action-bar" className="flex flex-wrap items-center gap-1.5 px-3 pb-3">
             {hasExercises && (
