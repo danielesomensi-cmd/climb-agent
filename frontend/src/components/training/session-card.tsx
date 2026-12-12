@@ -926,11 +926,14 @@ export function SessionCard({
             "fatta" costava 2 tap + lo scroll di tutta la lista esercizi,
             mentre Start ne costava 1. Stesse funzioni di prima, nessuna
             logica duplicata. */}
+        {/* D289-fix — at 390 px Skip wrapped to a second line (~318 px needed,
+            ~308 available): the icon took the button's own gap PLUS mr-1, and
+            Done / Skip the full px-3. One gap-1 and px-2.5 → ~286 px, one row. */}
         {!isFinalized && (hasExercises || onMarkDone || onMarkSkipped) && (
-          <div className="flex flex-wrap items-center gap-1.5 px-3 pb-3">
+          <div data-testid="session-action-bar" className="flex flex-wrap items-center gap-1.5 px-3 pb-3">
             {hasExercises && (
               <Button
-                className="min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground"
+                className="min-h-[44px] gap-1 bg-primary hover:bg-primary/90 text-primary-foreground"
                 disabled={starting}
                 aria-busy={starting || undefined}
                 onClick={(e) => {
@@ -970,11 +973,11 @@ export function SessionCard({
                 }}
               >
                 {starting ? (
-                  <Loader2 className="size-3.5 mr-1 animate-spin" aria-hidden="true" />
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                 ) : savedProgress?.pending ? (
-                  <CloudOff className="size-3.5 mr-1" aria-hidden="true" />
+                  <CloudOff className="size-3.5" aria-hidden="true" />
                 ) : (
-                  <Play className="size-3.5 mr-1" />
+                  <Play className="size-3.5" />
                 )}
                 {/* B396 review — "Waiting to sync" for a queued feedback (B397). */}
                 {savedProgress ? resumeLabel(savedProgress) : "Start session"}
@@ -986,13 +989,13 @@ export function SessionCard({
               <Button
                 variant="outline"
                 disabled={marking || !completable}
-                className="min-h-[44px] text-success border-success/30 hover:bg-success/15 hover:text-success"
+                className="min-h-[44px] gap-1 px-2.5 has-[>svg]:px-2.5 text-success border-success/30 hover:bg-success/15 hover:text-success"
                 onClick={(e) => {
                   e.stopPropagation();
                   void runMark(onMarkDone);
                 }}
               >
-                <Check className="size-4 mr-1" />
+                <Check className="size-4" />
                 Done
               </Button>
             )}
@@ -1000,13 +1003,13 @@ export function SessionCard({
               <Button
                 variant="outline"
                 disabled={marking || !completable}
-                className="min-h-[44px] text-muted-foreground"
+                className="min-h-[44px] gap-1 px-2.5 has-[>svg]:px-2.5 text-muted-foreground"
                 onClick={(e) => {
                   e.stopPropagation();
                   void runMark(onMarkSkipped);
                 }}
               >
-                <X className="size-4 mr-1" />
+                <X className="size-4" />
                 Skip
               </Button>
             )}
