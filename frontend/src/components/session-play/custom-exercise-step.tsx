@@ -15,6 +15,7 @@ import type { CustomSessionExercise } from "@/lib/types";
 import { formatLoad } from "@/lib/load-units";
 import { PHASE_TEXT } from "./player-phase-colors";
 import { exerciseImage } from "@/lib/exercise-images";
+import { SessionNote } from "@/components/guided/session-note";
 
 export type ExerciseCategory = "time_based" | "reps_based" | "timed_sets";
 
@@ -223,8 +224,14 @@ export function CustomExerciseStep({
             <span> · {workSec}s</span>
           )}
         </div>
-        {exercise.notes && (
-          <p className="text-xs text-muted-foreground italic max-w-md mx-auto">{exercise.notes}</p>
+        {/* A336 (D289-4): this session's note / target, emphasised; the
+            catalog's generic text keeps its small italic line. */}
+        {exercise.session_note ? (
+          <SessionNote note={exercise.session_note} category={exercise.category} className="max-w-md mx-auto" />
+        ) : (
+          exercise.notes && (
+            <p className="text-xs text-muted-foreground italic max-w-md mx-auto">{exercise.notes}</p>
+          )
         )}
         {/* A298: bodyweight ladder level of this row */}
         {exercise.ladder && (

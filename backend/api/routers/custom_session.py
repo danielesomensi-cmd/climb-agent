@@ -369,6 +369,35 @@ def attach_limit_targets(state: dict, exercises: list, day: str) -> list:
     return out
 
 
+def session_note_of(ex: dict, catalog: dict) -> Optional[str]:
+    """A336: the row's own note — the coach's target, the athlete's text — or
+    None when ``notes`` is empty or just the catalog default the read fills in
+    (``_enrich_exercise_display``). The player shows it above the fold; the
+    catalog text stays under "How to"."""
+    notes = ex.get("notes")
+    if not isinstance(notes, str) or not notes.strip():
+        return None
+    cat_ex = catalog.get(ex.get("exercise_id") or "") or {}
+    default = (cat_ex.get("prescription_defaults") or {}).get("notes")
+    if isinstance(default, str) and notes.strip() == default.strip():
+        return None
+    return notes.strip()
+
+
+def attach_session_notes(exercises: list, catalog: dict) -> list:
+    """A336: ``session_note`` on every row that has one (:func:`session_note_of`).
+    Read-time only, never stored: a stale value on the row is dropped first."""
+    out = []
+    for ex in exercises or []:
+        ex = dict(ex)
+        ex.pop("session_note", None)
+        note = session_note_of(ex, catalog)
+        if note:
+            ex["session_note"] = note
+        out.append(ex)
+    return out
+
+
 def enrich_custom_sessions_for_play(sessions: list) -> list:
     """B283: backfill catalog display fields on stored custom sessions that
     predate the enrichment (older saves lack name/cues/video). Read-path only —
@@ -492,6 +521,8 @@ def get_session(
                 # that day, computed at read (never stored — the saved entry
                 # model would drop it anyway) and are logged problem by problem.
                 out["exercises"] = attach_limit_targets(state, out.get("exercises") or [], day)
+                # A336: the row's own note (target) apart from the catalog text.
+                out["exercises"] = attach_session_notes(out.get("exercises") or [], _load_exercises_catalog())
             return out
     raise HTTPException(status_code=404, detail=f"Custom session not found: {session_id}")
 

@@ -11,6 +11,7 @@ import { sessionResolutionState } from "@/lib/session-resolution";
 import { anchoredLoadNotes } from "@/lib/anchored-load";
 import { asMeasure } from "@/lib/measured-feedback";
 import { asLadder } from "@/lib/bw-ladder";
+import { plannedRowNotes } from "@/lib/session-note";
 import { buildGuidedStateFromExercises, guidedStorageKey, hasSavedProgress } from "@/lib/guided-session-utils";
 import {
   GUIDED_PROGRESS_EVENT,
@@ -169,6 +170,7 @@ function buildGuidedExercise(inst: Record<string, unknown>): GuidedExercise {
   const boulderTarget = (suggested.suggested_boulder_target ?? {}) as Record<string, unknown>;
   const rightHand = suggested.right_hand as Record<string, unknown> | undefined;
   const leftHand = suggested.left_hand as Record<string, unknown> | undefined;
+  const rowNotes = plannedRowNotes(inst);  // A336: an A334 pinned note is the session's
 
   return {
     exerciseId: (inst.exercise_id as string) ?? "",
@@ -188,7 +190,7 @@ function buildGuidedExercise(inst: Record<string, unknown>): GuidedExercise {
       restSeconds: (prescription.rest_between_sets_seconds ?? prescription.rest_s) as number | undefined,
       loadKg: prescription.load_kg as number | undefined,
       tempo: prescription.tempo as string | undefined,
-      notes: prescription.notes as string | undefined,
+      notes: rowNotes.howToNote,
       intensityPct: (inst.attributes as Record<string, unknown> | undefined)?.intensity_pct as number | undefined,
     },
     suggested: {
@@ -219,6 +221,7 @@ function buildGuidedExercise(inst: Record<string, unknown>): GuidedExercise {
     },
     videoUrl: (inst.video_url as string | undefined) ?? undefined,
     cues: (inst.cues as string[] | undefined) ?? undefined,
+    sessionNote: rowNotes.sessionNote,  // A336
     hrTarget: (inst.hr_target as GuidedExercise["hrTarget"]) ?? undefined,  // A316
     cardioLog: cardioLogOrUndefined(inst),  // A332
     status: "pending",

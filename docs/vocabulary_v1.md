@@ -567,6 +567,16 @@ the value written where the app reads it (`suggested.suggested_grade` with
 (`target_refresh.set_override` / `apply_overrides`). Lost with a `change_gym` re-resolution, like
 every pencil edit. Not for the limit family (`suggested_boulder_target`) nor custom sessions.
 
+**Session note (A336, D289-4): `session_note` / `sessionNote`.** The note of one player row that
+belongs to *this* session — the measurable target of a technique / try-hard block (A293), the
+coach's pinned note — as opposed to the catalog's generic text. Planned rows: the A334
+`overrides.notes.value` (its `was` goes back under "How to"). Custom / ad-hoc rows: the server adds
+`session_note` at read (`custom_session.attach_session_notes`, from GET /api/week on unplayed
+custom slots and GET custom `?date=`) when the row's `notes` is non-empty and not the catalog's
+`prescription_defaults.notes` that `_enrich_exercise_display` fills in. Read-time only, never
+stored; `notes` itself is unchanged. Frontend: `lib/session-note.ts` → `GuidedExercise.sessionNote`,
+shown by `SessionNote` under the prescription as **Target** (category `technique`) or **Note**.
+
 **Units by module** (they differ on purpose — check before reusing a number):
 
 | where | unit |

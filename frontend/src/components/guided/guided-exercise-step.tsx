@@ -32,6 +32,8 @@ import { formatLoad, loadInputLabel } from "@/lib/load-units";
 import { LimitProblemLogger } from "@/components/training/limit-problem-logger";
 import { limitFeedbackFields, limitTargetFor } from "@/lib/limit-problems";
 import { exerciseImagePanels } from "@/lib/exercise-images";
+import { exerciseCategoryLabel } from "@/lib/enum-labels";
+import { SessionNote } from "@/components/guided/session-note";
 
 interface GuidedExerciseStepProps {
   exercise: GuidedExercise;
@@ -432,7 +434,7 @@ export function GuidedExerciseStep({
           </div>
           {exercise.category && (
             <p className="text-xs text-muted-foreground mt-0.5">
-              {exercise.category.replace(/_/g, " ")}
+              {exerciseCategoryLabel(exercise.category)}
             </p>
           )}
         </CardHeader>
@@ -582,7 +584,7 @@ export function GuidedExerciseStep({
         </div>
         {exercise.category && (
           <p className="text-xs text-muted-foreground mt-0.5">
-            {exercise.category.replace(/_/g, " ")}
+            {exerciseCategoryLabel(exercise.category)}
           </p>
         )}
       </CardHeader>
@@ -639,6 +641,11 @@ export function GuidedExerciseStep({
               <p className="text-sm text-muted-foreground">{detailLines.join(" · ")}</p>
             )}
           </div>
+        )}
+
+        {/* A336 (D289-4): this session's note / target, outside "How to" */}
+        {exercise.sessionNote && (
+          <SessionNote note={exercise.sessionNote} category={exercise.category} />
         )}
 
         {/* A316: heart-rate band of cardio rows, in bpm when HRmax is set */}

@@ -253,6 +253,7 @@ def _with_custom_anchored_loads(week_plan: dict, state: dict, archived_weeks: Op
     from backend.engine.measured_feedback import attach_measure_fields
     from backend.api.routers.custom_session import (
         _fill_rest_default, _load_exercises_catalog, attach_limit_targets,
+        attach_session_notes,
     )
 
     catalog = _load_exercises_catalog()
@@ -291,6 +292,11 @@ def _with_custom_anchored_loads(week_plan: dict, state: dict, archived_weeks: Op
                     # adhoc sessions too. Computed at read, never stored.
                     session_entry["exercises"] = attach_limit_targets(
                         state, session_entry["exercises"], day,
+                    )
+                    # A336: the row's own note (the coach's target) apart from
+                    # the catalog text, for the player. Computed at read.
+                    session_entry["exercises"] = attach_session_notes(
+                        session_entry["exercises"], catalog,
                     )
                     # B370: slots copied before the rest default existed carry
                     # a null rest — the player showed no rest timer.

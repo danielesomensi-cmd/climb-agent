@@ -662,7 +662,7 @@ export default function CoachPage() {
           {/* A-COACH-V1b: suggested-question chips — shown while composing.
               A310: in the empty state they are the full-width list above. */}
           {suggestions.length > 0 && messages.length > 0 && !input.trim() && !sending && (
-            <div className="scrollbar-none -mx-1 mb-2 flex gap-2 overflow-x-auto px-1 pb-0.5">
+            <div className="no-scrollbar -mx-1 mb-2 flex gap-2 overflow-x-auto px-1 pb-0.5">
               {suggestions.map((s) => (
                 <button
                   key={s}

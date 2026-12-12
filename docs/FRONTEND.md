@@ -40,5 +40,6 @@ Answers typed before signing up live in `localStorage` under `climb_onboarding_d
 - `/body-part-picker` — Body-part session generator (preview → insert into the week plan)
 - `/demo` — Zero-context acquisition landing (no Clerk needed by the page itself — see `A-CLERK-PROVIDER-SCOPE`)
 - `/offline` — Service-worker offline fallback
+- `app/not-found.tsx` (A336) — app-styled 404 for any unknown URL (e.g. `/reports`), with **Go to Today** / **Go to Week**; it was Next's default white page. Not a page route (not counted above).
 - `/dev/tokens`, `/dev/today-states` — Dev-only harnesses (design tokens, `/today` state matrix)
 - `/onboarding/*` — 15 route dirs (12 wizard steps + `welcome` + `install` + `start-week`; corrected in D277). **The wizard proper is 12 steps** (`ONBOARDING_STEPS`: profile, experience, discipline, grades, goals, weaknesses, tests, limitations, locations, availability, trips, review). Outside that list: `welcome` (the public landing) plus `install` and `start-week`, which run *after* a plan exists and stay gated. (B320 removed `recover`: recovery-by-code was a pre-Clerk relic — recovery is signing in with the original email.)

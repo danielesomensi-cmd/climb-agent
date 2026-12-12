@@ -1123,6 +1123,12 @@ export interface GuidedExercise {
 
   videoUrl?: string;
   cues?: string[];
+  /**
+   * A336: the note of THIS session (a technique / try-hard target, the coach's
+   * pinned note) — shown under the prescription. `prescription.notes` keeps
+   * only the generic catalog text, under "How to" (lib/session-note.ts).
+   */
+  sessionNote?: string;
   /** A316: heart-rate band of a cardio row (% of HRmax, from the catalog). */
   hrTarget?: HrTarget;
   /** A332: treadmill settings this row asks for (incline / speed), from the catalog. */
@@ -1253,6 +1259,13 @@ export interface CustomSessionExercise {
   rest_between_reps_seconds: number | null;
   load_kg: number;
   notes: string;
+  /**
+   * A336: read-time (`?date=`, never stored) — `notes` when it is the row's own
+   * text and not the catalog default the read fills in. Shown prominently.
+   */
+  session_note?: string;
+  /** B283: catalog category, stamped at read ("technique", "core", …). */
+  category?: string;
   cues?: string[];
   /** B380: catalog unit of load_kg ("per_dumbbell" | "implement" | "total"), stamped at read. */
   load_unit?: LoadUnit;
