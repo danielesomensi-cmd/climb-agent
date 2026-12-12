@@ -260,14 +260,13 @@ Audit deliverable: `docs/audit/outdoor_audit_D170.md` (2026-04-04) — 13 findin
 
 ### Capacitor Native Wrap
 
-**Status:** Open | **Effort:** S (base wrap) / M (with native plugins)
-**Recommended timing:** 2-4 weeks post soft-launch, after stabilization.
+**Status:** Parcheggiato — decisione [[D290]] (2026-12-13): **resta PWA**. Analisi in `docs/audit/D290_native_app_decision.md`.
 
-Base wrap (1-2 days): wrap the Next.js PWA in Capacitor for App Store + Google Play. Identical UX to PWA but gains: native push notifications, no localStorage loss on iOS Safari, App Store credibility. Free to test on own devices (Xcode + free Apple ID); Apple Developer Program (99€/yr) only needed for App Store publication. Google Play: 25$ one-time.
+La stima di prima («1-2 giorni», «no localStorage loss on iOS Safari») era sbagliata: l'esperienza climbritz (30+ upload in 6,5 mesi, crash all'avvio su iOS 27, Clerk in WebView) e il codice di climb-agent (middleware Clerk, route dinamiche, `@clerk/nextjs`, Stripe = Guideline 3.1.1) dicono settimane per lo store. Le app sulla Home non perdono lo storage.
 
-Native plugins (incremental): BLE (Kilter Board), haptics, background timers. Each plugin added as needed.
-
-**Dependency sequence:** PWA soft-launch → bug stabilization → Capacitor base wrap → native plugins (BLE for Kilter, etc.)
+L'unico guadagno reale per l'atleta: avviso di fine riposo (notifica locale + vibrazione) a telefono bloccato.
+- **Verso B** (guscio solo personale, iOS, TestFlight interno, `server.url`, notifica locale di fine riposo): se in 2 settimane capita ≥ 3 volte di sforare un riposo per telefono bloccato (segnalato nella bug-inbox del coach). Stima 2-4 giorni.
+- **Verso C** (store): solo se si riapre GTM-07 **e** gli utenti iPhone si perdono all'installazione; prima vanno decisi pagamenti (gratis o IAP) e una vera cancellazione account.
 
 ### Board-specific features (Kilter first)
 
