@@ -4,6 +4,7 @@ import { asMeasure } from "@/lib/measured-feedback";
 import { asLadder } from "@/lib/bw-ladder";
 import { pickLoadUnit } from "@/lib/load-units";
 import { cardioLogOrUndefined } from "@/lib/cardio-log";
+import { customRowNotes } from "@/lib/session-note";
 
 /** A298: "custom_cs_ab12" → "cs_ab12" (the promotion tap rewrites that session). */
 function customSessionIdOf(sessionId: string): string | undefined {
@@ -372,6 +373,7 @@ export function buildGuidedStateFromExercises(
       (ex.name as string) ??
       exerciseId.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     const loadKg = typeof ex.load_kg === "number" ? (ex.load_kg as number) : undefined;
+    const rowNotes = customRowNotes(ex);  // A336
     return {
       exerciseId,
       name,
@@ -391,7 +393,8 @@ export function buildGuidedStateFromExercises(
         loadKg,
         // A298: a ladder row at a terminal level carries its slower eccentric.
         tempo: typeof ex.tempo === "string" ? (ex.tempo as string) : undefined,
-        notes: ex.notes as string | undefined,
+        // A336: only the generic text; the row's own note is `sessionNote`.
+        notes: rowNotes.howToNote,
       },
       suggested: {
         // Show the stored load as the suggested weight (remembered value from
@@ -416,6 +419,7 @@ export function buildGuidedStateFromExercises(
         ...limitSuggestedFields(ex),
       },
       cues: (ex.cues as string[] | undefined) ?? undefined,
+      sessionNote: rowNotes.sessionNote,  // A336
       hrTarget: (ex.hr_target as GuidedExercise["hrTarget"]) ?? undefined,  // A316
       cardioLog: cardioLogOrUndefined(ex),  // A332
       videoUrl: (ex.video_url as string | undefined) ?? undefined,

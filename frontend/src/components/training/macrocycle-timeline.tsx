@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { getPhaseNameShort } from "@/lib/phase-labels";
+import { getPhaseName, getPhaseNameShort, getPhaseNameTiny } from "@/lib/phase-labels";
 import type { Macrocycle } from "@/lib/types";
 
 interface MacrocycleTimelineProps {
@@ -58,6 +58,25 @@ export function phaseStartWeeks(durations: number[]): number[] {
   );
 }
 
+/**
+ * A336 (D289 §3) — the label of one segment, never broken mid-word: the short
+ * name when it fits, else a ≤ 4-letter abbreviation ("Deload" → "DL").
+ * Sized for the narrowest bar, 390 px (≈ 310 px of bar): ≈ 5.5 px a character
+ * at 10 px, so one character per 1.8 % of the bar. `reserve` = characters
+ * already taken (the ✓ of a completed phase).
+ */
+export function timelinePhaseLabel(
+  phaseId: string,
+  discipline: "lead" | "boulder" | "all_round",
+  widthPct: number,
+  reserve = 0,
+): { label: string; abbreviated: boolean } {
+  const short = getPhaseNameShort(phaseId, discipline);
+  const capacity = widthPct / 1.8 - reserve;
+  if (short.length <= capacity) return { label: short, abbreviated: false };
+  return { label: getPhaseNameTiny(phaseId, discipline), abbreviated: true };
+}
+
 export function MacrocycleTimeline({
   macrocycle,
   currentWeek,
@@ -96,14 +115,13 @@ export function MacrocycleTimeline({
             const phaseStyle = isCurrent
               ? PHASE_STYLE_CURRENT[phase.phase_id] ?? PHASE_STYLE_CURRENT_FALLBACK
               : PHASE_STYLE[phase.phase_id] ?? PHASE_STYLE_FALLBACK;
-            const label =
-              getPhaseNameShort(phase.phase_id, discipline);
+            const { label } = timelinePhaseLabel(phase.phase_id, discipline, widthPct);
 
             return (
               <div
                 key={phase.phase_id}
                 className={cn(
-                  "flex items-center justify-center text-[10px] sm:text-xs font-medium px-0.5 sm:px-1 leading-tight text-center",
+                  "flex min-w-0 items-center justify-center overflow-hidden text-[10px] sm:text-xs font-medium px-0.5 sm:px-1 leading-tight text-center",
                   // Sottile separatore fra fasi adiacenti, che ora hanno fondi tenui.
                   "border-r border-surface-base/40 last:border-r-0",
                   isCurrent && "font-semibold ring-1 ring-inset ring-current",
@@ -141,8 +159,6 @@ export function MacrocycleTimeline({
       <div className="flex pt-2">
         {phasesWithOffset.map((phase) => {
           const widthPct = (phase.duration_weeks / totalWeeks) * 100;
-          const label =
-            getPhaseNameShort(phase.phase_id, discipline);
           // A235: a phase is complete once its last week is behind the
           // current week (currentWeek is 1-based and clamped upstream).
           const isComplete =
@@ -150,27 +166,39 @@ export function MacrocycleTimeline({
             currentWeek != null &&
             phase.startWeek + phase.duration_weeks < currentWeek;
           const isCurrent = isCurrentPhase(phase);
+          const { label, abbreviated } = timelinePhaseLabel(
+            phase.phase_id, discipline, widthPct, isComplete ? 1 : 0,
+          );
 
           return (
             <div
               key={phase.phase_id}
-              className="text-center"
+              className="min-w-0 text-center"
               style={{ width: `${widthPct}%` }}
             >
+              {/* A336: no mid-word break ("Del / oad") — abbreviation, and
+                  an ellipsis as the last resort. */}
               <p
+                data-testid="timeline-label"
                 className={cn(
-                  "text-[10px] sm:text-xs leading-tight break-words",
+                  "truncate text-[10px] sm:text-xs leading-tight",
                   isCurrent ? "font-semibold text-foreground" : "font-medium text-muted-foreground",
                 )}
               >
-                {label}
+                {abbreviated ? (
+                  <abbr title={getPhaseName(phase.phase_id, discipline)} className="no-underline">
+                    {label}
+                  </abbr>
+                ) : (
+                  label
+                )}
                 {isComplete && (
                   <span className="ml-0.5 text-success" aria-label="Phase complete">
                     ✓
                   </span>
                 )}
               </p>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="whitespace-nowrap text-[10px] text-muted-foreground">
                 {phase.duration_weeks} wk
               </p>
             </div>

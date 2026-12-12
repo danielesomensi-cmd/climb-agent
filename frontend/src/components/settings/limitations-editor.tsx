@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { humanizeEnum } from "@/lib/enum-labels";
 
 const AREAS = [
   { value: "elbow", label: "Elbow" },
@@ -207,10 +208,11 @@ export function LimitationsSummary({
           <div className="space-y-2">
             {details.map((d, i) => (
               <div key={i} className="flex items-center gap-2 text-sm">
-                <span className="font-medium capitalize">{d.area}</span>
-                <span className="text-xs text-muted-foreground">({d.side})</span>
+                {/* A336: human labels, not the raw enums ("lower_back", "monitor") */}
+                <span className="font-medium">{humanizeEnum(d.area)}</span>
+                <span className="text-xs text-muted-foreground">({humanizeEnum(d.side)})</span>
                 <Badge variant="outline" className={`text-[10px] ${severityBadgeColor(d.severity)}`}>
-                  {d.severity}
+                  {humanizeEnum(d.severity)}
                 </Badge>
                 {d.notes && (
                   <span className="text-xs text-muted-foreground truncate max-w-[150px]">{d.notes}</span>

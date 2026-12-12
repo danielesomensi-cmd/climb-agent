@@ -56,6 +56,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { isVoiceCuesEnabled, setVoiceCuesEnabled } from "@/lib/voice-cues";
+import { disciplineLabel, humanizeEnum, slotLabel } from "@/lib/enum-labels";
 
 /**
  * B398 (O8) — the editors and dialogs only show after a tap (Edit, a regen, a
@@ -546,7 +547,7 @@ export default function SettingsPage() {
                 accordion da richiudere, e la Danger Zone resta dov'è. */}
             <nav
               aria-label="Settings sections"
-              className="scrollbar-none sticky top-[calc(3.25rem+env(safe-area-inset-top))] z-30 -mx-4 flex gap-2 overflow-x-auto border-b border-border bg-background/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+              className="no-scrollbar sticky top-[calc(3.25rem+env(safe-area-inset-top))] z-30 -mx-4 flex gap-2 overflow-x-auto border-b border-border bg-background/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80"
             >
               {SETTINGS_SECTIONS.map((sec) => (
                 <a
@@ -640,11 +641,8 @@ export default function SettingsPage() {
               <CardContent className="space-y-2">
                 <InfoRow
                   label="Discipline"
-                  value={
-                    (goal.discipline as string) === "both"
-                      ? "Both (Lead + Boulder)"
-                      : (goal.discipline as string) || "—"
-                  }
+                  // A336: "Lead", not the raw enum "lead".
+                  value={disciplineLabel(goal.discipline as string, { verbose: true }) || "—"}
                 />
                 <InfoRow
                   label={goal.discipline === "both" ? "Lead target" : "Target grade"}
@@ -718,7 +716,7 @@ export default function SettingsPage() {
                                 variant="outline"
                                 className="text-[10px]"
                               >
-                                {item.replace(/_/g, " ")}
+                                {humanizeEnum(item)}
                               </Badge>
                             ))
                           : (
@@ -742,7 +740,7 @@ export default function SettingsPage() {
                               variant="outline"
                               className="text-[10px]"
                             >
-                              {item.replace(/_/g, " ")}
+                              {humanizeEnum(item)}
                             </Badge>
                           ))}
                         </div>
@@ -867,15 +865,16 @@ export default function SettingsPage() {
                             const extra = slotStructureLabel(s);
                             const tail = extra ? ` ${extra}` : "";
                             const loc = s?.preferred_location;
-                            if (!loc) return `${slotName}${tail}`;
-                            if (loc === "home") return `${slotName} (home)${tail}`;
+                            const slot = slotLabel(slotName);  // A336: "Lunch", not "lunch"
+                            if (!loc) return `${slot}${tail}`;
+                            if (loc === "home") return `${slot} (home)${tail}`;
                             if (s?.gym_id) {
                               const gym = equipment.gyms?.find(
                                 (g) => (g.gym_id || g.name) === s.gym_id
                               );
-                              return `${slotName} (${gym?.name || s.gym_id})${tail}`;
+                              return `${slot} (${gym?.name || s.gym_id})${tail}`;
                             }
-                            return `${slotName} (gym)${tail}`;
+                            return `${slot} (gym)${tail}`;
                           });
 
                         return (
@@ -942,11 +941,11 @@ export default function SettingsPage() {
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{spot.name}</span>
                       <Badge variant="outline" className="text-[10px]">
-                        {spot.discipline}
+                        {disciplineLabel(spot.discipline)}
                       </Badge>
                       {spot.typical_days && spot.typical_days.length > 0 && (
                         <span className="text-xs text-muted-foreground">
-                          {spot.typical_days.join(", ")}
+                          {spot.typical_days.map(humanizeEnum).join(", ")}
                         </span>
                       )}
                     </div>
@@ -987,7 +986,7 @@ export default function SettingsPage() {
                               : "bg-background"
                           }`}
                         >
-                          {d}
+                          {disciplineLabel(d)}
                         </button>
                       ))}
                     </div>

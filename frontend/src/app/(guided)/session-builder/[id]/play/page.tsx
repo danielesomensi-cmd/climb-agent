@@ -32,6 +32,7 @@ import { LadderBadge } from "@/components/training/ladder-badge";
 import { LimitProblemLogger } from "@/components/training/limit-problem-logger";
 import { limitFeedbackFields, limitTargetFor } from "@/lib/limit-problems";
 import { formatLoad } from "@/lib/load-units";
+import { SessionNote } from "@/components/guided/session-note";
 
 type Stage = "idle" | "exercise_active" | "resting" | "completed";
 
@@ -623,10 +624,19 @@ export default function SessionPlayPage() {
               <p className="text-sm text-muted-foreground">
                 {exercisePrescriptionSummary(currentExercise)}
               </p>
-              {currentExercise.notes && (
-                <p className="text-xs text-muted-foreground italic max-w-md mx-auto pt-1">
-                  {currentExercise.notes}
-                </p>
+              {/* A336: this session's note / target, emphasised */}
+              {currentExercise.session_note ? (
+                <SessionNote
+                  note={currentExercise.session_note}
+                  category={currentExercise.category}
+                  className="max-w-md mx-auto mt-1"
+                />
+              ) : (
+                currentExercise.notes && (
+                  <p className="text-xs text-muted-foreground italic max-w-md mx-auto pt-1">
+                    {currentExercise.notes}
+                  </p>
+                )
               )}
             </div>
             <Button size="lg" onClick={handleBeginSession} className="min-w-[200px]">

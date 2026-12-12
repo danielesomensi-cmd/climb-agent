@@ -70,6 +70,14 @@ function PlanSkeleton() {
   );
 }
 
+/** Regeneration failure, shown next to the button that started it. */
+function RegenErrorBox({ message, className }: { message: string; className?: string }) {
+  return (
+    <div className={cn("rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-center", className)}>
+      <p className="text-sm text-destructive">{message}</p>
+    </div>
+  );
+}
 
 export default function PlanPage() {
   const { isLoaded: authReady } = useAuth();
@@ -222,6 +230,8 @@ export default function PlanPage() {
                 </div>
               </div>
             )}
+            {/* A336: a failed "Update remaining plan" shows next to its banner */}
+            {regenError && showStaleBanner && <RegenErrorBox message={regenError} />}
 
             {/* Macrocycle timeline */}
             <Card>
@@ -253,31 +263,6 @@ export default function PlanPage() {
                 />
               </CardContent>
             </Card>
-
-            {/* Regenerate macrocycle button — hidden when dirty-state banner is visible */}
-            {!showStaleBanner && (
-              <div className="flex flex-col items-center gap-1">
-                <Button
-                  variant="outline"
-                  className="h-11"
-                  onClick={() => setRegenDialogOpen(true)}
-                  disabled={regenerating}
-                >
-                  {regenerating ? "Processing..." : "Regenerate Macrocycle"}
-                </Button>
-                <p className="text-[11px] text-muted-foreground text-center max-w-xs">
-                  Recalculates remaining phases based on your current profile.
-                  Completed phases are preserved.
-                </p>
-              </div>
-            )}
-
-            {/* Regen error */}
-            {regenError && (
-              <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-center">
-                <p className="text-sm text-destructive">{regenError}</p>
-              </div>
-            )}
 
             {/* Assessment profile radar chart */}
             {profile && (
@@ -476,6 +461,31 @@ export default function PlanPage() {
 
             {/* A239: milestone gallery */}
             <MilestonesCard />
+
+            {/* A336 (D289 §3): the most invasive action of the app sits at the
+                bottom, not right under the timeline. Hidden while the
+                dirty-state banner (which has its own button) is visible. */}
+            {!showStaleBanner && (
+              <section
+                aria-label="Regenerate plan"
+                data-testid="regen-section"
+                className="flex flex-col items-center gap-1 border-t border-border pt-6"
+              >
+                <Button
+                  variant="outline"
+                  className="h-11"
+                  onClick={() => setRegenDialogOpen(true)}
+                  disabled={regenerating}
+                >
+                  {regenerating ? "Processing..." : "Regenerate Macrocycle"}
+                </Button>
+                <p className="text-[11px] text-muted-foreground text-center max-w-xs">
+                  Recalculates remaining phases based on your current profile.
+                  Completed phases are preserved.
+                </p>
+                {regenError && <RegenErrorBox message={regenError} className="mt-2 w-full" />}
+              </section>
+            )}
           </>
         )}
       </main>
