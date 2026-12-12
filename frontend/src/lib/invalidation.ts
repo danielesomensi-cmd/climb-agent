@@ -60,10 +60,15 @@ export function invalidateOutdoor(qc: QueryClient): Promise<void> {
  *
  * B386 — those badges are now derived from `['state']` (free_sessions rides on
  * the state payload), so state is what has to refetch. The history prefix is
- * kept for any per-day `/history` reader that may still exist. */
+ * kept for any per-day `/history` reader that may still exist.
+ *
+ * B422 — and the weeks: the week's done load (`load_done`, the progress bar)
+ * counts the finished free sessions server side, and a free-session write does
+ * not move the plan's revision, so nothing else would tell the bar. */
 export function invalidateFreeSessionHistory(qc: QueryClient) {
   qc.invalidateQueries({ queryKey: queryKeys.state, exact: true });
   qc.invalidateQueries({ queryKey: queryKeys.freeSessionHistoryAll });
+  qc.invalidateQueries({ queryKey: queryKeys.weekAll });
 }
 
 /** Custom session write: refresh list + detail caches. */

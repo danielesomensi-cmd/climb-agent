@@ -1576,7 +1576,7 @@ function TodayContent() {
 
         {/* Week progress bar */}
         {!loading && !error && weekPlan && (
-          <WeekProgressBar weekPlan={weekPlan} freeSessions={weekFreeSessions} freeSessionsLoaded={weekFreeSessionsLoaded} outdoorLoad={weekOutdoorLoad} />
+          <WeekProgressBar weekPlan={weekPlan} loadDone={weekData?.load_done} freeSessions={weekFreeSessions} freeSessionsLoaded={weekFreeSessionsLoaded} outdoorLoad={weekOutdoorLoad} />
         )}
 
         {/* A-NEW-MACRO: end-of-cycle CTA — only on the live "today" view */}

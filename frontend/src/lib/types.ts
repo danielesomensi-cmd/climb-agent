@@ -353,6 +353,25 @@ export interface ReducedWeekSuggestion {
   message?: string | null;
 }
 
+/**
+ * B422 (D289 U3) — the load done in the week, a sibling of `week_plan` on
+ * `GET /api/week`. Mirror of `report_engine.week_done_load()`: `total` is the
+ * weekly report's «Total Load» (`load.actual_total`). Computed at read, never
+ * stored. Absent when the server could not read the outdoor log.
+ */
+export interface LoadDone {
+  total: number;
+  /** Done sessions, B312 cascade (actual → prescribed → estimate). */
+  sessions: number;
+  other_activities: number;
+  /** Every outdoor log entry of the week. */
+  outdoor: number;
+  /** Finished free sessions. */
+  free_sessions: number;
+  /** B371 revision of the plan it was computed on. */
+  plan_revision: number;
+}
+
 /** B369 — POST /api/feedback after a very_hard / fail: a suggestion, never a plan change. */
 export interface AdaptiveSuggestion {
   kind: "lighten_next_hard" | "recovery_day";

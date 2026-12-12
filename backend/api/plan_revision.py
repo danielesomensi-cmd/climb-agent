@@ -71,6 +71,7 @@ _SIBLING_KEYS = (
     "week_guard_warnings",
     "key_status",
     "key_conflicts",
+    "load_done",  # B422
     "retest_status",
     "test_reminder",
     "regeneration_failed",

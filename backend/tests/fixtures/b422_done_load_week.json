@@ -1,0 +1,96 @@
+{
+  "_about": "B422 (D289 U3) — one week plan read by two tests: backend/tests/test_b422_one_weekly_load.py (report_engine.week_done_load) and frontend/src/lib/__tests__/b422-week-load.test.ts (week-load.planDoneLoad). Both must find `expected`: the browser's sum, used only until the next GET, is the server's definition.",
+  "week_start": "2026-12-07",
+  "week_plan": {
+    "start_date": "2026-12-07",
+    "plan_revision": 4,
+    "weeks": [
+      {
+        "days": [
+          {
+            "date": "2026-12-07",
+            "sessions": [
+              {
+                "_case": "done, actual on the slot (B312): wins over the prescribed and the estimate",
+                "session_id": "strength_long", "slot": "evening", "status": "done",
+                "session_load_actual": 31, "estimated_load_score": 70,
+                "resolved": {"session_load_score": 54}
+              }
+            ]
+          },
+          {
+            "date": "2026-12-08",
+            "sessions": [
+              {
+                "_case": "done, prescribed on the resolved payload: the estimate is ignored",
+                "session_id": "power_contact", "slot": "evening", "status": "done",
+                "estimated_load_score": 80,
+                "resolved": {"session_load_score": 47}
+              }
+            ],
+            "other_activities": [
+              {"slot": "lunch", "name": "Yoga", "status": "completed", "load": 12}
+            ]
+          },
+          {
+            "date": "2026-12-09",
+            "sessions": [
+              {
+                "_case": "done, every exercise skipped: an actual 0 is an answer",
+                "session_id": "technique_focus_gym", "slot": "evening", "status": "done",
+                "session_load_actual": 0, "estimated_load_score": 40,
+                "resolved": {"session_load_score": 30}
+              },
+              {
+                "_case": "planned: never counts",
+                "session_id": "prehab_maintenance", "slot": "lunch", "status": "planned",
+                "estimated_load_score": 20,
+                "resolved": {"session_load_score": 15}
+              }
+            ]
+          },
+          {
+            "date": "2026-12-10",
+            "sessions": [
+              {
+                "_case": "done custom with no resolved payload: the estimate",
+                "session_id": "custom_cs_b422", "slot": "evening", "status": "done", "is_custom": true,
+                "estimated_load_score": 35, "resolved": null
+              },
+              {
+                "_case": "skipped: never counts",
+                "session_id": "regeneration_easy", "slot": "lunch", "status": "skipped",
+                "estimated_load_score": 20
+              }
+            ],
+            "other_activity": "running",
+            "other_activity_load": 9
+          },
+          {
+            "date": "2026-12-11",
+            "sessions": [
+              {
+                "_case": "done, prescribed 0 (failed resolution, D151): falls through to the estimate",
+                "session_id": "strength_long", "slot": "evening", "status": "done",
+                "estimated_load_score": 60,
+                "resolved": {"session_load_score": 0}
+              }
+            ]
+          },
+          {
+            "date": "2026-12-12",
+            "sessions": [
+              {
+                "_case": "done, prescribed on the slot (a client that copied it there)",
+                "session_id": "finger_maintenance_home", "slot": "morning", "status": "done",
+                "session_load_score": 18, "estimated_load_score": 45
+              }
+            ]
+          },
+          {"date": "2026-12-13", "sessions": []}
+        ]
+      }
+    ]
+  },
+  "expected": {"sessions": 191, "other_activities": 21}
+}

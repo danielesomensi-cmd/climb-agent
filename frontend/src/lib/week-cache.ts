@@ -3,7 +3,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { pruneGuardWarnings } from "@/lib/week-alerts";
-import type { GuardWarning, KeyStatus, WeekPlan } from "@/lib/types";
+import type { GuardWarning, KeyStatus, LoadDone, WeekPlan } from "@/lib/types";
 
 export type WeekCacheEntry = {
   week_num?: number;
@@ -14,6 +14,9 @@ export type WeekCacheEntry = {
   key_status?: KeyStatus | null;
   /** A301 — guard alerts of the week; sibling of week_plan, never persisted. */
   guard_warnings?: GuardWarning[];
+  /** B422 — kept as is by a write: `plan_revision` tells the reader it is behind
+   *  the plan (`week-load.weekDoneLoad`), until the next GET. */
+  load_done?: LoadDone;
 };
 
 /**

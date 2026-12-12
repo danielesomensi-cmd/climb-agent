@@ -492,6 +492,15 @@ payload. Absent a `completed` flag nothing is subtracted (the `/today` and
 thing that lowers the load. A `session_load_actual` of 0 is honoured; a
 *prescribed* 0 means the resolver produced no instances and still falls through.
 
+**The week's done load (B422).** `report_engine.week_done_load()` sums it once:
+done sessions (`effective_session_load`) + other activities + every outdoor log
+entry of the week + finished free sessions. The weekly report's
+`load.actual_total` and `GET /api/week` → `load_done` (computed at read on the
+served plan, with its `plan_revision`, never stored) both call it, so Today /
+This Week and the report show one number. The browser sums the plan part itself
+(`frontend/src/lib/week-load.ts`) only while its cached plan is newer than the
+`load_done` it holds, or when the response has none.
+
 **Which prescription the actual load is scored against (B414, B312-LOAD-ACTUAL-VS-FROZEN).**
 An engine session that `/feedback` itself marks done (the guided player) is
 scored on the prescription GET showed — the B413 D2 freeze computed at step 1

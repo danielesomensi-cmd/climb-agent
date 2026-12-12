@@ -1,23 +1,26 @@
 "use client";
 
-import type { WeekPlan } from "@/lib/types";
+import type { LoadDone, WeekPlan } from "@/lib/types";
 import { getPhaseName } from "@/lib/phase-labels";
-import { normalizeOtherActivities } from "@/lib/other-activity";
+import { weekDoneLoad } from "@/lib/week-load";
 
 interface WeekProgressBarProps {
   weekPlan: WeekPlan;
-  /** Free sessions for the week — each should have load_score */
+  /** B422 — `load_done` of the week response: the weekly report's number. */
+  loadDone?: LoadDone | null;
+  /** Free sessions for the week — each should have load_score. B422: read only
+   *  without `loadDone` (a week cached before B422). */
   freeSessions?: Array<Record<string, unknown>>;
   /** When true, free session data has finished loading */
   freeSessionsLoaded?: boolean;
-  /** B278: total completed outdoor load for the week (kept coherent with the
-   *  Week header + weekly report, which both include outdoor load). */
+  /** B278: total completed outdoor load for the week. B422: read only without
+   *  `loadDone`. */
   outdoorLoad?: number;
   /** A308 — false on /week, whose header already says the week and the phase. */
   showHeading?: boolean;
 }
 
-export function WeekProgressBar({ weekPlan, freeSessions, freeSessionsLoaded = true, outdoorLoad = 0, showHeading = true }: WeekProgressBarProps) {
+export function WeekProgressBar({ weekPlan, loadDone, freeSessions, freeSessionsLoaded = true, outdoorLoad = 0, showHeading = true }: WeekProgressBarProps) {
   const days = weekPlan.weeks?.[0]?.days ?? [];
   const allSessions = days.flatMap((d) => d.sessions ?? []).filter((s) => s.session_id);
   const totalSessions = allSessions.length;
@@ -29,27 +32,13 @@ export function WeekProgressBar({ weekPlan, freeSessions, freeSessionsLoaded = t
   const totalLoad = wls?.planned_load ?? wls?.total_load ??
     allSessions.reduce((sum, s) => sum + (s.estimated_load_score || 0), 0);
 
-  // Actual load: prefer session_load_score (post-resolve actual), fall back to estimated
-  const doneSessionLoad = allSessions
-    .filter((s) => s.status === "done")
-    .reduce((sum, s) => {
-      const raw = s as unknown as Record<string, unknown>;
-      const actual = (raw.session_load_score as number | undefined) ?? s.estimated_load_score ?? 0;
-      return sum + actual;
-    }, 0);
-
-  // Add other activity load (Yoga, running, etc.) from completed days (B276: sum per-slot list)
-  const otherActivityLoad = days.reduce(
-    (sum, d) => sum + normalizeOtherActivities(d).reduce((s, oa) => s + (oa.load ?? 0), 0), 0
-  );
-
-  // Add free session load (matches report_engine.py logic)
-  const freeLoad = (freeSessions ?? []).reduce(
-    (sum, fs) => sum + ((fs.load_score as number) || 0), 0
-  );
-
-  // B278: include outdoor load so Today matches the Week header + report.
-  const doneLoad = Math.round(doneSessionLoad + otherActivityLoad + freeLoad + (outdoorLoad ?? 0));
+  // B422 (D289 U3): the done load is the server's (`load_done`, the same
+  // function as the weekly report's «Total Load»); summed here only until the
+  // next GET when the plan moved, or for a week cached before B422.
+  const done = weekDoneLoad(weekPlan, loadDone, { freeSessions, outdoorLoad });
+  const doneLoad = done.value;
+  // The local sum needs the free sessions; the server's number does not.
+  const loadReady = done.source !== "local" || freeSessionsLoaded;
 
   const phaseId = (weekPlan.profile_snapshot?.phase_id as string) ?? "";
   const wpDiscipline = (weekPlan.profile_snapshot?.discipline as string) ?? "lead";
@@ -93,7 +82,7 @@ export function WeekProgressBar({ weekPlan, freeSessions, freeSessionsLoaded = t
               : doneLoad < totalLoad * 0.8 && doneSessions > 0 ? "text-warning font-medium"
               : "font-medium text-fg"
             }>
-              {freeSessionsLoaded ? doneLoad : "—"}
+              {loadReady ? doneLoad : "\u2014"}
             </span>
             {" / "}{totalLoad}
           </>
