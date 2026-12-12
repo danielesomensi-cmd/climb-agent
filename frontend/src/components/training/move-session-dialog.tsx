@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { WeekPlan } from "@/lib/types";
 import { formatDateShort } from "@/lib/format";
+import { slotLabel } from "@/lib/slot-label";
 
 interface MoveSessionDialogProps {
   open: boolean;
@@ -23,12 +24,6 @@ interface MoveSessionDialogProps {
 }
 
 const SLOTS = ["morning", "lunch", "evening"];
-
-const SLOT_LABELS: Record<string, string> = {
-  morning: "Morning",
-  lunch: "Lunch",
-  evening: "Evening",
-};
 
 const WEEKDAY_LABELS: Record<string, string> = {
   monday: "Monday",
@@ -137,7 +132,7 @@ export function MoveSessionDialog({
                           }`}
                           onClick={() => setSelected({ date: s.date, slot: s.slot })}
                         >
-                          {SLOT_LABELS[s.slot] ?? s.slot}
+                          {slotLabel(s.slot)}
                         </button>
                       );
                     })}

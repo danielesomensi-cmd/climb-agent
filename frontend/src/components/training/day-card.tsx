@@ -34,6 +34,8 @@ import { alertsForSession } from "@/lib/week-alerts";
 import { normalizeOtherActivities, hasOtherActivity } from "@/lib/other-activity";
 import { formatDateShort } from "@/lib/format";
 import { attemptBgClass, attemptLabel } from "@/lib/outdoor-result";
+import { slotLabel } from "@/lib/slot-label";
+import { nextActionableIndex } from "@/lib/day-layout";
 
 interface Gym {
   gym_id?: string;
@@ -103,6 +105,8 @@ interface DayCardProps {
   hideHeader?: boolean;
   /** A308 — show the day's process cue inside its session card (/today). */
   showDailyCue?: boolean;
+  /** A335 — a past day opened on /week: a header button folds it back to one line. */
+  onCollapse?: () => void;
 }
 
 // A286 — colori dalla mappa condivisa (feedback-colors.ts), non più una quarta copia.
@@ -164,13 +168,6 @@ function isToday(dateStr: string): boolean {
 
 /** Format a date string into a short readable form: "15 Feb" */
 
-/** Human label for an activity slot. */
-const SLOT_LABEL: Record<string, string> = {
-  morning: "Morning",
-  lunch: "Lunch",
-  evening: "Evening",
-};
-
 /**
  * A single "other activity" card (B276). Holds its own complete/edit/duration
  * state so multiple activities on the same day act independently. Every action
@@ -206,9 +203,9 @@ function OtherActivityBlock({
         <span className="font-medium">
           {activity.name ?? "Other activity"}
         </span>
-        {slot && SLOT_LABEL[slot] && (
+        {slot && (
           <Badge variant="outline" className="text-[10px] text-muted-foreground">
-            {SLOT_LABEL[slot]}
+            {slotLabel(slot)}
           </Badge>
         )}
         {onRemove && (
@@ -434,6 +431,7 @@ export function DayCard({
   onSessionUpdated,
   hideHeader = false,
   showDailyCue = false,
+  onCollapse,
 }: DayCardProps) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [confirmUndo, setConfirmUndo] = useState(false);
@@ -446,6 +444,8 @@ export function DayCard({
   const hasExpandableOutdoor = day.outdoor_session_status === "done" && (outdoorRoutes?.length ?? 0) > 0;
   const routeLabel = day.outdoor_discipline === "boulder" ? "problems" : "routes";
   const dailyCue = showDailyCue ? pickDailyCue(day.sessions, day.date) : null;
+  // A335 — today's next session to do keeps a highlight; every other row is plain.
+  const highlightIdx = nextActionableIndex(day.sessions, today);
 
   // A308 — one primary action ("Change plan") on the card; the other two day
   // actions live in an overflow menu (was a row of three 32px buttons, ×7 on /week).
@@ -492,17 +492,31 @@ export function DayCard({
                 {formatDateShort(day.date)}
               </span>
             </CardTitle>
-            <div className={cn("flex items-center gap-1", overflowMenu && "-my-2 -mr-2")}>
+            <div className={cn("flex items-center gap-1", (overflowMenu || onCollapse) && "-my-2 -mr-2")}>
               <Badge variant={statusCfg.variant} className={cn("text-[10px]", statusCfg.className)}>
                 {statusCfg.label}
               </Badge>
               {overflowMenu}
+              {onCollapse && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-11 shrink-0 text-muted-foreground"
+                  aria-label="Collapse day"
+                  aria-expanded={true}
+                  onClick={onCollapse}
+                >
+                  <ChevronUp className="size-5" />
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
       )}
 
-      <CardContent className="space-y-2">
+      {/* A335 — px-3: the session rows carry their own px-3, so their text
+          lines up with the header (px-6) and nothing is boxed twice. */}
+      <CardContent className="space-y-2 px-3">
         {day.prev_other_activity_reduce && !hasOtherActivity(day) && (
           <div className="flex items-center gap-2 rounded-lg border border-dashed border-warning/40 p-3 text-xs text-muted-foreground">
             <Zap className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
@@ -738,9 +752,10 @@ export function DayCard({
               </div>
             )}
 
-            {/* Regular sessions */}
-            {day.sessions.length > 0 &&
-              day.sessions.map((session, idx) => (
+            {/* Regular sessions — A335: rows split by a divider, not cards. */}
+            {day.sessions.length > 0 && (
+              <div className="divide-y divide-border-subtle" data-testid="day-session-rows">
+              {day.sessions.map((session, idx) => (
                 <SessionCard
                   key={`${session.session_id}-${idx}`}
                   session={session}
@@ -773,8 +788,11 @@ export function DayCard({
                   keyRole={keyRoleFor(keyStatus, day.date, session.slot)}
                   alerts={alertsForSession(guardWarnings, weekPlan, day.date, session)}
                   focusCue={dailyCue?.session === session ? dailyCue.text : undefined}
+                  highlight={idx === highlightIdx}
                 />
               ))}
+              </div>
+            )}
 
             {/* Free sessions (A138) */}
             {freeSessions && freeSessions.length > 0 && freeSessions.map((fs) => {
@@ -860,7 +878,7 @@ export function DayCard({
             {day.sessions.some((s) => s.status === "done") && (
               <Link
                 href={`/free-session?context=add_on&date=${day.date}`}
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs text-muted-foreground hover:text-primary transition-colors"
               >
                 <Plus className="size-3" />
                 Log Free Session
@@ -869,7 +887,7 @@ export function DayCard({
 
             {/* Rest — only when nothing else */}
             {!hasOtherActivity(day) && !day.outdoor_spot_name && !day.outdoor_slot && day.sessions.length === 0 && (!freeSessions || freeSessions.length === 0) && (
-              <p className="text-xs text-muted-foreground italic">
+              <p className="px-3 text-xs text-muted-foreground italic">
                 Rest
               </p>
             )}

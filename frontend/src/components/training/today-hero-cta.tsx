@@ -17,6 +17,7 @@
  */
 
 import Link from "next/link";
+import { slotLabel } from "@/lib/slot-label";
 
 // B396 — every button and link here is ≥44px tall (they were 32-36px, the
 // "Change start date" text link ~16px).
@@ -79,7 +80,7 @@ function isTomorrow(iso: string): boolean {
 function formatSessionMeta(next: NextSessionInfo): string {
   const parts: string[] = [];
   if (next.session_name) parts.push(next.session_name);
-  if (next.slot) parts.push(next.slot);
+  if (next.slot) parts.push(slotLabel(next.slot));
   if (next.location) parts.push(next.location);
   return parts.join(" · ");
 }
@@ -122,7 +123,7 @@ export function TodayHeroCTA(props: TodayHeroCTAProps) {
             </p>
             {(nextSession.slot || nextSession.location) && (
               <p className="text-xs text-muted-foreground">
-                {[nextSession.slot, nextSession.location].filter(Boolean).join(" · ")}
+                {[slotLabel(nextSession.slot), nextSession.location].filter(Boolean).join(" · ")}
               </p>
             )}
           </div>
@@ -165,7 +166,7 @@ export function TodayHeroCTA(props: TodayHeroCTAProps) {
             </p>
             {meta && nextSession.session_name && meta !== nextSession.session_name && (
               <p className="text-xs text-muted-foreground">
-                {[nextSession.slot, nextSession.location].filter(Boolean).join(" · ")}
+                {[slotLabel(nextSession.slot), nextSession.location].filter(Boolean).join(" · ")}
               </p>
             )}
           </div>

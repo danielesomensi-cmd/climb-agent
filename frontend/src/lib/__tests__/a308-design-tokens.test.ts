@@ -27,12 +27,15 @@ const FILES = [
   "components/training/day-card.tsx",
   "components/training/feedback-dialog.tsx",
   "components/training/key-sessions-card.tsx",
+  // A335 — the folded past day (/week) and the «Tomorrow» card (/today).
+  "components/training/past-day-row.tsx",
   // A330 — the reduced-week card (/today, /week).
   "components/training/reduced-week-card.tsx",
   "components/training/replan-dialog.tsx",
   "components/training/retest-status-card.tsx",
   "components/training/session-card.tsx",
   "components/training/skipped-tests-card.tsx",
+  "components/training/tomorrow-card.tsx",
   "components/training/week-alerts-card.tsx",
   "components/training/week-grid.tsx",
   "components/training/week-progress-bar.tsx",

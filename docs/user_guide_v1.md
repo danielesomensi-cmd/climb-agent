@@ -157,6 +157,12 @@ Every week runs **Monday to Sunday**. The planner assigns sessions to the days y
 
 Tapping **Week** in the bottom bar while you are already on the Week page jumps without scrolling: the first tap takes you back to the top, the next one to today's card, and so on. If you are looking at another week, the tap from the top brings you back to the current week, on today.
 
+**Inside a day, the sessions are rows** separated by a thin line (not a box inside the box), so long names wrap less on a phone. Each row keeps everything it had: the pencil (session menu), the arrow that opens the exercise list, **Start / Done / Skip**, the badges and your feedback. On today's card the next session still to do has a soft highlight; the others are plain. Slots always read the same way: **Morning**, **Lunch**, **Afternoon**, **Evening**.
+
+**On the Week page, the days before today are folded** to one line — day, status (**Done**, **Skipped**, **1/2 done**, **Not logged**, **Rest**) and what you did, with the measured minutes (e.g. *Tue 8 Dec · Done · Strength Long 62 min*). Tap the line to open the full day with all its actions; the **⌃** in its header folds it back. Picking a past day in the grid at the top opens it too. Today and the days ahead are always open. A ⚠ with a number on a folded line means its sessions carry alerts.
+
+**What's tomorrow.** Once every session of today is done or skipped — or on a rest day — Today shows a small **Tomorrow** card right under the day: tomorrow's sessions with slot, place and about how long, a **Key** badge on a key session, and how many alerts the day carries (or *Rest day*). Tap it to open the Week page on that day. On Sunday it reads Monday from next week's plan; if that plan can't be loaded fresh (offline, for example), the card is simply not shown rather than showing an old copy.
+
 Past weeks are **locked**: they stay exactly as you trained them and are never regenerated. If you navigate back to a week you never opened (so it has no saved plan), the app shows "This week is in the past" rather than inventing a plan after the fact. When your macrocycle has ended, Today shows "Your training plan has ended" with a prompt to **Plan your next cycle**.
 
 At the top of **Today** you'll see a **Today's focus** banner — a short coaching cue for one of the day's sessions (e.g., "Squeeze every rep with maximal intent"). It's there to read before you start training; once all of the day's sessions are done or skipped, the banner disappears.
@@ -184,6 +190,8 @@ Your daily workflow:
 Dismissing **Plan your week** keeps it hidden until the next week, even if you close the app. A dismissed "Did you know?" tip and milestone toasts do not come back when you return to Today.
 
 **The week's load.** The bar on **Today** and on **This Week** reads *6/11 sessions · Load 191 / 535*: the load you have done so far against the load the week plans. It is the same number as **Total Load** in the Weekly Report — what you actually did in each session (exercises you skipped inside a session don't count), plus your other activities, every crag day you logged that week and your finished free sessions. Right after you mark a session done it moves at once; the exact figure is confirmed the next time the week loads.
+
+The **"Your feedback adapts your training"** note appears after your first completed session and goes away by itself once you have rated three sessions — it follows your account, so it does not come back on a new phone or after clearing the browser. The ✕ still hides it at once on that device.
 
 ### Same main exercise for the whole phase (once you have tested)
 
@@ -820,7 +828,7 @@ Alerts are about what can still change: sessions already done, skipped or in the
 
 **How they read.** An alert names the sessions by the name you see on the card (your custom sessions by the name you gave them) and the days the way you say them — "Limit casa on Tue 6 Oct loads the fingers the day after Trave on Mon 5 Oct", "within 2 days of the key session on Sun 13 Dec" — never an internal id or a date like 2026-10-06.
 
-**Where you see them.** A session with an alert carries an orange **alert** badge with one line per rule it breaks; **This Week** opens with an alerts card listing every alert of the week (plus the lunch-rotation rules and any complementary slot left free), and **Today** shows the alerts of the day. Right after a quick-add, a replan or a custom session that trips a rule, a short note says so — the session is already in, as you picked it. There is no "Add hard anyway" step any more: nothing is ever eased, so there is nothing to force.
+**Where you see them.** A session with an alert carries an orange **alert** badge with one line per rule it breaks. Each alert is written once: **This Week** opens with an alerts card that counts every alert of the week, lists in full only the ones no session card shows (a day with no session left, a session already done), and for the others just says on which days' sessions you find them (e.g. *Shown on their sessions below: Sun 13 Dec*). The lunch-rotation rules follow the same rule; complementary slots left free are listed there too. **Today** does the same for the alerts of the day. Right after a quick-add, a replan or a custom session that trips a rule, a short note says so — the session is already in, as you picked it. There is no "Add hard anyway" step any more: nothing is ever eased, so there is nothing to force.
 
 **After a Very Hard or failed session** the app may suggest lightening your next hard session or taking a recovery day. It is only a note (with a shortcut to the session builder): nothing in your plan changes. If you want a lighter session, build it yourself as a custom.
 

@@ -77,6 +77,9 @@ import { OutdoorCragPicker } from "@/components/training/outdoor-crag-picker";
 import { toast } from "sonner";
 const OutdoorLogForm = dynamic(() => import("@/components/training/OutdoorLogForm"), { ssr: false });
 import { TodayHeroCTA, type NextSessionInfo } from "@/components/training/today-hero-cta";
+import { TomorrowCard } from "@/components/training/tomorrow-card";
+import { nextWeekNum, nextWeekUsable, pickTomorrow, tomorrowCardVisible, tomorrowSource, tomorrowSummary } from "@/lib/tomorrow";
+import { ratedSessionCount, showFeedbackEdu } from "@/lib/feedback-edu";
 import { PausedBanner } from "@/components/training/paused-banner";
 import { OrphanSessionsBanner } from "@/components/training/orphan-sessions-banner";
 import { confirmFeedback } from "@/lib/haptics";
@@ -399,6 +402,15 @@ function TodayContent() {
     return false;
   }, [weekPlan]);
 
+  // A335 (D289-3 b) — the dismissal stays per device, but the banner also
+  // goes by itself once the account has rated a few sessions (lib/feedback-edu:
+  // the server's feedback_log + this week's rated sessions).
+  const ratedCount = useMemo(
+    () => ratedSessionCount(stateQuery.data?.feedback_log, weekPlan),
+    [stateQuery.data, weekPlan],
+  );
+  const feedbackEduVisible = showFeedbackEdu({ hasDoneSession, dismissed: feedbackEduDismissed, ratedCount });
+
   const dismissFeedbackEdu = useCallback(() => {
     setFeedbackEduDismissed(true);
     if (typeof window !== "undefined") {
@@ -569,6 +581,31 @@ function TodayContent() {
     if (hasNonEngineContent) return null; // A217: defer to DayCard for non-engine days
     return nextTrainingDay ? "offday" : "empty_week";
   })();
+
+  /**
+   * A335 (D289-3 a) — the «Tomorrow» card, once today is closed (or a rest
+   * day). Tomorrow comes from this week, or on its last day from the next
+   * one: the same query (and cache key) /week uses, fetched only then. A
+   * next-week copy that is not fresh hides the card (lib/tomorrow).
+   */
+  const tomorrowWanted =
+    !!weekPlan &&
+    tomorrowCardVisible({ isViewingToday, isPaused, heroState, today: dayPlan });
+  const tomorrowWhere = tomorrowWanted ? tomorrowSource(targetDate, weekPlan) : null;
+  const tomorrowWeekNum =
+    tomorrowWhere === "next"
+      ? nextWeekNum(weekData?.week_num, stateQuery.data?.macrocycle?.total_weeks)
+      : null;
+  const nextWeekQuery = useWeekPlan(tomorrowWeekNum ?? 0, authReady && tomorrowWeekNum != null);
+  const nextWeekSlice =
+    tomorrowWeekNum != null && nextWeekUsable(nextWeekQuery) ? nextWeekQuery.data : null;
+  const tomorrowPick = tomorrowWanted
+    ? pickTomorrow(targetDate, tomorrowWhere === "current" ? weekData : null, nextWeekSlice)
+    : null;
+  const tomorrow = tomorrowPick ? tomorrowSummary(tomorrowPick, gyms) : null;
+  // The rest-day hero's "Next session" box would say the same thing.
+  const heroNextSession =
+    tomorrow && nextSessionInfo?.date === tomorrow.date ? undefined : nextSessionInfo;
 
   /**
    * B396 — the paywall gate of the training actions. Still asking the server
@@ -1540,11 +1577,11 @@ function TodayContent() {
         {!loading && !error && !isPaused && heroState && (
           <TodayHeroCTA
             state={heroState}
-            nextSession={nextSessionInfo}
+            nextSession={heroState === "pre_start" ? nextSessionInfo : heroNextSession}
             startDate={macrocycleStart}
             onPreviewNextSession={
-              nextSessionInfo
-                ? () => router.push(`/today?date=${nextSessionInfo.date}`)
+              heroNextSession
+                ? () => router.push(`/today?date=${heroNextSession.date}`)
                 : undefined
             }
             onPreviewFirstSession={
@@ -1555,6 +1592,9 @@ function TodayContent() {
             onChangeStartDate={() => router.push("/onboarding/start-week")}
           />
         )}
+
+        {/* A335 (D289-3 a) — right under the closed day (or the rest-day hero). */}
+        {!loading && !error && tomorrow && <TomorrowCard summary={tomorrow} />}
 
         {/* Non-today navigation with empty/missing day → minimal fallback */}
         {!loading && !error && !heroState && weekPlan && !isViewingToday &&
@@ -1630,8 +1670,8 @@ function TodayContent() {
           </Banner>
         )}
 
-        {/* A202: feedback loop education banner */}
-        {!loading && !error && dayPlan && hasDoneSession && !feedbackEduDismissed && (
+        {/* A202: feedback loop education banner (A335: hidden once feedback is a habit) */}
+        {!loading && !error && dayPlan && feedbackEduVisible && (
           <Banner tone="primary" onDismiss={dismissFeedbackEdu}>
             <p className="font-medium text-primary">
               Your feedback adapts your training

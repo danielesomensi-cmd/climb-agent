@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/drawer";
 import { getWeeklyOverride, putWeeklyOverride, getState } from "@/lib/api";
 import type { DayOverviewEntry } from "@/lib/types";
+import { slotLabel } from "@/lib/slot-label";
 
 const WEEKDAY_LABELS: Record<string, string> = {
   mon: "Mon",
@@ -22,12 +23,6 @@ const WEEKDAY_LABELS: Record<string, string> = {
   fri: "Fri",
   sat: "Sat",
   sun: "Sun",
-};
-
-const SLOT_LABELS: Record<string, string> = {
-  morning: "Morning",
-  lunch: "Lunch",
-  evening: "Evening",
 };
 
 const LOCATION_OPTIONS = [
@@ -332,7 +327,7 @@ export function WeeklyCheckinSheet({ open, nextWeekStart, onClose, onPlanUpdated
                         {day.slots.map((slot, si) => (
                           <div key={slot.slot} className="flex items-center gap-2">
                             <span className="text-xs text-muted-foreground w-14 shrink-0">
-                              {SLOT_LABELS[slot.slot]}
+                              {slotLabel(slot.slot)}
                             </span>
 
                             {/* Available toggle */}

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 
-import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import { Suspense, useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useQueryClient } from "@tanstack/react-query";
 import { TopBar } from "@/components/layout/top-bar";
@@ -10,6 +10,8 @@ import { WeekGrid } from "@/components/training/week-grid";
 import { PausedBanner } from "@/components/training/paused-banner";
 import { WeekSkeleton } from "@/components/training/week-skeleton";
 import { DayCard } from "@/components/training/day-card";
+import { PastDayRow } from "@/components/training/past-day-row";
+import { isDayCollapsed, isPastDay, pastDaySummary, weekFocusStep, type FreeSessionLike } from "@/lib/day-layout";
 import { SkippedTestsCard, skippedTestsVisible } from "@/components/training/skipped-tests-card";
 import { RetestStatusCard, retestStatusVisible } from "@/components/training/retest-status-card";
 import { WeekProgressBar } from "@/components/training/week-progress-bar";
@@ -31,7 +33,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, ChevronDown, BarChart3, Check, NotebookText } from "lucide-react";
 // A332: the dialog + the "last time" treadmill settings of its cardio rows.
 const FeedbackDialog = dynamic(() => import("@/components/training/session-feedback-dialog").then((m) => m.SessionFeedbackDialog), { ssr: false });
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { applyOverride, quickAddSession,
   ApiError, addExerciseToSession, apiErrorDetail, applyEvents, checkKeyConflicts, postFeedback, getOutdoorLogByDate, deleteFreeSession, getPitchLadder, setOutdoorPlan } from "@/lib/api";
 import { STALE_PLAN_MESSAGE } from "@/lib/plan-revision";
@@ -47,7 +49,7 @@ import { queueOrWarn } from "@/lib/outbox-feedback";
 import { queryKeys } from "@/lib/query-keys";
 import { invalidateFreeSessionHistory, invalidateOutdoor } from "@/lib/invalidation";
 import { siblingsOf, writeWeekCache, type WeekSiblings } from "@/lib/week-cache";
-import { alertMessagesFor, describeActionAlerts } from "@/lib/week-alerts";
+import { alertMessagesFor, describeActionAlerts, sessionAlertsOfDay } from "@/lib/week-alerts";
 import { buildDialogFeedbackItems, extractFeedbackExercises, sessionEstimatedMinutes } from "@/lib/feedback-items";
 import { resolveOutdoorLogTarget } from "@/lib/outdoor-log-target";
 import { needsCragPicker, sessionsOfDay } from "@/lib/outdoor-crag-choice";
@@ -83,8 +85,11 @@ function todayISO(): string {
   return `${y}-${m}-${day}`;
 }
 
-export default function WeekPage() {
+function WeekContent() {
   const { isLoaded: authReady } = useAuth();
+  // A335 — `/week?date=YYYY-MM-DD` lands on that day (the «Tomorrow» card on
+  // /today, the pre-start hero), opening it if it is a folded past day.
+  const focusDate = useSearchParams().get("date");
   const qc = useQueryClient();
   const [weekNum, setWeekNum] = useState(0); // 0 = current week (also the cache key)
   const stateQuery = useUserState(authReady);
@@ -176,12 +181,23 @@ export default function WeekPage() {
   const weekRouter = useRouter();
   const dayRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  const handleDayClick = useCallback((date: string) => {
-    dayRefs.current[date]?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
+  // A335 (D289-3 d) — the past days the athlete opened (date → open).
+  // Days before today are folded to one line otherwise.
+  const [openedPast, setOpenedPast] = useState<Record<string, boolean>>({});
+  const setPastOpen = useCallback((date: string, open: boolean) => {
+    setOpenedPast((o) => (!!o[date] === open ? o : { ...o, [date]: open }));
   }, []);
+
+  const handleDayClick = useCallback((date: string) => {
+    // A335 — a folded past day picked in the grid opens; scroll once it has.
+    if (isPastDay(date, todayISO())) setPastOpen(date, true);
+    requestAnimationFrame(() => {
+      dayRefs.current[date]?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
+  }, [setPastOpen]);
 
   // A308 — notes section open/closed per week (undefined = the default) and a
   // tick that re-counts the notes after a dismiss.
@@ -190,6 +206,9 @@ export default function WeekPage() {
   // A308 — land on today's card the first time the current week loads. Once
   // only, and never if the user has already scrolled.
   const autoScrolledRef = useRef(false);
+  // A335 — the ?date= this page has already landed on (or given up on).
+  const [focusDone, setFocusDone] = useState<string | null>(null);
+  const focusPending = !!focusDate && focusDone !== focusDate;
 
   // React Query handles fetching via useUserState + useWeekPlan(weekNum).
   // Changing weekNum swaps the cache key; RQ shows cached data instantly and refetches in background.
@@ -872,16 +891,37 @@ export default function WeekPage() {
   }
 
   const today = todayISO();
-  const days: DayPlan[] = weekPlan?.weeks.flatMap((w) => w.days) ?? [];
+  const days = useMemo<DayPlan[]>(() => weekPlan?.weeks.flatMap((w) => w.days) ?? [], [weekPlan]);
   const isCurrentWeekView = weekNum === 0 || (currentMacroWeek != null && displayWeekNum === currentMacroWeek);
   const todayInWeek = days.some((d) => d.date === today);
   useEffect(() => {
     if (autoScrolledRef.current || loading || !weekPlan) return;
+    // A335 — a ?date= link lands on its own day (below), not on today.
+    if (focusPending) return;
     autoScrolledRef.current = true;
     if (!isCurrentWeekView || !todayInWeek) return;
     if (typeof window !== "undefined" && window.scrollY > 8) return;
     dayRefs.current[today]?.scrollIntoView({ block: "start" });
-  }, [loading, weekPlan, isCurrentWeekView, todayInWeek, today]);
+  }, [loading, weekPlan, isCurrentWeekView, todayInWeek, today, focusPending]);
+
+  // A335 — /week?date=…: scroll to that day; from the current week, one step
+  // to the adjacent week that holds it (lib/day-layout weekFocusStep). Once
+  // only: A323's re-tap still goes top → today.
+  useEffect(() => {
+    if (!focusPending || !focusDate || loading || !weekPlan) return;
+    const step = weekFocusStep({ focusDate, days, weekNum, serverWeekNum, totalWeeks });
+    if (step.kind === "go") {
+      setWeekNum(step.weekNum);
+      return;
+    }
+    setFocusDone(focusDate);
+    if (step.kind !== "scroll") return;
+    autoScrolledRef.current = true;
+    if (isPastDay(focusDate, today)) setPastOpen(focusDate, true);
+    requestAnimationFrame(() => {
+      dayRefs.current[focusDate]?.scrollIntoView({ block: "start" });
+    });
+  }, [focusPending, focusDate, loading, weekPlan, days, weekNum, serverWeekNum, totalWeeks, today, setPastOpen]);
 
   // A323 — a tap on the Week tab while on /week: to the top, then to today,
   // and so on (see weekReselectAction). From another week, back to the
@@ -1040,7 +1080,7 @@ export default function WeekPage() {
         {/* A300 / A301 — alerts of the week: recovery guards, lunch-rotation
             rules, complementary slots left free. Heads-up only. */}
         {!loading && !error && weekPlan && (
-          <WeekAlertsCard guardWarnings={guardWarnings} weekPlan={weekPlan} />
+          <WeekAlertsCard guardWarnings={guardWarnings} weekPlan={weekPlan} excludeSessionAlerts />
         )}
 
         {/* Detailed day list */}
@@ -1057,6 +1097,17 @@ export default function WeekPage() {
                   dayRefs.current[day.date] = el;
                 }}
               >
+                {/* A335 (D289-3 d) — days before today folded to one line. */}
+                {isDayCollapsed(day.date, today, openedPast) ? (
+                  <PastDayRow
+                    summary={pastDaySummary(day, {
+                      freeSessions: freeSessionsByDate[day.date] as FreeSessionLike[] | undefined,
+                      outdoorMinutes: outdoorDurationMap[day.date],
+                    })}
+                    alerts={sessionAlertsOfDay(guardWarnings, weekPlan, day.date).length}
+                    onExpand={() => setPastOpen(day.date, true)}
+                  />
+                ) : (
                 <DayCard
                   day={day}
                   keyStatus={keyStatus}
@@ -1103,7 +1154,9 @@ export default function WeekPage() {
                       invalidateFreeSessionHistory(qc);
                     } catch { /* ignore */ }
                   }}
+                  onCollapse={isPastDay(day.date, today) ? () => setPastOpen(day.date, false) : undefined}
                 />
+                )}
               </div>
             ))}
           </div>
@@ -1365,5 +1418,24 @@ export default function WeekPage() {
         </DrawerContent>
       </Drawer>
     </>
+  );
+}
+
+export default function WeekPage() {
+  // A335 — useSearchParams (the ?date= focus) needs a Suspense boundary for
+  // the prerender; the fallback is the page's own skeleton.
+  return (
+    <Suspense
+      fallback={
+        <>
+          <TopBar title="Week" />
+          <main className="mx-auto max-w-2xl space-y-6 p-4">
+            <WeekSkeleton />
+          </main>
+        </>
+      }
+    >
+      <WeekContent />
+    </Suspense>
   );
 }
