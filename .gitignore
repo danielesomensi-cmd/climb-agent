@@ -21,7 +21,9 @@ frontend/.env.local
 out/
 output/
 tmp/
-reports/
+# scripts/admin_dashboard.py --md writes its user reports here (repo root only:
+# an unanchored `reports/` also hid frontend/src/app/(main)/reports — D289-fix)
+/reports/
 docs/council_reports/
 docs/audit_snapshot_*.md
 data/logs/
