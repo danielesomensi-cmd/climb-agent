@@ -37,6 +37,31 @@ export function nextActionableIndex(sessions: Pick<SessionSlot, "status">[], isT
   return sessions.findIndex((s) => !finalized(s));
 }
 
+/**
+ * D289-fix — the day-level badge (DayCard header), derived from what the day
+ * holds instead of the stored `day.status`, which some writes leave at
+ * "planned" on a day whose sessions are all done or skipped. Mirror of the
+ * backend `replanner_v1._recompute_day_status`:
+ * - every session / logged outdoor day / other activity done → "done";
+ * - all skipped → "skipped";
+ * - done and skipped only → "done" (the day is closed and something was done);
+ * - anything still open → "planned".
+ * A day with nothing on it keeps the stored status (rest day).
+ */
+export function dayBadgeStatus(day: DayPlan): "planned" | "done" | "skipped" {
+  const items: (string | null)[] = (day.sessions ?? []).map((s) => s.status ?? null);
+  if (day.outdoor_session_status === "done") items.push("done");
+  else if (day.outdoor_session_status != null) items.push(null);
+  for (const a of normalizeOtherActivities(day)) {
+    items.push(a.status === "completed" || (a.status as string | undefined) === "done" ? "done" : null);
+  }
+  if (items.length === 0) return day.status ?? "planned";
+  if (items.every((x) => x === "done")) return "done";
+  if (items.every((x) => x === "skipped")) return "skipped";
+  if (items.every((x) => x === "done" || x === "skipped")) return "done";
+  return "planned";
+}
+
 export type PastDayStatus = "done" | "partial" | "skipped" | "not_logged" | "rest";
 
 export interface PastDaySummary {

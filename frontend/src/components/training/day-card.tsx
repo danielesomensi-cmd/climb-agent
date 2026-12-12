@@ -35,7 +35,7 @@ import { normalizeOtherActivities, hasOtherActivity } from "@/lib/other-activity
 import { formatDateShort } from "@/lib/format";
 import { attemptBgClass, attemptLabel } from "@/lib/outdoor-result";
 import { slotLabel } from "@/lib/slot-label";
-import { nextActionableIndex } from "@/lib/day-layout";
+import { dayBadgeStatus, nextActionableIndex } from "@/lib/day-layout";
 
 interface Gym {
   gym_id?: string;
@@ -144,7 +144,12 @@ const STATUS_CONFIG: Record<
     variant: "outline",
     className: "border-success/30 bg-success/15 text-success",
   },
-  skipped: { label: "Skipped", variant: "destructive" },
+  // D289-fix: a skipped day is not an error — muted, never red.
+  skipped: {
+    label: "Skipped",
+    variant: "outline",
+    className: "border-border bg-muted text-muted-foreground",
+  },
 };
 
 /** Ordered grade list for determining max grade */
@@ -439,7 +444,8 @@ export function DayCard({
   const today = isToday(day.date);
   const weekdayLabel =
     WEEKDAY_EN[day.weekday.toLowerCase()] ?? day.weekday;
-  const status = day.status ?? "planned";
+  // D289-fix: derived from the day's sessions, not the stored day.status.
+  const status = dayBadgeStatus(day);
   const statusCfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.planned;
   const hasExpandableOutdoor = day.outdoor_session_status === "done" && (outdoorRoutes?.length ?? 0) > 0;
   const routeLabel = day.outdoor_discipline === "boulder" ? "problems" : "routes";
