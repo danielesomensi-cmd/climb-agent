@@ -11,6 +11,8 @@
 
 ## Open
 
+**B421 / B422 / A335 / A336 — i quattro brief di [[D289]]** ✅ (2026-12-13, branch `brief/D289-integration`, review avversaria + 9 fix). Report: «Day by Day» con i nomi veri (e la sessione saltata, non lo stub), avvisi senza id interni né date ISO, Progression con nome e unità. Carico unico (`load_done`) su Today/Week = Total Load del report. /today: card «Tomorrow» a giornata chiusa, banner feedback che sparisce dopo 3 sessioni valutate. /week: sessioni come righe, giorni passati compressi, ogni avviso una volta. Player: box «Target» per la nota del coach. /plan: Regenerate in fondo, timeline senza parole spezzate; 404 dell'app; `npm run lint` verde. Fase 2 del target aperta (D289-4).
+
 **D290 — climb-agent come app nativa? (confronto con climbritz)** ✅ (2026-12-13, sola lettura). Memo in `docs/audit/D290_native_app_decision.md`: **resta PWA**. Unico guadagno nativo reale: avviso di fine riposo a telefono bloccato (notifica locale + vibrazione); store = settimane di lavoro (export statico, Clerk in WebView, Stripe vs Guideline 3.1.1, cancellazione account, Android 12 tester/14 giorni) per un pubblico che oggi non c'è. Condizioni per riaprire nella voce «Capacitor Native Wrap» di `docs/ROADMAP_BACKLOG.md`.
 
 **D289 — audit UX dell'app in produzione** ✅ (2026-12-12, sola lettura, screenshot a 390 px con l'account di Daniele). Report in `docs/audit/D289_ux_audit.md`: 3 bug di testo/dati (Day by Day del report con id crudi e skip come «regeneration easy»; `custom_cs_…` negli avvisi da `guards_v1.py:362`; carico fatto 294 in Today contro 191 nel report), testi grezzi, densità di /today e /week, target del blocco sepolto nel player. Brief proposti D289-1…4 nella sezione «UX — finding aperti di [[D289]]».
@@ -203,10 +205,10 @@ Da `docs/audit/D289_ux_audit.md` (§6). Prendere il numero vero con `scripts/nex
 
 | ID | Titolo | Tipo | Effort | Stato | Descrizione |
 |---|---|---|---|---|---|
-| D289-1 | **Testi del report e degli avvisi** | B | S | Aperto | Day by Day con `name` (e la sessione saltata, non lo stub `regeneration_easy`); `_label()` in `guards_v1.py:362`; date leggibili e niente «day(s)» negli avvisi; unità e nomi nella Progression. Backend + 1 riga FE. |
-| D289-2 | **Un solo carico settimanale** | B | S | Aperto | Today somma `session_load_score`, il report `effective_session_load` (B312): il backend espone il carico fatto e la barra lo legge. |
-| D289-3 | **/today e /week più asciutte** | A | M | Aperto | Card «Domani» a giornata chiusa, banner feedback a soglia, sessioni come righe nel giorno, giorni passati compressi, avvisi una volta in /week, «Regenerate» in fondo a /plan, «Deload» spezzato, enum crudi, `not-found.tsx`. Solo FE: branch + preview + OK. |
-| D289-4 | **Target del blocco nel player** | A | S/M | Aperto | Riga «Target» in evidenza nel player guidato; fase 2 (campo risultato nel log) = schema → analisi e OK prima. |
+| D289-1 | **Testi del report e degli avvisi** | B | S | ✅ Done (2026-12-13, [[B421]] + fix di review: coppia kg coerente, gradi sulla loro scala, nomi negli avvisi di struttura) | Day by Day con `name` (e la sessione saltata, non lo stub `regeneration_easy`); `_label()` in `guards_v1.py:362`; date leggibili e niente «day(s)» negli avvisi; unità e nomi nella Progression. Backend + 1 riga FE. |
+| D289-2 | **Un solo carico settimanale** | B | S | ✅ Done (2026-12-13, [[B422]]: `load_done` in GET /api/week da `report_engine.week_done_load`, lo stesso del report) | Today somma `session_load_score`, il report `effective_session_load` (B312): il backend espone il carico fatto e la barra lo legge. |
+| D289-3 | **/today e /week più asciutte** | A | M | ✅ Done (2026-12-13, [[A335]] + fix di review: `?date=` a uso singolo, «Rest day» dopo l'ultima sessione, barra azioni su una riga a 390 px, badge del giorno dalle sessioni) | Card «Domani» a giornata chiusa, banner feedback a soglia, sessioni come righe nel giorno, giorni passati compressi, avvisi una volta in /week, «Regenerate» in fondo a /plan, «Deload» spezzato, enum crudi, `not-found.tsx`. Solo FE: branch + preview + OK. |
+| D289-4 | **Target del blocco nel player** | A | S/M | ✅ Fase 1 done (2026-12-13, [[A336]]: box «Target»/«Note» dal template salvato, mai da un default di catalogo; più Regenerate in fondo a /plan, timeline, 404, enum, chip). **Fase 2 aperta**: registrare il risultato («chiusi X/6») tocca lo schema del log → analisi in `docs/audit/D289_phase2_target_result.md` (consigliata opzione A), 3 domande per Daniele, poi OK | Riga «Target» in evidenza nel player guidato; fase 2 (campo risultato nel log) = schema → analisi e OK prima. |
 
 ### Ricerca KB — regole R1-R8 di [[D288]] (2026-11-13)
 
