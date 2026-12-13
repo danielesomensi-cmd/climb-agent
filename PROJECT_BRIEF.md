@@ -18,13 +18,13 @@ Climbing training planning engine. Deterministic (same inputs → same outputs),
 <!-- STATUS_TABLE_START -->
 | Metric | Count |
 |--------|-------|
-| Tests (passing) | 7655 |
+| Tests (passing) | 7710 |
 | Exercises | 338 |
 | Sessions (active) | 43 |
 | Templates | 19 |
 | API endpoints | 106 |
 | Frontend pages | 46 |
-| Frontend components | 170 |
+| Frontend components | 171 |
 <!-- STATUS_TABLE_END -->
 
 **Current phase: personal tool, marketing paused** (decided 2026-08-13, on the evidence of D274). The app stays
