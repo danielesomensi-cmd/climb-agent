@@ -1,4 +1,5 @@
 import type { CardioField, CardioValues } from "@/lib/cardio-log";
+import type { TargetResultDraft } from "@/lib/target-result";
 import type { HrTarget } from "@/lib/hr-zones";
 import type { LoadUnit } from "@/lib/load-units";
 // -----------------------------------------------------------------------
@@ -1185,6 +1186,13 @@ export interface GuidedExercise {
   hangHeldS?: number;
   /** A332: treadmill settings the athlete logged (record-only). */
   cardio?: CardioValues;
+  /**
+   * A337: the result of the row's target («sent 4 of 6»), as the athlete set
+   * it — kept on the row as typed, like the notes. Sent as `target_result` only
+   * on a row with a `sessionNote` that was played (Done, or at least one set
+   * counted), and only once «done» is set.
+   */
+  targetResult?: TargetResultDraft;
   usedLoadKg?: number;
   usedLoadKgRight?: number;
   usedLoadKgLeft?: number;

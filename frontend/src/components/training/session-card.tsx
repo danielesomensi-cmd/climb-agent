@@ -63,6 +63,7 @@ import { walkResolvedBlocks } from "@/lib/session-blocks";
 import { formatSessionName } from "@/lib/format";
 import { formatLoad, pickLoadUnit } from "@/lib/load-units";
 import { asCardioValues, cardioLogOrUndefined, formatCardio } from "@/lib/cardio-log";
+import { formatTargetResult, rowOccurrence, storedTargetResult, type RowOccurrence } from "@/lib/target-result";
 import { DailyCueLine } from "@/components/training/daily-cue-banner";
 import { slotLabel as formatSlot } from "@/lib/slot-label";
 import { sessionLocationLabel as getLocationLabel, sessionTitle, shownSession } from "@/lib/session-title";
@@ -1057,6 +1058,15 @@ export function SessionCard({
                           session.actual_exercises?.find((a) => a.exercise_id === ex.exercise_id)?.cardio,
                         ))
                       : "";
+                    // A337: the result of the row's target ("Target 4/6") — the
+                    // same exercise twice reads its own entry (k-th row, k-th entry).
+                    const targetLine = isDone
+                      ? formatTargetResult(storedTargetResult(
+                          session.actual_exercises,
+                          ex.exercise_id,
+                          rowOccurrence((shown.exercises ?? []).map((r) => r.exercise_id), i),
+                        ))
+                      : "";
                     return (
                       <div key={`${ex.exercise_id}-${i}`} className="rounded-md border px-3 py-2 text-sm">
                         <div className="flex items-center justify-between gap-2">
@@ -1073,6 +1083,11 @@ export function SessionCard({
                         {cardioLine && (
                           <p className="text-xs text-muted-foreground mt-0.5" data-testid="cardio-actual">
                             Treadmill: {cardioLine}
+                          </p>
+                        )}
+                        {targetLine && (
+                          <p className="text-xs text-muted-foreground mt-0.5 tabular-nums" data-testid="target-result-actual">
+                            {targetLine}
                           </p>
                         )}
                         {ex.cues && ex.cues.length > 0 && (
@@ -1144,7 +1159,18 @@ export function SessionCard({
 
               const canEditExercises = !isFinalized && !!weekPlan;
 
-              const renderExerciseCard = (ex: Record<string, unknown>, i: number, moduleRole?: string) => {
+              // A337: the exercise rows in display order (the guided player's
+              // order), to match a row with its own entry in actual_exercises.
+              const exerciseIds = items.flatMap((item) =>
+                item.type === "exercise" ? [(item.inst.exercise_id as string) ?? ""] : [],
+              );
+
+              const renderExerciseCard = (
+                ex: Record<string, unknown>,
+                i: number,
+                moduleRole?: string,
+                row?: RowOccurrence,
+              ) => {
                 const prescription = (ex.prescription ?? {}) as Record<string, unknown>;
                 const suggested = (ex.suggested ?? {}) as Record<string, unknown>;
                 const exerciseId = (ex.exercise_id as string) ?? "";
@@ -1172,6 +1198,9 @@ export function SessionCard({
                     }}
                     feedbackLevel={session.exercise_feedback?.[exerciseId]}
                     actual={actualMatch}
+                    // A337: wherever the row's result was stored (per-hand: right
+                    // hand; the same exercise twice: its own entry). null = none.
+                    targetResult={storedTargetResult(session.actual_exercises, exerciseId, row) ?? null}
                     rawExercise={ex}
                     moduleRole={moduleRole}
                   />
@@ -1207,7 +1236,12 @@ export function SessionCard({
                         canEdit={canEditExercises}
                         onRemove={canEditExercises && allInstances.length > 1 ? () => setExerciseToRemove({ index: item.visualPos, name: exName }) : undefined}
                       >
-                        {renderExerciseCard(item.inst, i, item.moduleRole)}
+                        {renderExerciseCard(
+                          item.inst,
+                          i,
+                          item.moduleRole,
+                          item.visualPos != null ? rowOccurrence(exerciseIds, item.visualPos) : undefined,
+                        )}
                       </ExerciseItemWrapper>
                     );
                   })}

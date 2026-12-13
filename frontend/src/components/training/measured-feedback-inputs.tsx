@@ -21,10 +21,11 @@ import {
   stepperBounds,
 } from "@/lib/measured-feedback";
 
-const CHIP =
+// A337: exported so the target-result stepper looks exactly like these.
+export const CHIP =
   "min-h-[44px] rounded-full px-3 text-sm font-medium transition-all active:scale-95 motion-reduce:active:scale-100";
 const CHIP_ON = "bg-primary text-primary-foreground ring-2 ring-offset-1 ring-offset-background ring-primary";
-const CHIP_OFF = "border border-border bg-muted text-foreground hover:bg-accent";
+export const CHIP_OFF = "border border-border bg-muted text-foreground hover:bg-accent";
 
 /** Reps on the last set: a stepper that starts EMPTY (untouched = not measured). */
 export function LastSetRepsStepper({

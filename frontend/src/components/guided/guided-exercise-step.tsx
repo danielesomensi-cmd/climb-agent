@@ -34,6 +34,8 @@ import { limitFeedbackFields, limitTargetFor } from "@/lib/limit-problems";
 import { exerciseImagePanels } from "@/lib/exercise-images";
 import { exerciseCategoryLabel } from "@/lib/enum-labels";
 import { SessionNote } from "@/components/guided/session-note";
+import { TargetResultInput } from "@/components/training/target-result-input";
+import { defaultTargetOf, targetResultDraft, type TargetResultDraft } from "@/lib/target-result";
 
 interface GuidedExerciseStepProps {
   exercise: GuidedExercise;
@@ -54,6 +56,12 @@ interface GuidedExerciseStepProps {
    * without Done (all sets counted, then Skip or "Finish session early").
    */
   onCardioChange?: (cardio: CardioValues | undefined) => void;
+  /**
+   * A337: the target result («Sent 4 of 6») as it is set. Kept on the row like
+   * the notes, so it is there however the row is closed — and when the row is
+   * opened again from the summary (pencil), it starts from it.
+   */
+  onTargetResultChange?: (targetResult: TargetResultDraft) => void;
   /** A307: name of the exercise after this one, for "Next · …" during rest. */
   nextExerciseName?: string;
   /**
@@ -147,6 +155,7 @@ export function GuidedExerciseStep({
   onSetChange,
   onNotesChange,
   onCardioChange,
+  onTargetResultChange,
   nextExerciseName,
   upNext,
 }: GuidedExerciseStepProps) {
@@ -176,6 +185,12 @@ export function GuidedExerciseStep({
     hangHeldS,
     cardio: parseCardioInputs(cardioFields, cardioInputs),
   };
+  // A337: the result of the row's target. Only what was touched lives in
+  // state; untouched it is what the row already holds (back from the summary)
+  // or just the prescription's count as «of», with «Sent» empty.
+  const [targetTyped, setTargetTyped] = useState<TargetResultDraft | null>(null);
+  const targetValue =
+    targetTyped ?? exercise.targetResult ?? targetResultDraft(undefined, defaultTargetOf(exercise.prescription));
   const [loadInput, setLoadInput] = useState("");
   const [loadInputRight, setLoadInputRight] = useState("");
   const [loadInputLeft, setLoadInputLeft] = useState("");
@@ -375,6 +390,7 @@ export function GuidedExerciseStep({
     setProblems(exercise.problems ?? []);
     setSurface(exercise.chosenSurface ?? exercise.suggested.surface);
     setCardioTyped(null);
+    setTargetTyped(null);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [exercise]);
 
@@ -646,6 +662,18 @@ export function GuidedExerciseStep({
         {/* A336 (D289-4): this session's note / target, outside "How to" */}
         {exercise.sessionNote && (
           <SessionNote note={exercise.sessionNote} category={exercise.category} />
+        )}
+        {/* A337: its result, right under it — tap + after each send, or at the end */}
+        {exercise.sessionNote && (
+          <TargetResultInput
+            id={exercise.exerciseId}
+            value={targetValue}
+            onChange={(next) => {
+              setTargetTyped(next);
+              onTargetResultChange?.(next);
+            }}
+            category={exercise.category}
+          />
         )}
 
         {/* A316: heart-rate band of cardio rows, in bpm when HRmax is set */}

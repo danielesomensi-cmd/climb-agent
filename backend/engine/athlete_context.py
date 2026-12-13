@@ -58,6 +58,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 from backend.engine import bw_ladders as _bw
 from backend.engine import retest_policy as rp
 from backend.engine import limit_log as _limit_log
+from backend.engine import target_result as _target_result
 from backend.engine.anchored_load import (
     ANCHORED_EXERCISES,
     AXIS_FINGER,
@@ -100,7 +101,7 @@ from backend.engine.stimulus import (
 DateLike = Union[date, str]
 ArchivedWeeks = Optional[Union[Mapping[str, Any], Sequence[Mapping[str, Any]]]]
 
-VERSION = "a327.1"
+VERSION = "a337.1"
 
 # ---------------------------------------------------------------------------
 # Constants. Shared with the engine, never copied: the command and the docs
@@ -582,6 +583,121 @@ def _athlete_notes(state: Mapping[str, Any], today: date, archived_weeks: Archiv
                     "note": note[:NOTE_MAX_CHARS],
                 })
     return out[:NOTES_MAX]
+
+
+#: A337: the «X of N» results the athlete recorded against a row's target
+#: (``actual_exercises[].target_result``), same window as the notes.
+TARGET_RESULTS_MAX = NOTES_MAX
+
+
+def _pinned_note(row: Mapping[str, Any]) -> Optional[str]:
+    """A334: a note pinned by hand on a row (``overrides.notes.value``)."""
+    overrides = row.get("overrides")
+    entry = overrides.get("notes") if isinstance(overrides, Mapping) else None
+    value = entry.get("value") if isinstance(entry, Mapping) else None
+    return value if isinstance(value, str) and value.strip() else None
+
+
+def _row_note(row: Mapping[str, Any]) -> Optional[str]:
+    """A337: the Target box text of one stored row: a custom row's
+    ``session_note``, else a note pinned by hand (A334)."""
+    note = row.get("session_note")
+    if isinstance(note, str) and note.strip():
+        return note
+    return _pinned_note(row)
+
+
+def _rows_of(session: Mapping[str, Any], eid: str) -> List[Mapping[str, Any]]:
+    """A337: the stored rows of exercise *eid* in a session, in order — the
+    custom rows (``exercises``) when the session has any of that exercise,
+    else the planned instances (``resolved.resolved_session``)."""
+    rows = [r for r in session.get("exercises") or []
+            if isinstance(r, Mapping) and str(r.get("exercise_id") or "") == eid]
+    if rows:
+        return rows
+    resolved = session.get("resolved")
+    rs = resolved.get("resolved_session") if isinstance(resolved, Mapping) else None
+    return [i for i in (rs.get("exercise_instances") if isinstance(rs, Mapping) else None) or []
+            if isinstance(i, Mapping) and str(i.get("exercise_id") or "") == eid]
+
+
+def _row_target(session: Mapping[str, Any], exercise_id: Any,
+                occurrence: int = 0, entries: Optional[int] = None) -> Optional[str]:
+    """A337: the target a played row showed (A336 ``session_note``), as STORED
+    on the session — never re-derived: a custom row's ``session_note`` (the
+    rows the athlete saw are frozen onto the slot when it is played,
+    ``plan_revision.freeze_played_customs``) or a note pinned by hand on a
+    planned instance (A334 ``overrides.notes.value``). None when the stored
+    session carries neither for that exercise (an older session, a deleted
+    template): the result is still reported, without its text.
+
+    The same exercise twice in a session: the *occurrence*-th entry of that
+    exercise in ``actual_exercises`` (of *entries*) is the *occurrence*-th row,
+    when the counts match — the players send one entry per row (a per-hand
+    split counts once). When they do not, the first row with a target."""
+    eid = str(exercise_id or "")
+    if not eid:
+        return None
+    rows = _rows_of(session, eid)
+    if entries is not None and len(rows) == entries and 0 <= occurrence < entries:
+        return _row_note(rows[occurrence])
+    for row in rows:
+        note = _row_note(row)
+        if note:
+            return note
+    return None
+
+
+def _played_entry(item: Mapping[str, Any]) -> bool:
+    """A337: an ``actual_exercises`` entry that stands for one played row — the
+    left-hand entry of a per-hand split is the same row as its right hand."""
+    return item.get("hand") != "left"
+
+
+def _target_results(state: Mapping[str, Any], today: date, archived_weeks: ArchivedWeeks) -> List[Dict[str, Any]]:
+    """A337: the target results («done of of») the athlete recorded in the
+    sessions he played in the last NOTES_WINDOW_D days (today included),
+    newest first — ``{date, session, exercise_id, done, of, row_completed,
+    target}``. Only DONE sessions; a row stopped before its last set
+    (``completed: false``) still reports the result the athlete recorded on
+    it, with ``row_completed: false`` (the app shows it on the done session
+    too). A stored value that is not a valid result is ignored. Record-only
+    data: nothing in the engine reads it."""
+    days = _plan_days(state, archived_weeks)
+    out: List[Dict[str, Any]] = []
+    for k in range(0, NOTES_WINDOW_D + 1):
+        d = (today - timedelta(days=k)).isoformat()
+        for s in days.get(d, []):
+            if s.get("status") != "done":
+                continue
+            items = [i for i in s.get("actual_exercises") or [] if isinstance(i, Mapping)]
+            entries: Dict[str, int] = {}
+            for item in items:
+                if _played_entry(item):
+                    eid = str(item.get("exercise_id") or "")
+                    entries[eid] = entries.get(eid, 0) + 1
+            seen: Dict[str, int] = {}
+            for item in items:
+                eid = str(item.get("exercise_id") or "")
+                if _played_entry(item):
+                    occurrence = seen.get(eid, 0)
+                    seen[eid] = occurrence + 1
+                else:  # a left hand: the row of the right hand just before it
+                    occurrence = max(0, seen.get(eid, 0) - 1)
+                result = _target_result.clean_value(item.get(_target_result.ITEM_KEY))
+                if result is None:
+                    continue
+                target = _row_target(s, item.get("exercise_id"), occurrence, entries.get(eid))
+                out.append({
+                    "date": d,
+                    "session": s.get("name") or s.get("session_id"),
+                    "exercise_id": item.get("exercise_id"),
+                    "done": result["done"],
+                    "of": result["of"],
+                    "row_completed": item.get("completed") is not False,
+                    "target": " ".join(target.split())[:NOTE_MAX_CHARS] if target else None,
+                })
+    return out[:TARGET_RESULTS_MAX]
 
 
 def _hard_cap_of_week(state: Mapping[str, Any], week_start: date) -> Optional[int]:
@@ -1417,6 +1533,7 @@ def build_athlete_context(
         "recent": _recent(st, td, arch, rows),
         "recent_exercises": recent_exercises(st, td, archived_weeks=arch, catalog=cat),
         "athlete_notes": _athlete_notes(st, td, arch),
+        "target_results": _target_results(st, td, arch),
         "guards": _guards(st, td, arch, rows),
         "variety": _variety(st, td, arch, cat),
         "working_loads": _working_loads(st, td),
@@ -2014,6 +2131,16 @@ def render_text(ctx: Mapping[str, Any], *, plan_notes: Optional[str] = None,
         L.append(f"## Note dell'atleta sugli esercizi (ultimi {NOTES_WINDOW_D} giorni — da leggere prima di comporre)")
         for n in notes:
             L.append(f"  {n['date']} {n.get('exercise_id')} ({n.get('session')}): «{n['note']}»")
+
+    results = ctx.get("target_results") or []
+    if results:
+        L.append("")
+        L.append(f"## Risultati target (ultimi {NOTES_WINDOW_D} giorni — «fatti su N» registrati dall'atleta)")
+        for r in results:
+            tgt = f" — target «{r['target']}»" if r.get("target") else ""
+            stopped = " (interrotto)" if r.get("row_completed") is False else ""
+            L.append(f"  {r['date']} {r.get('exercise_id')} ({r.get('session')}): "
+                     f"{r['done']}/{r['of']}{stopped}{tgt}")
 
     L.append("")
     v = ctx.get("variety") or {}

@@ -33,6 +33,8 @@ import { LimitProblemLogger } from "@/components/training/limit-problem-logger";
 import { limitFeedbackFields, limitTargetFor } from "@/lib/limit-problems";
 import { formatLoad } from "@/lib/load-units";
 import { SessionNote } from "@/components/guided/session-note";
+import { TargetResultInput } from "@/components/training/target-result-input";
+import { defaultTargetOf, targetResultDraft, targetResultItemFields } from "@/lib/target-result";
 
 type Stage = "idle" | "exercise_active" | "resting" | "completed";
 
@@ -68,6 +70,7 @@ function ExerciseFeedbackCard({
   onSurfaceChange,
   customSessionId,
   date,
+  index,
 }: {
   name: string;
   prescriptionSummary: string;
@@ -92,6 +95,8 @@ function ExerciseFeedbackCard({
   /** A298: the session the promotion tap rewrites, and the day played. */
   customSessionId?: string;
   date?: string;
+  /** A337: the row's index (unique element ids when an exercise appears twice). */
+  index: number;
 }) {
   const limit = limitTargetFor(exercise, surface);
   // B414: an exercise with no set done is logged as skipped — the rating stays
@@ -116,6 +121,19 @@ function ExerciseFeedbackCard({
           reads as a failed session and lowers its BW ladder. */}
       {!skipped && (
         <FeedbackPills value={feedbackLabel} onChange={(v) => onFeedbackChange(v ?? undefined)} />
+      )}
+      {/* A337: the result of the row's target (the Target box), optional */}
+      {exercise.session_note && !skipped && (
+        <TargetResultInput
+          id={`${exercise.exercise_id}-${index}`}
+          value={
+            measures.targetResult ??
+            targetResultDraft(undefined, defaultTargetOf({ sets: exercise.sets, reps: exercise.reps }))
+          }
+          onChange={(next) => onMeasuresChange({ targetResult: next })}
+          category={exercise.category}
+          note={exercise.session_note}
+        />
       )}
       {/* A295: optional measure (last-set reps / hang margin) */}
       {exercise.measure && !skipped && (
@@ -477,6 +495,8 @@ export default function SessionPlayPage() {
           item,
           measureFields(ex.measure, { targetReps: ex.target_reps, ...(measuresByIndex[i] ?? {}) }),
         );
+        // A337: the result of the row's target, only on a row with one (record-only).
+        Object.assign(item, targetResultItemFields(!!ex.session_note, measuresByIndex[i]?.targetResult));
         const rawKg = kgByIndex[i] ?? (ex.load_kg > 0 ? String(ex.load_kg) : "");
         const kg = parseFloat(rawKg);
         if (!Number.isNaN(kg) && kg > 0) item.used_external_load_kg = kg;
@@ -758,6 +778,7 @@ export default function SessionPlayPage() {
               {exercises.map((ex, i) => (
                 <ExerciseFeedbackCard
                   key={`${ex.exercise_id}-${i}`}
+                  index={i}
                   name={formatExerciseName(ex.exercise_id, catalogNameMap)}
                   prescriptionSummary={exercisePrescriptionSummary(ex)}
                   setsCompleted={setsByIndex[i] ?? 0}

@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import type { ActualExercise } from "@/lib/types";
 import { formatLoad, type LoadUnit } from "@/lib/load-units";
 import { asCardioValues, formatCardio } from "@/lib/cardio-log";
+import { formatTargetResult, sanitizeTargetResult, type TargetResult } from "@/lib/target-result";
 import { ExerciseDetailSheet } from "@/components/training/exercise-detail-sheet";
 
 // A286 — mappa colori condivisa (era duplicata e divergente in 3 file).
@@ -55,6 +56,13 @@ interface ExerciseCardProps {
   rawExercise?: Record<string, unknown>;
   /** Module role from parent block (general_warmup, primary, secondary, cooldown) */
   moduleRole?: string;
+  /**
+   * A337: the target result stored for this row, as the caller found it in
+   * `actual_exercises` (a per-hand split keeps it on the right hand; the same
+   * exercise twice reads its own entry). `null` = the caller looked and there
+   * is none; omitted = read it from `actual`.
+   */
+  targetResult?: TargetResult | null;
 }
 
 /** Format rest as mm:ss (e.g. 120 → "2:00", 90 → "1:30") */
@@ -71,7 +79,7 @@ function formatSignedLoad(kg: number, unit?: LoadUnit): string {
   return kg >= 0 ? `+${kg} kg` : `${kg} kg`;
 }
 
-export function ExerciseCard({ exercise, feedbackLevel, actual, rawExercise, moduleRole }: ExerciseCardProps) {
+export function ExerciseCard({ exercise, feedbackLevel, actual, rawExercise, moduleRole, targetResult }: ExerciseCardProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   // Phase coloring: resolve from block type (exercise instances don't carry role)
@@ -112,6 +120,10 @@ export function ExerciseCard({ exercise, feedbackLevel, actual, rawExercise, mod
 
   // A332: treadmill settings logged for this row ("6% · 10.5 km/h · recovery 7 km/h")
   const cardioLine = formatCardio(asCardioValues(actual?.cardio));
+  // A337: the result of the row's target ("Target 4/6")
+  const targetLine = formatTargetResult(
+    targetResult !== undefined ? targetResult : sanitizeTargetResult(actual?.target_result),
+  );
 
   // A139: Test result detection
   const isTest = exercise.category === "test" || exercise.category === "test_measurement";
@@ -213,6 +225,13 @@ export function ExerciseCard({ exercise, feedbackLevel, actual, rawExercise, mod
           {cardioLine && (
             <p className="text-[11px] text-muted-foreground/70 mt-0.5" data-testid="cardio-actual">
               Treadmill: {cardioLine}
+            </p>
+          )}
+
+          {/* A337: the result of the row's target */}
+          {targetLine && (
+            <p className="text-[11px] text-muted-foreground/70 mt-0.5 tabular-nums" data-testid="target-result-actual">
+              {targetLine}
             </p>
           )}
 

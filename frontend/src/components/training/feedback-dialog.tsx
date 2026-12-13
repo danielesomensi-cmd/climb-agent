@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
+  asksTargetResult,
   hasGradeInput,
   hasLoadInput,
   hasProblemLog,
@@ -36,6 +37,8 @@ import {
   type CardioInputs,
   type CardioLast,
 } from "@/lib/cardio-log";
+import { TargetResultInput } from "@/components/training/target-result-input";
+import { sanitizeTargetResult, targetResultDraft, type TargetResultDraft } from "@/lib/target-result";
 
 interface FeedbackDialogProps {
   open: boolean;
@@ -143,9 +146,17 @@ export function FeedbackDialog({
   // A332: treadmill settings — only what was typed lives in state, like the
   // loads; untouched, the fields show (and submit) last time's settings.
   const [cardioTyped, setCardioTyped] = useState<Record<string, CardioInputs>>({});
+  // A337: target result — only what was touched lives in state; untouched,
+  // the input shows the stored result (feedback entered again) or just the
+  // default «of», and «Sent» empty sends nothing.
+  const [targetTyped, setTargetTyped] = useState<Record<string, TargetResultDraft>>({});
 
   function cardioInputs(ex: FeedbackDialogExercise): CardioInputs {
     return cardioTyped[ex.exercise_id] ?? cardioInputsFrom(ex.cardioLog, cardioLast?.[ex.exercise_id]);
+  }
+
+  function targetDraft(ex: FeedbackDialogExercise): TargetResultDraft {
+    return targetTyped[ex.exercise_id] ?? targetResultDraft(ex.storedTargetResult, ex.targetOf);
   }
 
   function setMeasure(exerciseId: string, patch: MeasureValues) {
@@ -160,6 +171,7 @@ export function FeedbackDialog({
     setGrades({});
     setProblems({});
     setCardioTyped({});
+    setTargetTyped({});
     setDurationTyped(null);
   }
 
@@ -199,6 +211,9 @@ export function FeedbackDialog({
     for (const ex of exercises) {
       const cardio = parseCardioInputs(ex.cardioLog, cardioInputs(ex));
       if (cardio) measured[ex.exercise_id] = { ...(measured[ex.exercise_id] ?? {}), cardio };
+      // A337: the target result, only when complete (cleared = not sent).
+      const targetResult = asksTargetResult(ex) ? sanitizeTargetResult(targetDraft(ex)) : undefined;
+      if (targetResult) measured[ex.exercise_id] = { ...(measured[ex.exercise_id] ?? {}), targetResult };
     }
     onSubmit(rated, dur, loads, measured, pain, grades, problems);
     resetAll();
@@ -257,6 +272,19 @@ export function FeedbackDialog({
                   );
                 })}
               </RadioGroup>
+
+              {/* A337: the result of the row's target («Sent 4 of 6»), optional */}
+              {asksTargetResult(exercise) && (
+                <TargetResultInput
+                  id={exercise.exercise_id}
+                  value={targetDraft(exercise)}
+                  onChange={(next) =>
+                    setTargetTyped((prev) => ({ ...prev, [exercise.exercise_id]: next }))
+                  }
+                  category={exercise.category}
+                  note={exercise.sessionNote}
+                />
+              )}
 
               {/* A295: optional measure (last-set reps / hang margin) */}
               {exercise.measure && (

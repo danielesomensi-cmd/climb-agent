@@ -18,6 +18,7 @@
  */
 
 import type { CardioValues } from "@/lib/cardio-log";
+import type { TargetResultDraft } from "@/lib/target-result";
 import type { FeedbackMeasure, HangMargin, PainSite, SessionPain } from "@/lib/types";
 
 export const FEEDBACK_CONTRACT = 2;
@@ -115,6 +116,12 @@ export interface MeasureValues {
    * by `cardioItemFields` (lib/cardio-log), not by `measureFields`.
    */
   cardio?: CardioValues;
+  /**
+   * A337: the result of the row's target («sent 4 of 6») — rides with the
+   * measures like the treadmill settings; sent by `targetResultItemFields`
+   * (lib/target-result), not by `measureFields`. Record-only.
+   */
+  targetResult?: TargetResultDraft;
 }
 
 /**

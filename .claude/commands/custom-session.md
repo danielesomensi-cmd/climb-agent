@@ -25,6 +25,7 @@ python scripts/athlete_context.py --date YYYY-MM-DD                        # se 
 - Leggi anche `docs/training/athlete_plan.md` (almeno §2-§5). Il blocco «Note atleta» con i livelli delle scale e le tasche lo stampa già lo script.
 - Leggi la sezione **«Esercizi fatti negli ultimi 3 giorni»** (A314): cosa ha fatto davvero (serie fatte/previste, carico, feedback). La riga **«Da non ripetere oggi»** elenca gli accessori/core/prehab delle ultime 48 h: **non rimetterli** nella sessione nuova (mai lo stesso accessorio o core in giorni consecutivi), salvo richiesta esplicita di Daniele. Caso reale: `copenhagen_plank` composto a mano il 13 e il 14/10/2026, il secondo giorno 1 serie su 3. Il `--simulate` stampa `avviso: ripetizione: X fatto il D` per ogni riga della bozza già fatta nelle 48 h: alert, non blocco — se esce, cambia esercizio prima di mostrare la preview.
 - Leggi la sezione **«Note dell'atleta sugli esercizi»** (A303): sono le note che Daniele scrive nel feedback (dolore, attrezzo diverso, orario, sensazioni). Tienine conto nella proposta e dillo se una nota cambia la scelta.
+- Leggi la sezione **«Risultati target»** (A337): per ogni riga con un target, «fatti su N» registrati da Daniele nel player (es. `4/6 — target «6 blocchi un grado sopra il flash…»`), ultimi 14 giorni; «(interrotto)» = riga fermata prima dell'ultima serie, il risultato vale lo stesso. Tienine conto quando scrivi il target successivo del blocco tecnica/try-hard e dillo nella proposta; è solo un dato, il motore non lo usa.
 
 ## 2. Decidi COSA fare, prima del come
 

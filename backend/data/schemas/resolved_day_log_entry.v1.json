@@ -245,6 +245,27 @@
         "completed_reps": {
           "type": "number",
           "description": "Repeater tests only (B133)."
+        },
+        "target_result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "done",
+            "of"
+          ],
+          "properties": {
+            "done": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 30
+            },
+            "of": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            }
+          },
+          "description": "A337: result of the row's session target (session_note), «done of of» — e.g. 4 of 6 blocks sent. Optional, sent only when the athlete set it. done <= of is enforced by the router (target_result.sanitize_item: invalid → key dropped with a warning, never a 4xx; extra keys dropped). Record-only: progression, closed loop and key sessions never read it."
         }
       }
     }

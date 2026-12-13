@@ -39,6 +39,7 @@ import { hrMaxFromState } from "@/lib/hr-zones";
 import type { GuidedSessionState, GuidedExercise, LimitProblem, SessionPain, WeekPlan } from "@/lib/types";
 import type { MeasureValues } from "@/lib/measured-feedback";
 import type { CardioValues } from "@/lib/cardio-log";
+import type { TargetResultDraft } from "@/lib/target-result";
 
 // ---------------------------------------------------------------------------
 // localStorage helpers
@@ -846,6 +847,16 @@ export default function GuidedSessionPage() {
     [state, updateExercise]
   );
 
+  // A337: the target result, stored as set (like the notes) — Undo of a Done
+  // keeps it, the summary's pencil reopens the row with it.
+  const handleTargetResultChange = useCallback(
+    (targetResult: TargetResultDraft) => {
+      if (!state) return;
+      updateExercise(state.currentIndex, { targetResult });
+    },
+    [state, updateExercise]
+  );
+
   const isNavigatingRef = useRef(false);
 
   const handleBack = useCallback(() => {
@@ -1063,6 +1074,7 @@ export default function GuidedSessionPage() {
                 onSetChange={handleSetChange}
                 onNotesChange={handleNotesChange}
                 onCardioChange={handleCardioChange}
+                onTargetResultChange={handleTargetResultChange}
                 nextExerciseName={(() => {
                   const next = state.exercises[state.currentIndex + 1];
                   return next ? next.name || next.exerciseId.replace(/_/g, " ") : undefined;

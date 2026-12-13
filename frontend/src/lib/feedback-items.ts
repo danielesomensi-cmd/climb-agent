@@ -19,6 +19,13 @@ import { displayPrescribedGrade } from "@/lib/gradeUtils";
 import { limitFeedbackFields } from "@/lib/limit-problems";
 import { pickLoadUnit, type LoadUnit } from "@/lib/load-units";
 import { cardioItemFields, cardioLogOrUndefined, type CardioField } from "@/lib/cardio-log";
+import { plannedRowNotes } from "@/lib/session-note";
+import {
+  defaultTargetOf,
+  storedTargetResult,
+  targetResultItemFields,
+  type TargetResult,
+} from "@/lib/target-result";
 import { realSetsFromInternal, totalSetsWithSides } from "@/lib/alt-sides";
 
 /** An exercise as the post-session FeedbackDialog needs to know it. */
@@ -53,6 +60,26 @@ export interface FeedbackDialogExercise {
   testField?: string;
   /** A332: treadmill settings this row asks for (incline / speed), record-only. */
   cardioLog?: CardioField[];
+  /** A337: catalog category («Sent» on technique drills, «Done» elsewhere). */
+  category?: string;
+  /**
+   * A337: the row's own note (A334 pinned note — the Target / Note box of the
+   * player). A row with one asks for the target result.
+   */
+  sessionNote?: string;
+  /** A337: the default «of» of the target result (from the prescription). */
+  targetOf?: number;
+  /**
+   * A337: the target result already stored on this session (`actual_exercises`)
+   * — the input's pre-fill when the feedback of a done session is entered
+   * again. The row asks for it even when the note is no longer attached.
+   */
+  storedTargetResult?: TargetResult;
+}
+
+/** A337: does this dialog row ask for the target result? */
+export function asksTargetResult(ex: FeedbackDialogExercise): boolean {
+  return !!ex.sessionNote || ex.storedTargetResult != null;
 }
 
 /**
@@ -120,7 +147,7 @@ export function sessionEstimatedMinutes(
  * load metadata the dialog needs to render (and send) a weight.
  */
 export function extractFeedbackExercises(
-  session: { resolved?: unknown } | null | undefined,
+  session: { resolved?: unknown; actual_exercises?: ReadonlyArray<Record<string, unknown>> } | null | undefined,
 ): FeedbackDialogExercise[] {
   const resolved = session?.resolved as Record<string, unknown> | undefined;
   if (!resolved) return [];
@@ -157,6 +184,11 @@ export function extractFeedbackExercises(
       surface: boulderTarget.surface_selected as string | undefined,
       testField: attributes.test_field as string | undefined,
       cardioLog: cardioLogOrUndefined(ex),
+      // A337: the Target / Note box of the player and its result.
+      category: (ex.category as string | undefined) ?? undefined,
+      sessionNote: plannedRowNotes(ex).sessionNote,
+      targetOf: defaultTargetOf({ sets: prescription.sets, reps: prescription.reps }),
+      storedTargetResult: storedTargetResult(session?.actual_exercises, exerciseId),
     };
   });
 }
@@ -181,6 +213,9 @@ export function extractFeedbackExercises(
  *
  * A332: the treadmill settings ride in `measures[exercise_id].cardio` and are
  * sent as `cardio` on the rows that ask for them (record-only).
+ *
+ * A337: the target result rides in `measures[exercise_id].targetResult` and is
+ * sent as `target_result` on the rows that show the Target box (record-only).
  */
 export function buildDialogFeedbackItems(
   exercises: FeedbackDialogExercise[],
@@ -203,6 +238,7 @@ export function buildDialogFeedbackItems(
       measureFields(ex.measure, { targetReps: ex.targetReps, ...(measures[ex.exercise_id] ?? {}) }),
     );
     Object.assign(item, cardioItemFields(ex.cardioLog, measures[ex.exercise_id]?.cardio));
+    Object.assign(item, targetResultItemFields(asksTargetResult(ex), measures[ex.exercise_id]?.targetResult));
     const load = loads[ex.exercise_id];
     if (hasLoadInput(ex) && load != null && !Number.isNaN(load)) {
       item.used_external_load_kg = load;
@@ -306,6 +342,8 @@ export function buildGuidedFeedbackItems(
           hand,
           [ex.testField]: measurement,
           used_external_load_kg: suggestedLoad,
+          // A337: one result per row — on the right-hand entry only.
+          ...(hand === "right" ? guidedTargetFields(ex, done) : {}),
         });
       }
       continue;
@@ -325,6 +363,8 @@ export function buildGuidedFeedbackItems(
         };
         if (reps != null) entry.completed_reps = reps;
         Object.assign(entry, guidedMeasureFields(ex));
+        // A337: one result per row — on the right-hand entry only.
+        if (hand === "right") Object.assign(entry, guidedTargetFields(ex, done));
         items.push(entry);
       }
       continue;
@@ -383,6 +423,8 @@ export function buildGuidedFeedbackItems(
     Object.assign(item, guidedMeasureFields(ex));
     // A332: treadmill settings of a row that was done (record-only).
     if (done) Object.assign(item, cardioItemFields(ex.cardioLog, ex.cardio));
+    // A337: the result of the row's target, on a played row (record-only).
+    Object.assign(item, guidedTargetFields(ex, done));
     // Test measurement exercises: send the value as the field name directly
     if (ex.testField && ex.testMeasurement != null) {
       item[ex.testField] = ex.testMeasurement;
@@ -405,6 +447,19 @@ const REPEATER_TEST_IDS: ReadonlySet<string> = new Set([
 /** A295: the label only when the athlete picked one (never null, never "ok" by default). */
 function labelField(ex: GuidedExercise): { feedback_label?: string } {
   return ex.feedbackLabel ? { feedback_label: ex.feedbackLabel } : {};
+}
+
+/**
+ * A337: `target_result` of a guided row that shows the Target box
+ * (`sessionNote`), once «done» is set — on a done row AND on a row stopped
+ * part way (at least one set counted, then Skip or "Finish session early"):
+ * a partial attempt is the result the coach needs most, and the custom
+ * session player sends it the same way. Only a row with nothing done (no set
+ * counted, not Done) sends nothing — B414: skipped = no signal.
+ */
+function guidedTargetFields(ex: GuidedExercise, done: boolean): Record<string, unknown> {
+  const played = done || (ex.completedSets ?? 0) > 0;
+  return played ? targetResultItemFields(!!ex.sessionNote, ex.targetResult) : {};
 }
 
 /** A295: measure fields of a guided exercise (only the ones the server asked for). */
