@@ -34,7 +34,7 @@ import { limitFeedbackFields, limitTargetFor } from "@/lib/limit-problems";
 import { formatLoad } from "@/lib/load-units";
 import { SessionNote } from "@/components/guided/session-note";
 import { TargetResultInput } from "@/components/training/target-result-input";
-import { defaultTargetOf, targetResultDraft, targetResultItemFields } from "@/lib/target-result";
+import { defaultTargetOf, rowAsksTargetResult, targetResultDraft, targetResultItemFields } from "@/lib/target-result";
 
 type Stage = "idle" | "exercise_active" | "resting" | "completed";
 
@@ -123,7 +123,7 @@ function ExerciseFeedbackCard({
         <FeedbackPills value={feedbackLabel} onChange={(v) => onFeedbackChange(v ?? undefined)} />
       )}
       {/* A337: the result of the row's target (the Target box), optional */}
-      {exercise.session_note && !skipped && (
+      {rowAsksTargetResult(exercise.session_note, exercise.category) && !skipped && (
         <TargetResultInput
           id={`${exercise.exercise_id}-${index}`}
           value={
@@ -496,7 +496,10 @@ export default function SessionPlayPage() {
           measureFields(ex.measure, { targetReps: ex.target_reps, ...(measuresByIndex[i] ?? {}) }),
         );
         // A337: the result of the row's target, only on a row with one (record-only).
-        Object.assign(item, targetResultItemFields(!!ex.session_note, measuresByIndex[i]?.targetResult));
+        Object.assign(
+          item,
+          targetResultItemFields(rowAsksTargetResult(ex.session_note, ex.category), measuresByIndex[i]?.targetResult),
+        );
         const rawKg = kgByIndex[i] ?? (ex.load_kg > 0 ? String(ex.load_kg) : "");
         const kg = parseFloat(rawKg);
         if (!Number.isNaN(kg) && kg > 0) item.used_external_load_kg = kg;

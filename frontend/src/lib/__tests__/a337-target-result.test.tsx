@@ -389,14 +389,16 @@ describe("A337 — custom session player items (session-builder play)", () => {
   const page = read("app/(guided)/session-builder/[id]/play/page.tsx");
 
   it("asks on the summary card of a row with session_note, not on a skipped one", () => {
-    expect(page).toMatch(/exercise\.session_note && !skipped && \(\s*<TargetResultInput/);
+    expect(page).toMatch(
+      /rowAsksTargetResult\(exercise\.session_note, exercise\.category\) && !skipped && \(\s*<TargetResultInput/,
+    );
     expect(page).toMatch(/onChange=\{\(next\) => onMeasuresChange\(\{ targetResult: next \}\)\}/);
   });
 
   it("sends it with the row's other measures — never on a row with no set done", () => {
     const skippedReturn = page.indexOf("if (internal === 0) return item;");
     const target = page.indexOf(
-      "targetResultItemFields(!!ex.session_note, measuresByIndex[i]?.targetResult)",
+      "targetResultItemFields(rowAsksTargetResult(ex.session_note, ex.category), measuresByIndex[i]?.targetResult)",
     );
     expect(skippedReturn).toBeGreaterThan(-1);
     expect(target).toBeGreaterThan(skippedReturn);
@@ -624,10 +626,12 @@ describe("A337 — guided player input", () => {
     expect(buildGuidedFeedbackItems([{ ...latest, status: "done" }])[0].target_result).toEqual({ done: 4, of: 12 });
   });
 
-  it("a row that is not a technique drill counts «Done»", () => {
+  it("B423: a «Note» row (not a technique drill) shows no input and sends nothing", () => {
     render(<Harness initial={tac({ sessionNote: "Keep it smooth.", category: "main_strength" })} />);
-    expect(screen.getByTestId("target-result-input").textContent).toContain("Done");
-    expect(screen.getByTestId("target-result-input").textContent).not.toContain("Sent");
+    expect(screen.queryByTestId("target-result-input")).toBeNull();
+    expect(
+      buildGuidedFeedbackItems([{ ...latest, status: "done", targetResult: { done: 2, of: 6 } }])[0],
+    ).not.toHaveProperty("target_result");
   });
 
   it("reopened from the summary (pencil): starts from what was set, Clear empties it", () => {

@@ -23,6 +23,7 @@ import { plannedRowNotes } from "@/lib/session-note";
 import {
   defaultTargetOf,
   storedTargetResult,
+  rowAsksTargetResult,
   targetResultItemFields,
   type TargetResult,
 } from "@/lib/target-result";
@@ -79,7 +80,7 @@ export interface FeedbackDialogExercise {
 
 /** A337: does this dialog row ask for the target result? */
 export function asksTargetResult(ex: FeedbackDialogExercise): boolean {
-  return !!ex.sessionNote || ex.storedTargetResult != null;
+  return rowAsksTargetResult(ex.sessionNote, ex.category) || ex.storedTargetResult != null;
 }
 
 /**
@@ -459,7 +460,7 @@ function labelField(ex: GuidedExercise): { feedback_label?: string } {
  */
 function guidedTargetFields(ex: GuidedExercise, done: boolean): Record<string, unknown> {
   const played = done || (ex.completedSets ?? 0) > 0;
-  return played ? targetResultItemFields(!!ex.sessionNote, ex.targetResult) : {};
+  return played ? targetResultItemFields(rowAsksTargetResult(ex.sessionNote, ex.category), ex.targetResult) : {};
 }
 
 /** A295: measure fields of a guided exercise (only the ones the server asked for). */

@@ -4,7 +4,7 @@
  * A336 shows the row's own note (`session_note`: the coach's measurable target
  * of a technique / try-hard block, or a note pinned with A334) in a box under
  * the prescription. The result had nowhere to go but the free-text note. Now
- * every row that shows that box asks for one optional number pair, and it
+ * every row whose box reads «Target» (B423: not a «Note») asks for one optional number pair, and it
  * travels on the feedback item as `target_result: {done, of}`.
  *
  * Record-only: the engine never reads it (no progression, no key session, no
@@ -14,6 +14,8 @@
  * `TARGET_RESULT_OF_MAX`, called by `measured_feedback.sanitize_log_entry`):
  * integers, 1 ≤ of ≤ 30, 0 ≤ done ≤ of — an invalid value is dropped there too.
  */
+
+import { sessionNoteLabel } from "@/lib/session-note";
 
 /** Upper bound of `of` (and so of `done`). */
 export const TARGET_OF_MAX = 30;
@@ -79,6 +81,19 @@ export function targetResultDraft(
 ): TargetResultDraft {
   if (stored) return { done: stored.done, of: stored.of };
   return defaultOf != null ? { of: defaultOf } : {};
+}
+
+/**
+ * B423: does a row ask for the target result? Only when its box reads
+ * «Target» — a technique / try-hard drill with its own note (A293: one
+ * measurable target per block). A «Note» row (warm-up, cooldown, a pinned
+ * reminder) has nothing to count, so it never shows the input.
+ */
+export function rowAsksTargetResult(
+  note: string | null | undefined,
+  category: string | null | undefined,
+): boolean {
+  return !!note?.trim() && sessionNoteLabel(category ?? undefined) === "Target";
 }
 
 /**

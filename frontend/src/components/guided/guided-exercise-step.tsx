@@ -35,7 +35,7 @@ import { exerciseImagePanels } from "@/lib/exercise-images";
 import { exerciseCategoryLabel } from "@/lib/enum-labels";
 import { SessionNote } from "@/components/guided/session-note";
 import { TargetResultInput } from "@/components/training/target-result-input";
-import { defaultTargetOf, targetResultDraft, type TargetResultDraft } from "@/lib/target-result";
+import { defaultTargetOf, rowAsksTargetResult, targetResultDraft, type TargetResultDraft } from "@/lib/target-result";
 
 interface GuidedExerciseStepProps {
   exercise: GuidedExercise;
@@ -663,8 +663,9 @@ export function GuidedExerciseStep({
         {exercise.sessionNote && (
           <SessionNote note={exercise.sessionNote} category={exercise.category} />
         )}
-        {/* A337: its result, right under it — tap + after each send, or at the end */}
-        {exercise.sessionNote && (
+        {/* A337: its result, right under it — tap + after each send, or at the end.
+            B423: only under a «Target» box, never under a «Note». */}
+        {rowAsksTargetResult(exercise.sessionNote, exercise.category) && (
           <TargetResultInput
             id={exercise.exerciseId}
             value={targetValue}
