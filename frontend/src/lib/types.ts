@@ -1232,6 +1232,11 @@ export interface GuidedSessionState {
   processCue?: { id: string; text: string };
   /** A295: session pain 0-3 (+ zone from 2). Travels with the offline retry. */
   pain?: SessionPain;
+  /**
+   * B425: fingerprint of the plan's version of this session the athlete
+   * already answered («Update» or «Keep going») — not asked again for it.
+   */
+  driftAck?: string;
 }
 
 /** A296 — one problem of a limit session (grade always Font). */

@@ -29,7 +29,7 @@ interface CachedWeekHit {
 }
 
 /** The freshest cached week entry that holds `date`. */
-function cachedWeekFor(qc: QueryClient, date: string): CachedWeekHit | null {
+export function cachedWeekFor(qc: QueryClient, date: string): CachedWeekHit | null {
   let best: CachedWeekHit | null = null;
   for (const query of qc.getQueryCache().findAll({ queryKey: queryKeys.weekAll })) {
     const key = query.queryKey;

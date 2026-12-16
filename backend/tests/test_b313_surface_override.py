@@ -301,7 +301,10 @@ class TestDownstreamConsumers:
             "status": "done",
         })
         assert r.status_code == 200, r.text
-        assert not r.json().get("stale_exercise_warning")
+        # B425: the response key is "warning" (+ "stale_exercises"); the old
+        # "stale_exercise_warning" was never returned, so this could not fail.
+        assert not r.json().get("warning")
+        assert not r.json().get("stale_exercises")
 
     def test_b312_load_is_measured_against_the_adapted_session(self):
         """Skipping half the boulder session must lower the load of the boulder

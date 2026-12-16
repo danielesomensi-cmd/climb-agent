@@ -167,6 +167,84 @@ def _attach_prescribed_reps(log_entry: dict, state: dict, target_date, target_si
             item["prescribed_work_seconds"] = work_by_id[eid]
 
 
+def session_exercise_ids(state: dict, target_date, target_sid, frozen: Optional[dict] = None) -> set:
+    """B425 (INBOX-2026-11-09): the exercise ids session *target_sid* has on
+    *target_date* in the plan as it is NOW — the union of every copy the
+    server holds: the resolution GET served before this request's "done"
+    (*frozen*, B413 D2), the stored ``resolved`` (a session edited by the
+    coach or the athlete, or already done), the flat ``exercises`` of a
+    custom / quick-added slot and, only when none of those exists, the
+    custom session's definition. Never what was logged (``actual_exercises``):
+    a re-sent log must not whitelist itself.
+
+    Empty = nothing known about the session (an archived week, a pending
+    engine session whose freeze failed): the caller checks nothing then."""
+    ids: set = set()
+    if not target_date or not target_sid:
+        return ids
+
+    def _take(exercises) -> None:
+        for ex in exercises or []:
+            if isinstance(ex, dict):
+                eid = str(ex.get("exercise_id") or "").strip()
+                if eid:
+                    ids.add(eid)
+
+    for key, res in (frozen or {}).items():
+        if isinstance(key, tuple) and len(key) == 3 and key[0] == target_date and key[2] == target_sid \
+                and isinstance(res, dict):
+            _take((res.get("resolved_session") or {}).get("exercise_instances"))
+    monday = _monday_for_date(target_date)
+    for plan in ((state.get("week_plans") or {}).get(monday) if monday else None, state.get("current_week_plan")):
+        for week in (plan or {}).get("weeks") or []:
+            for day in week.get("days") or []:
+                if day.get("date") != target_date:
+                    continue
+                for s in day.get("sessions") or []:
+                    if not isinstance(s, dict) or s.get("session_id") != target_sid:
+                        continue
+                    _take(s.get("exercises"))
+                    _take(s.get("exercise_instances"))
+                    _take(((s.get("resolved") or {}).get("resolved_session") or {}).get("exercise_instances"))
+    if not ids and str(target_sid).startswith("custom_"):
+        cs_id = str(target_sid)[len("custom_"):]
+        for cs in state.get("custom_sessions") or []:
+            if isinstance(cs, dict) and cs.get("id") == cs_id:
+                _take(cs.get("exercises"))
+    return ids
+
+
+def stale_feedback_ids(log_entry: dict, session_ids: set) -> list:
+    """B425: the logged exercise ids the session no longer has (first-seen
+    order, no duplicates). Nothing when the session is unknown."""
+    if not session_ids:
+        return []
+    out: list = []
+    for item in (log_entry.get("actual") or {}).get("exercise_feedback_v1") or []:
+        if not isinstance(item, dict):
+            continue
+        eid = str(item.get("exercise_id") or "").strip()
+        if eid and eid not in session_ids and eid not in out:
+            out.append(eid)
+    return out
+
+
+def without_exercises(log_entry: dict, exercise_ids) -> dict:
+    """B425: *log_entry* for the progression, without the items of
+    *exercise_ids*. A shallow copy: the items left are the same objects (what
+    progression writes on them still reaches the feedback log); *log_entry*
+    itself is not changed."""
+    drop = set(exercise_ids)
+    actual = dict(log_entry.get("actual") or {})
+    actual["exercise_feedback_v1"] = [
+        i for i in actual.get("exercise_feedback_v1") or []
+        if not (isinstance(i, dict) and str(i.get("exercise_id") or "").strip() in drop)
+    ]
+    out = dict(log_entry)
+    out["actual"] = actual
+    return out
+
+
 def _limit_summary_for(state: dict, target_date, target_sid) -> list:
     """A296: the limit-log entries this feedback wrote, for the response."""
     if not target_date or not target_sid:
@@ -535,9 +613,23 @@ def post_feedback(request: Request, req: FeedbackRequest, user_id: Optional[str]
     for _w in sanitize_log_entry(req.log_entry):
         logger.warning("post_feedback A295 sanitize (date=%r, sid=%r): %s", target_date, target_sid, _w)
 
+    # B425 (INBOX-2026-11-09): an exercise logged on a session whose plan no
+    # longer has it (changed while the player was open — 09/11 dumbbell bench
+    # swapped for the barbell, its 70 kg saved as kg per dumbbell) is kept in
+    # the history as done, but never moves a working load. Checked against the
+    # plan as it is now, before any load is written (D172-04 only warned, after).
+    _stale_ids = stale_feedback_ids(
+        req.log_entry, session_exercise_ids(state, target_date, target_sid, _frozen),
+    )
+    _progression_entry = req.log_entry
+    if _stale_ids:
+        logger.warning("B425 feedback: %r not in session %r on %r — no working load moved from them",
+                       _stale_ids, target_sid, target_date)
+        _progression_entry = without_exercises(req.log_entry, _stale_ids)
+
     # 2. Apply progression feedback (updates working loads)
     try:
-        state = apply_feedback(req.log_entry, state, archived_weeks=_ladder.weeks)
+        state = apply_feedback(_progression_entry, state, archived_weeks=_ladder.weeks)
     except Exception as e:
         logger.error("Feedback application failed: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Feedback application failed. Please try again.")
@@ -645,35 +737,11 @@ def post_feedback(request: Request, req: FeedbackRequest, user_id: Optional[str]
         for _p in _candidate_plans:
             _apply_actual_and_dur(_p)
 
-    # 4c. D172-04: Stale exercise guard — warn if feedback exercise_ids don't match
-    # the resolved session (session removed from catalog or exercises changed)
-    stale_exercise_warning: Optional[str] = None
-    if _fb_items:
-        _resolved_exercise_ids: set = set()
-        _wp_for_guard = state.get("current_week_plan") or {}
-        for _wk in _wp_for_guard.get("weeks", []):
-            for _dy in _wk.get("days", []):
-                if _dy.get("date") != target_date:
-                    continue
-                for _ss in _dy.get("sessions", []):
-                    if _ss.get("session_id") != target_sid:
-                        continue
-                    _rs = (_ss.get("resolved") or {}).get("resolved_session", {})
-                    for _ex in _rs.get("exercise_instances", []):
-                        _ex_id = str(_ex.get("exercise_id") or "").strip()
-                        if _ex_id:
-                            _resolved_exercise_ids.add(_ex_id)
-        if _resolved_exercise_ids:
-            _fb_ids = {str(i.get("exercise_id") or "").strip() for i in _fb_items if i.get("exercise_id")}
-            _stale_ids = _fb_ids - _resolved_exercise_ids
-            if _stale_ids:
-                logger.warning(
-                    "post_feedback: exercise_ids %r not found in resolved session %r on %r — possible stale session reference",
-                    _stale_ids, target_sid, target_date,
-                )
-                stale_exercise_warning = (
-                    f"Exercise IDs not found in current session plan: {sorted(_stale_ids)}"
-                )
+    # 4c. D172-04 → B425: the stale exercises found above, before the
+    # progression (the old check ran here, after it, on current_week_plan only).
+    stale_exercise_warning: Optional[str] = (
+        f"Exercise IDs not found in current session plan: {sorted(_stale_ids)}" if _stale_ids else None
+    )
 
     # 5. Adaptive replanning (B25) — B369: a SUGGESTION only. The plan is
     # never changed after a very_hard / fail ("non facciamo cose automatiche",
@@ -809,6 +877,11 @@ def post_feedback(request: Request, req: FeedbackRequest, user_id: Optional[str]
         response["bw_ladder_updates"] = _bw_lines
     if stale_exercise_warning:
         response["warning"] = stale_exercise_warning
+        # B425: the client says which loads were not updated, by name.
+        response["stale_exercises"] = [
+            {"exercise_id": eid, "name": (exercises_by_id.get(eid) or {}).get("name") or eid.replace("_", " ")}
+            for eid in _stale_ids
+        ]
     if adaptive_suggestion:
         response["adaptive_suggestion"] = adaptive_suggestion
     return response

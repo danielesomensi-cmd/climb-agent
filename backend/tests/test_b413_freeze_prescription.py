@@ -345,7 +345,9 @@ def test_feedback_inputs_bit_identical_with_and_without_freeze(monkeypatch):
     monkeypatch.setattr(feedback_router, "apply_feedback", spy)
     items = [{"exercise_id": "copenhagen_plank", "completed": True, "completed_sets": 3, "bw_ladder": "engine",
               "feedback_label": "ok"},
-             {"exercise_id": "plank", "completed": True, "completed_sets": 3, "feedback_label": "hard"}]
+             # B425: an exercise the session has (a row it does not have is left out
+             # of the progression — only the freeze knows the session's rows).
+             {"exercise_id": "core_hollow_hold", "completed": True, "completed_sets": 3, "feedback_label": "hard"}]
 
     def run(freeze: bool) -> dict:
         _seed()

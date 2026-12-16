@@ -384,6 +384,8 @@ describe("G2 — Submit & finish", () => {
     const submit = screen.getByText("Submit & finish");
     fireEvent.click(submit);
     fireEvent.click(submit);
+    // B425: the save first re-reads the session (async, no plan cached here).
+    await waitFor(() => expect(postFeedback).toHaveBeenCalled());
     expect(postFeedback).toHaveBeenCalledTimes(1);
 
     await act(async () => release({ status: "ok", week_plan: null }));

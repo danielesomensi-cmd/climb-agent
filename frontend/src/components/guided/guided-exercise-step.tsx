@@ -35,6 +35,17 @@ import { exerciseImagePanels } from "@/lib/exercise-images";
 import { exerciseCategoryLabel } from "@/lib/enum-labels";
 import { SessionNote } from "@/components/guided/session-note";
 import { TargetResultInput } from "@/components/training/target-result-input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { loadJump, type LoadJump } from "@/lib/load-jump";
 import { defaultTargetOf, rowAsksTargetResult, targetResultDraft, type TargetResultDraft } from "@/lib/target-result";
 
 interface GuidedExerciseStepProps {
@@ -192,6 +203,10 @@ export function GuidedExerciseStep({
   const targetValue =
     targetTyped ?? exercise.targetResult ?? targetResultDraft(undefined, defaultTargetOf(exercise.prescription));
   const [loadInput, setLoadInput] = useState("");
+  // B425: a load far above the suggestion is confirmed before Done closes the
+  // exercise (the Done it held runs on «Yes»).
+  const [jumpConfirm, setJumpConfirm] = useState<LoadJump | null>(null);
+  const pendingDoneRef = useRef<(() => void) | null>(null);
   const [loadInputRight, setLoadInputRight] = useState("");
   const [loadInputLeft, setLoadInputLeft] = useState("");
   const [gradeInput, setGradeInput] = useState("");
@@ -580,7 +595,22 @@ export function GuidedExerciseStep({
       return;
     }
     const usedGrade = hasGradeField && gradeInput ? gradeInput : undefined;
-    onDone(feedback, usedLoad, usedGrade, undefined, undefined, undefined, measures);
+    const finish = () => onDone(feedback, usedLoad, usedGrade, undefined, undefined, undefined, measures);
+    // B425: 70 kg typed on a dumbbell exercise suggested at 34 — asked first.
+    const jump = isKgLoadable ? loadJump(usedLoad, exercise.suggested.externalLoadKg) : null;
+    if (jump) {
+      pendingDoneRef.current = finish;
+      setJumpConfirm(jump);
+      return;
+    }
+    finish();
+  }
+
+  function confirmJump() {
+    const finish = pendingDoneRef.current;
+    pendingDoneRef.current = null;
+    setJumpConfirm(null);
+    finish?.();
   }
 
   return (
@@ -1412,6 +1442,32 @@ export function GuidedExerciseStep({
         doneLabel={isAlreadyDone ? "Update" : "Done"}
         upNext={upNext}
       />
+      <AlertDialog
+        open={jumpConfirm != null}
+        onOpenChange={(open) => {
+          if (!open) {
+            pendingDoneRef.current = null;
+            setJumpConfirm(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Check the weight</AlertDialogTitle>
+            <AlertDialogDescription>
+              {jumpConfirm
+                ? `You entered ${formatLoad(jumpConfirm.used, exercise.loadUnit)}: that is ${jumpConfirm.ratio}× the suggested ${formatLoad(jumpConfirm.suggested, exercise.loadUnit)}. Is that right?`
+                : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Fix it</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmJump}>
+              {jumpConfirm ? `Yes, ${formatLoad(jumpConfirm.used, exercise.loadUnit)}` : "Yes"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

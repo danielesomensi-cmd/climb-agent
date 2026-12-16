@@ -18,6 +18,14 @@ import { GuidedSummary } from "@/components/guided/guided-summary";
 import { postFeedback, getState } from "@/lib/api";
 import { isSessionNotInPlan } from "@/lib/session-not-in-plan";
 import { OrphanSessionBox } from "@/components/guided/orphan-session-box";
+import { SessionChangedBox } from "@/components/guided/session-changed-box";
+import {
+  DRIFT_CHECK_MIN_INTERVAL_MS,
+  diffGuidedSession,
+  fetchFreshSession,
+  mergeFreshSession,
+  type SessionDrift,
+} from "@/lib/session-drift";
 import { queryKeys } from "@/lib/query-keys";
 import { writeWeekCache } from "@/lib/week-cache";
 import { bodyweightFromState, hasWorkoutStarted, loadGuidedSession } from "@/lib/guided-session-utils";
@@ -178,6 +186,9 @@ export default function GuidedSessionPage() {
   // B397 G2 — the session has been handed over (sent, or queued for the
   // replay): the submit button stays disabled until the page goes away.
   const [handedOver, setHandedOver] = useState(false);
+  // B425 — the plan's copy of this session no longer matches the one played.
+  const [drift, setDrift] = useState<SessionDrift | null>(null);
+  const lastDriftCheckRef = useRef(0);
 
   /** B397 G1 — the key the session was read from, and who owns it. */
   const scopeRef = useRef<{ key: string; owner: string | null } | null>(null);
@@ -405,6 +416,39 @@ export default function GuidedSessionPage() {
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, []);
+
+  /**
+   * B425 (INBOX-2026-11-09) — is the session still the one the plan holds?
+   * Re-read (bounded, fail-open) when the player opens, when it comes back to
+   * the foreground (at most every 30 s) and, forced, before the save. Only
+   * once Clerk can sign the GET (a tokenless /api/week is a 401 → /sign-in in
+   * the middle of the workout, B397 review). Never for a session handed over
+   * or waiting for its replay.
+   */
+  const checkDrift = useCallback(async (force = false): Promise<SessionDrift | null> => {
+    const current = stateRef.current;
+    if (!authLoaded || !current || finishedRef.current || current.submitStatus === "feedback_pending") return null;
+    const now = Date.now();
+    if (!force && now - lastDriftCheckRef.current < DRIFT_CHECK_MIN_INTERVAL_MS) return null;
+    lastDriftCheckRef.current = now;
+    const fresh = await fetchFreshSession(qc, current.date, current.sessionId);
+    const latest = stateRef.current;
+    if (!fresh || !latest || finishedRef.current) return null;
+    const found = diffGuidedSession(latest, fresh);
+    setDrift(found);
+    return found;
+  }, [authLoaded, qc]);
+
+  const sessionLoaded = state !== null && !isPending;
+  useEffect(() => {
+    if (!sessionLoaded || !authLoaded) return;
+    void checkDrift();
+    function onVisible() {
+      if (document.visibilityState === "visible") void checkDrift();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [sessionLoaded, authLoaded, checkDrift]);
 
   // ---------------------------------------------------------------------------
   // Handlers
@@ -655,6 +699,24 @@ export default function GuidedSessionPage() {
     });
   }, []);
 
+  /** B425 «Update session»: the plan's version, with the work already done kept. */
+  const handleTakeFreshSession = useCallback(() => {
+    if (!drift || !state) return;
+    dismissUndo();
+    const next = mergeFreshSession(state, drift);
+    setState(next);
+    setDrift(null);
+    setShowSummary(next.exercises.every((ex) => ex.status !== "pending"));
+  }, [drift, state, dismissUndo]);
+
+  /** B425 «Keep going»: not asked again for this version of the plan. */
+  const handleKeepSession = useCallback(() => {
+    if (!drift) return;
+    const ack = drift.fingerprint;
+    setState((prev) => (prev ? { ...prev, driftAck: ack } : prev));
+    setDrift(null);
+  }, [drift]);
+
   const submitSession = useCallback(async () => {
     // B397 G2 — one submit per session: the lock below stops the double tap,
     // this latch stops a tap that lands after the request but before the
@@ -663,6 +725,10 @@ export default function GuidedSessionPage() {
     if (!state || !scope || finishedRef.current) return;
     setError(null);
     dismissUndo();
+
+    // B425 — one last look at the plan: a session changed while it was
+    // played is asked about (box above the summary) before anything is sent.
+    if (await checkDrift(true)) return;
 
     try {
       // Auto-skip remaining warmups and instruction-only blocks
@@ -759,7 +825,7 @@ export default function GuidedSessionPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to submit. Your progress is saved locally.");
     }
-  }, [state, router, qc, dismissUndo]);
+  }, [state, router, qc, dismissUndo, checkDrift]);
 
   // B397 G2 — B330's lock: a double tap on "Submit & finish" sends ONE POST
   // (the server runs apply_feedback on every POST it receives).
@@ -1018,6 +1084,10 @@ export default function GuidedSessionPage() {
               ✕
             </button>
           </div>
+        )}
+
+        {drift && !handedOver && (
+          <SessionChangedBox drift={drift} onUpdate={handleTakeFreshSession} onKeep={handleKeepSession} />
         )}
 
         {error && (

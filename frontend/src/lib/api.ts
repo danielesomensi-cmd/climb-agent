@@ -61,6 +61,7 @@ import {
   type StalePlanBody,
 } from "./plan-revision";
 import { notifyLimitationSuggestions, type LimitationSuggestion } from "./limitation-suggestions";
+import { notifyStaleExercises, type StaleExercise } from "./stale-exercises";
 import { notifyLimitSummary, type LimitSummary } from "./limit-problems";
 import { notifyBwLadderUpdates, type BwLadderUpdate } from "./bw-ladder";
 import { notifyAdaptiveSuggestion } from "./adaptive-suggestion";
@@ -812,6 +813,8 @@ export const postFeedback = (data: {
     /** B369 — after very_hard / fail: a suggestion only, the plan is unchanged. */
     adaptive_suggestion?: AdaptiveSuggestion;
     warning?: string;
+    /** B425 — exercises not in the session any more: saved, no load moved. */
+    stale_exercises?: StaleExercise[];
   }>("/api/feedback", {
     method: "POST",
     body: JSON.stringify(data),
@@ -827,6 +830,8 @@ export const postFeedback = (data: {
     // B369 / A301: "that felt very hard — consider lightening …". Nothing was
     // changed: lightening is the athlete's call (a custom session).
     notifyAdaptiveSuggestion(res?.adaptive_suggestion);
+    // B425: logged exercises the session no longer has — no load moved.
+    notifyStaleExercises(res?.stale_exercises);
     return res;
   });
 
