@@ -9,13 +9,13 @@ Methodology: Hörst 4-3-2-1 adaptive periodization with DUP (Daily Undulating Pe
 <!-- STATUS_TABLE_START -->
 | Metric | Count |
 |--------|-------|
-| Tests (passing) | 7722 |
+| Tests (passing) | 7740 |
 | Exercises | 339 |
 | Sessions (active) | 43 |
 | Templates | 19 |
 | API endpoints | 106 |
 | Frontend pages | 46 |
-| Frontend components | 171 |
+| Frontend components | 172 |
 <!-- STATUS_TABLE_END -->
 
 ## Architecture
