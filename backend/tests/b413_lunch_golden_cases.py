@@ -106,6 +106,11 @@ Raw output diffed against origin/main @ e91dca5 (traces stripped): 19 keys
 differ only in ``context.available_equipment``; the 5 ``legs_maintenance_lunch``
 keys resolve the core rotation to ``l_sit_bars`` (the A/B pool now names it
 instead of ``core_l_sit``).
+
+C289 (Copenhagen in one lunch a week) changed 20 keys: ``legs_maintenance_lunch``
+and ``treadmill_hiit_4x4`` × ``advanced`` / ``intermediate`` × the two C272 slots
+(8) and × ``daniele`` × the six slots (12). The legs A/B core block is the cable
+woodchop, the HIIT lateral block the Pallof press; every other key identical.
 """
 
 from __future__ import annotations

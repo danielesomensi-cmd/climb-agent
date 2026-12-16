@@ -44,6 +44,8 @@ EXERCISES = "backend/catalog/exercises/v1/exercises.json"
 LADDERS = REPO / "backend" / "catalog" / "progressions" / "v1" / "bw_ladders.json"
 
 STRENGTH_LUNCH = ("legs_maintenance_lunch", "upper_push_arms_lunch")
+#: The strength lunches whose core block alternates week by week (C289).
+AB_CORE_LUNCH = ("upper_push_arms_lunch",)
 PHASES = ("base", "strength_power", "power_endurance", "performance", "deload")
 #: Daniele's lunch gym "Work" (gym_id 3c7f08e0 in production).
 WORK = ["barbell", "cable_machine", "leg_press", "bench", "dumbbell", "pullup_bar", "weight",
@@ -185,7 +187,8 @@ class TestDose:
 # ---------------------------------------------------------------------------
 
 class TestCoreBlocks:
-    @pytest.mark.parametrize("sid", STRENGTH_LUNCH)
+    # C289: the push lunch only — the legs core block is the cable woodchop.
+    @pytest.mark.parametrize("sid", AB_CORE_LUNCH)
     def test_core_block_is_an_ab_rotation_without_activation_items(self, sid, catalog, ladder_of):
         m = _module(sid, "core_rotation")
         assert m["rotation"] == "ab" and len(m["ab_pool"]) == 2
@@ -255,7 +258,7 @@ class TestLabelsUnchanged:
 # ---------------------------------------------------------------------------
 
 class TestTestedAthlete:
-    @pytest.mark.parametrize("sid", STRENGTH_LUNCH)
+    @pytest.mark.parametrize("sid", AB_CORE_LUNCH)
     @pytest.mark.parametrize("phase,dates", [
         # The fixture athlete is tested on 2026-09-24: the A/B rotation is for
         # tested athletes, so every date sits after the test.
@@ -267,9 +270,7 @@ class TestTestedAthlete:
         fams = {ladder_of[e]["family"] if e in ladder_of else e for e in pool}
         picks = []
         for date in dates:
-            # C288: the L-sit of the legs pool is the parallel-bars one.
-            st = _tested_state(date, [*WORK, "parallel_bars"])
-            core = _by_block(_resolve(sid, st, phase))["core_rotation"]
+            core = _by_block(_resolve(sid, _tested_state(date), phase))["core_rotation"]
             eid = core["exercise_id"]
             picks.append(ladder_of[eid]["family"] if eid in ladder_of else eid)
         assert set(picks) == fams, picks

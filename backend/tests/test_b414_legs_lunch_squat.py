@@ -12,7 +12,8 @@ changes on the B414 step-12 pin chain:
   ``fallback_exercise_ids: [goblet_squat]`` (exhausted = P0 with the block's
   own squat filters, as before).
 
-The session ``version`` stays 1.3 (it is in the pre-B413 digests). The back
+The session ``version`` stayed 1.3 (it is in the pre-B413 digests) until C289
+(1.4: the core block). The back
 squat cold start (no working load: 0.15 x BW) is out of B414.
 """
 from __future__ import annotations
@@ -68,7 +69,7 @@ class TestCatalog:
 
     def test_the_block_is_a_chain_back_squat_then_goblet(self):
         doc = json.loads(SESSION.read_text(encoding="utf-8"))
-        assert doc["version"] == "1.3"
+        assert doc["version"] == "1.4"
         prim = next(m for m in doc["modules"] if m.get("block_id") == "squat_main")["selection"]["primary"]
         assert (prim["exercise_id"], prim["fallback_exercise_ids"]) == ("back_squat", ["goblet_squat"])
         assert "pin_exhausted" not in prim and "pin_strict" not in prim  # exhausted = P0 squat
@@ -147,7 +148,7 @@ class TestPastImmutable:
         monkeypatch.setattr(storage_file, "USERS_DIR", tmp_path / "users")
         monkeypatch.delenv("STORAGE_REQUEST_MEMO", raising=False)
 
-        st = fz._state(this_week={d: [fz._core()] for d in (0, 1, 2, 3)}, offset=4)
+        st = fz._state(this_week={d: [fz._core(session_id=SID)] for d in (0, 1, 2, 3)}, offset=4)
         st["equipment"]["home"] = sorted(set(st["equipment"]["home"]) | {"barbell", "dumbbell", "bench"})
         ctx = {"location": "home", "target_date": fz.MON_ISO, "date": fz.MON_ISO}
         old = lg._resolve(SID, dict(copy.deepcopy(st), context=ctx), "strength_power")

@@ -67,8 +67,9 @@ class TestResolve:
             assert rx["sets"] == sets, block_id
             assert not {"deload_sets", "stored_sets", "deload_sets_applied"} & set(rx)
 
-    @pytest.mark.parametrize("sid", list(DELOAD_SETS))
-    def test_ladder_core_is_not_cut_twice(self, sid):
+    def test_ladder_core_is_not_cut_twice(self):
+        # C289: the push lunch only — the legs core block is a pin, no ladder.
+        sid = "upper_push_arms_lunch"
         core_deload = _by_block(_resolve(sid, _state_in("deload"), "deload"))["core_rotation"]
         assert not {"deload_sets_applied", "stored_sets"} & set(core_deload["prescription"])
 

@@ -11,7 +11,7 @@ a temp dir) and in calendar order:
 - **seed and steps (D5, A1)** — "ok" +1 step, "easy" +2, a done row with no
   rating counts as "ok", the deload freezes the doses with one set fewer;
 - **ladder_pin (D4, A2)** — the floor core of the four catalog lunches is the
-  athlete's ladder level, the Tuesday HIIT lateral row one level below;
+  athlete's ladder level (C289: the Copenhagen on the arms lunch only);
 - **freeze (D2)** — a played engine session keeps the prescription it was
   shown, on /feedback (guided player) and on /events (mark done);
 - **done without feedback (D3)** — the Tuesday HIIT is only marked done.
@@ -29,8 +29,8 @@ Week schedule (W0 power endurance, W1-W2 performance, W3 deload):
 
 What is checked: every played session stays byte for byte through every later
 request (hot and archived); the record of a played lunch is the prescription
-the GET showed; the ladders only go up, and not at all in the deload; the HIIT
-lateral row is one level below; every lunch view fits 55'; at most one archive
+the GET showed; the ladders only go up, and not at all in the deload; the
+Copenhagen is on the arms lunch only (C289); every lunch view fits 55'; at most one archive
 read per request; and the key-session status and the guard alerts of every
 response are identical to a baseline run where the ladders never move and the
 lunches keep their catalog core (B413 changes no guard and no key session).
@@ -246,7 +246,7 @@ class Sim:
         self.status: List[dict] = []  # key status / guard alerts, request by request
         self.levels: List[tuple] = []  # (day, bw_progression doses) after each played session
         self.lunches: List[dict] = []  # each played lunch: shown rows, label, doses before / after
-        self.hiit_lateral: List[tuple] = []  # (lateral entry, HIIT lateral row)
+        self.core_rows: List[tuple] = []  # (day, lunch, exercise ids) as shown before it is played
         self.durations: List[tuple] = []  # (session day, lunch, minutes) of every lunch of every view
         self.view_durations: List[List[tuple]] = []  # the same, view by view
         self.reads_per_request: List[int] = []
@@ -340,9 +340,8 @@ class Sim:
                 before = self._doses()
                 label = {"guided:arms": ARMS_LABELS[k], "guided:push": PUSH_LABELS[k],
                          "guided:ok": "ok"}.get(flow)
-                if sid == HIIT:
-                    lateral = (deps.load_state(UID).get("bw_progression") or {}).get("lateral")
-                    self.hiit_lateral.append((dict(lateral or {}), _block(session, "core_lateral")))
+                if sid in lg.LUNCHES:
+                    self.core_rows.append((day, sid, [i["exercise_id"] for i in _insts(session)]))
                 if flow == "mark_done":
                     self.events_done(view, day, sid)
                 elif flow == "dialog":
@@ -478,8 +477,8 @@ def test_every_ladder_row_steps_from_the_dose_shown(sim):
     - at the top of the band: it counts toward (or fires) the promotion —
       the level never goes down;
     - deload: nothing moves;
-    - a row on another level (the HIIT lateral one level below, a walk-down
-      on a block that cannot take the athlete's level): never moves the
+    - a row on another level (a walk-down on a block that cannot take the
+      athlete's level; until C289 also the HIIT lateral): never moves the
       ladder."""
     checked = {"step": 0, "top": 0, "other": 0, "deload": 0}
     for rec in sim.lunches:
@@ -503,7 +502,7 @@ def test_every_ladder_row_steps_from_the_dose_shown(sim):
             else:
                 assert after["level_idx"] >= idx, (rec["day"], rec["sid"], ex)
                 checked["top"] += 1
-    assert checked["step"] >= 6 and checked["other"] >= WEEKS and checked["deload"] >= 2, checked
+    assert checked["step"] >= 6 and checked["other"] >= 1 and checked["deload"] >= 2, checked
 
 
 def test_promotions_fire_in_performance(sim):
@@ -538,22 +537,20 @@ def test_ladders_never_go_down_and_freeze_in_deload(sim):
                for f in first), "the ladders moved over the four weeks"
     # The deload lunches show one set fewer than the ladder dose.
     deload_arms = sim.shown[(_day(3, 0), ARMS)]
-    lsit = last["compression_bars"]  # C288: the Work gym has parallel bars
+    lsit = last["compression_floor"]  # C289: nothing starts the bars ladder by itself
     assert any(ex == lsit["exercise_id"] and sets == lsit["sets"] - 1 for ex, sets, _, _ in deload_arms), \
         deload_arms
 
 
-def test_hiit_lateral_is_one_level_below(sim):
-    """A2: on the Tuesday HIIT the lateral row is one level below the
-    athlete's lateral level, at the top of that level's band, and it never
-    moves the ladder (the Monday arms lunch moves it)."""
-    fam = bp.family_doc("lateral")
-    for entry, row in sim.hiit_lateral:
-        below = max(0, int(entry["level_idx"]) - 1)
-        level = fam["levels"][below]
-        assert row["exercise_id"] == level["exercise_id"], (entry, row["exercise_id"])
-        rx = row["prescription"]
-        assert (rx.get("work_seconds") or rx.get("reps")) == level["band"]["hi"]
+def test_copenhagen_once_a_week(sim):
+    """C289: of the four lunches only the arms one carries the lateral ladder
+    (and moves it); legs and HIIT have an anti-rotation exercise instead."""
+    lateral = {lv["exercise_id"] for lv in bp.family_doc("lateral")["levels"]}
+    assert len(sim.core_rows) == WEEKS * len(lg.LUNCHES)
+    for day, sid, ids in sim.core_rows:
+        assert bool(lateral & set(ids)) is (sid == ARMS), (day, sid, ids)
+        if sid in (LEGS, HIIT):
+            assert {LEGS: "cable_woodchop", HIIT: "pallof_press"}[sid] in ids, (day, sid, ids)
     # The lateral entry moves only on Mondays (the arms lunch).
     levels = sim.levels
     for (day, doses), (_, before) in zip(levels[1:], levels[:-1]):

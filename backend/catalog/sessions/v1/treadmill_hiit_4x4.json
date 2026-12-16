@@ -1,14 +1,14 @@
 {
   "id": "treadmill_hiit_4x4",
   "name": "Treadmill HIIT 4x4 (VO2max)",
-  "version": "1.1",
+  "version": "1.2",
   "supplementary": true,
   "intent": {
     "primary_goal": "conditioning",
     "secondary_goals": [
       "aerobic_capacity"
     ],
-    "notes": "Lunch-break VO2max session on a treadmill, about 55 min: 8 min warm-up, 4 x 4 min hard with 3 min easy walking between (keep walking 3-5 min after the last one), then floor core (hollow hold, side plank) and hip mobility. Zero finger load, but systemically hard: at most one per week, never in the 24 h before a maximal or limit climbing session (lunch the day before an evening session is fine)."
+    "notes": "Lunch-break VO2max session on a treadmill, about 55 min: 8 min warm-up, 4 x 4 min hard with 3 min easy walking between (keep walking 3-5 min after the last one), then core (hollow hold, Pallof press) and hip mobility. Zero finger load, but systemically hard: at most one per week, never in the 24 h before a maximal or limit climbing session (lunch the day before an evening session is fine)."
   },
   "compatibility": {
     "slot": [
@@ -124,26 +124,19 @@
       }
     },
     {
-      "block_id": "core_lateral",
+      "block_id": "core_anti_rotation",
       "required": false,
       "priority": 68,
       "module_role": "accessory",
-      "notes": "Floor core, lateral chain: side plank on the forearm; a tested athlete gets ONE level below his lateral ladder level, at the top of its band (the arms lunch the day before carries his own level: never the same Copenhagen two days in a row).",
-      "ladder_pin": {
-        "families": [
-          "lateral"
-        ],
-        "level_offset": -1
-      },
+      "notes": "Second core exercise, anti-rotation: the Pallof press with a cable or a band (side plank without either). C289: the lateral chain (Copenhagen) stays in the arms lunch, once a week.",
       "selection": {
         "primary": {
-          "exercise_id": "side_plank",
+          "exercise_id": "pallof_press",
+          "fallback_exercise_ids": [
+            "side_plank"
+          ],
           "prescription_overrides": {
-            "sets": 3,
-            "deload_sets": 2,
-            "work_seconds": 30,
-            "rest_between_sets_seconds": 30,
-            "notes": "3 x 30 s per side, elbow under the shoulder, hips high in one line from head to feet."
+            "deload_sets": 2
           },
           "filters": {
             "role": [

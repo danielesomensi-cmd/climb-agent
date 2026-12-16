@@ -92,10 +92,10 @@ def test_a_gym_without_bars_keeps_the_floor_ladder(sid):
     assert (core["exercise_id"], core["prescription"]["work_seconds"]) == ("core_l_sit", 10)
 
 
-def test_legs_lunch_alternates_copenhagen_and_bars():
-    picks = set()
+def test_legs_lunch_has_no_l_sit():
+    """C289: the legs lunch can be the day before the arms one, which carries
+    the L-sit already (C288 had put the bars in its weekly alternation)."""
     for day in ("2026-11-10", "2026-11-17"):
         st = _state(bars=True, level=_entry(30))
         st["context"].update({"target_date": day, "date": day})
-        picks.add(_core(LEGS, st, block="core_rotation")["exercise_id"])
-    assert "l_sit_bars" in picks and len(picks) == 2 and "core_l_sit" not in picks
+        assert _core(LEGS, st, block="core_rotation")["exercise_id"] == "cable_woodchop"

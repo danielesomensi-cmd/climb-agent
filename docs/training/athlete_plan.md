@@ -254,7 +254,7 @@ Le **16 scale** stanno in `backend/catalog/progressions/v1/bw_ladders.json` (liv
 | Front lever | `front_lever_tuck` → `front_lever_advanced_tuck` → `front_lever_one_leg` → `front_lever_straddle` → `front_lever_full` (poi `front_lever_raise`, `front_lever_row`; varianti `front_lever_raise_tuck`, `front_lever_negative`) | straddle 4×10 s. Conta come tirata pesante nelle guardie del contesto (2 per 7 gg; `bw_ladders.heavy_pull_exercise_ids`). **A mano:** mai nelle 24 h prima di limit/strength_long e lontano 48 h dal test trazione (la retest policy non lo conta). Nessuna zavorra |
 | Laterale | `side_plank` → `copenhagen_short_lever` → `copenhagen_plank` → `copenhagen_dynamic` (terminale `weighted_side_plank`) | 2 sedute short lever 3×15 s, poi lunga 3×10 s |
 | Catena posteriore | `arch_hold` → `back_extension` → `single_leg_back_extension` | obbligatoria con 2 esercizi di compressione in seduta |
-| Anti-rotazione | `pallof_press_half_kneeling` → `pallof_press` → `pallof_press_standing_pause` | solo attivazione per lui |
+| Anti-rotazione | `pallof_press_half_kneeling` → `pallof_press` → `pallof_press_standing_pause` | solo attivazione per lui, tranne nel pranzo HIIT (C289: con carico) |
 | Rotazione | `lying_windshield_wiper` → `half_windshield_wiper` → `windshield_wipers` | 2-3×6-12 |
 | Spinta orizzontale | `incline_pushup` → `pushup` → `ring_pushup` → `ring_pushup_rto` (terminale `weighted_pushup`) | `ring_pushup` 3×8 → RTO |
 | Spinta verticale | `pike_pushup` → `elevated_pike_pushup` → `handstand_pushup_wall` | `elevated_pike_pushup` 3×5 |
@@ -267,7 +267,7 @@ Le **16 scale** stanno in `backend/catalog/progressions/v1/bw_ladders.json` (liv
 
 `dead_bug`, `plank`, `core_hollow_hold`, `pallof_press` e `plank_shoulder_tap` restano **solo come attivazione** e mai come blocco principale, quando esiste un'alternativa.
 
-**Core dei pranzi di catalogo (B413, chiave di catalogo ladder_pin).** Il blocco hollow e il plank laterale dei pranzi seguono la sua scala: braccia (lun) = laterale al suo livello + L-sit (o rollout); HIIT (mar) = rollout (o L-sit) + laterale **un livello sotto il suo**, in cima a quella banda (mai il Copenhagen dinamico due giorni di fila); gambe = rollout; spinta (ven) = L-sit. Mai livelli appesi, una famiglia per seduta. Con le scale che salgono i pranzi stimano 56-59' invece di 55': accettato da Daniele il 2026-11-04 («se scavalla di qualche minuto fa nulla»), tetto 60'.
+**Core dei pranzi di catalogo (B413, chiave di catalogo ladder_pin; C289).** Copenhagen in **un solo pranzo a settimana**, quello braccia. Braccia = laterale al suo livello + L-sit alle parallele (o rollout); gambe = woodchop al cavo 3×8 per lato + rollout (mai Copenhagen né L-sit: cade il giorno prima delle braccia); HIIT = rollout (o L-sit) + Pallof press 3×8 per lato con carico; spinta = L-sit + a settimane alterne rollout o woodchop. Mai livelli appesi, una famiglia per seduta. Con le scale che salgono i pranzi stimano 56-59' invece di 55': accettato da Daniele il 2026-11-04 («se scavalla di qualche minuto fa nulla»), tetto 60'.
 
 ## 7. Registro (cosa scrivere nelle note)
 

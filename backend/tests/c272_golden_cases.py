@@ -189,6 +189,11 @@ pytest (ladder stage off): ``compute()`` on the catalog with that attribute
 removed — byte-identical to origin/main @ 13b6c9f — gives back the previous
 fixture key for key. ``treadmill_hiit_4x4`` carries the attribute too but its
 strict pin fails on these profiles (no treadmill), so its keys do not move.
+
+C289 (Copenhagen in one lunch a week) changed the 12 keys of
+``legs_maintenance_lunch`` and ``treadmill_hiit_4x4`` (3 profiles × 2 dates each):
+their core block is now a pin (cable woodchop, Pallof press). Every other key and
+``other_engines`` identical, computed with the ladder stage off.
 """
 
 from __future__ import annotations

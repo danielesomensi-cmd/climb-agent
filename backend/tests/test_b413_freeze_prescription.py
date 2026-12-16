@@ -80,9 +80,9 @@ def _week(start: date, sessions: dict) -> dict:
     }
 
 
-#: The session of 03/11: the legs lunch, whose floor-core block alternates
-#: (A/B by week) the Copenhagen plank and the L-sit, each at its ladder level.
-SID = "legs_maintenance_lunch"
+#: The arms lunch: its lateral block follows the lateral ladder every week. (The
+#: session of 03/11 was the legs lunch, without a Copenhagen since C289.)
+SID = "arms_shoulders_handstand_lunch"
 
 
 def _core(**extra) -> dict:
@@ -106,7 +106,7 @@ def _state(*, tested: bool = True, this_week: dict | None = None, lateral: dict 
         st["tests"] = {}
     # A bench at home: the ladder stage can then prescribe the dynamic
     # Copenhagen (bench required) once the athlete reaches it — the 03/11 case.
-    st["equipment"]["home"] = sorted(set(st["equipment"]["home"]) | {"bench"})
+    st["equipment"]["home"] = sorted(set(st["equipment"]["home"]) | {"bench", "dumbbell"})
     st["bw_progression"] = {"lateral": dict(lateral or LATERAL_AT_TOP,
                                             last_session_date=(MON - timedelta(days=5)).isoformat())}
     st["macrocycle"] = {
@@ -131,9 +131,8 @@ _OFFSET: list = []
 
 
 def _offset() -> int:
-    """Weeks between the macrocycle start and this Monday such that the A/B
-    rotation of the legs lunch picks the Copenhagen plank this week (the pair
-    order is seeded by the phase start, which moves with the real clock)."""
+    """Weeks between the macrocycle start and this Monday such that the lunch
+    shows the Copenhagen plank this week (the first one tried, since C289)."""
     if not _OFFSET:
         for k in range(2, 9):
             st = _state(offset=k)

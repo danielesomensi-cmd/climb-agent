@@ -50,7 +50,7 @@ WORK_GYM = ["barbell", "cable_machine", "dumbbell", "bench", "pullup_bar", "weig
 EXPECTED = {
     # C279: floor core and hip mobility after the intervals, never a second
     # treadmill exercise (a gym without one must not get a locomotion stand-in).
-    "treadmill_hiit_4x4": ["general_pulse_raise", "treadmill_hiit_4x4", "core_hollow_hold", "side_plank",
+    "treadmill_hiit_4x4": ["general_pulse_raise", "treadmill_hiit_4x4", "core_hollow_hold", "pallof_press",  # C289
                            "hip_opener_flow"],
     # D287 (Daniele, 2026-10-13 and 2026-10-28: core on the Z2 day too): the
     # walk is 35' and two floor-core blocks follow it — hollow hold and arch
@@ -79,7 +79,7 @@ EXPECTED = {
     # golden diff.
     # B414 (GOBLET): this gym has a barbell, so the squat pin chain takes
     # back_squat (goblet_squat only without one); the id sort puts it first.
-    "legs_maintenance_lunch": ["general_pulse_raise", "core_hollow_hold", "side_plank", "back_squat",
+    "legs_maintenance_lunch": ["general_pulse_raise", "cable_woodchop", "core_hollow_hold", "back_squat",  # C289
                                "bulgarian_split_squat", "edge_calf_raise_bigtoe", "romanian_deadlift",
                                "toe_flexor_isometric"],
 }
@@ -274,7 +274,7 @@ class TestResolution:
         assert warm["exercise_id"] == "general_pulse_raise" and warm["prescription"]["work_seconds"] == 480
         assert main["prescription"]["sets"] == 4 and main["prescription"]["work_seconds"] == 240
         # C279: after the intervals only floor core and mobility, no treadmill.
-        assert [x["exercise_id"] for x in insts[2:]] == ["core_hollow_hold", "side_plank", "hip_opener_flow"]
+        assert [x["exercise_id"] for x in insts[2:]] == ["core_hollow_hold", "pallof_press", "hip_opener_flow"]
 
     def test_biceps_block_never_picks_a_weighted_pull(self):
         for phase in PHASES:

@@ -10,8 +10,8 @@ tested athlete with an entry, by his level of the first family that has one:
 | lunch | hollow block | lateral block |
 |---|---|---|
 | arms (Mon) | L-sit, rollout | his lateral level |
-| HIIT (Tue) | rollout, L-sit | one level below (A2), top of its band |
-| legs | rollout | — (the A/B rotation block) |
+| HIIT | rollout, L-sit | — (C289: the Pallof press; it was one level below, A2) |
+| legs | rollout | — (C289: the cable woodchop) |
 | push (Fri) | L-sit | — (the A/B rotation block) |
 
 then the pinned exercise's own family (hollow ladder), then the catalog pin.
@@ -30,6 +30,11 @@ never repeats its core:
 | Z2 | his hollow level (``hollow_plank``) | his ``posterior_chain`` level |
 
 Untested: hollow hold 3x30 s and arch hold 3x15 s, both on the floor.
+
+C289 (Daniele, 2026-12-16: «come mai mi metti così spesso le Copenhagen») —
+the Copenhagen is in ONE lunch a week, the arms one. No catalog session asks
+for ``level_offset`` any more; the engine keeps it, tested here on the HIIT
+lunch as B413 wrote it (``offset_dir``).
 """
 
 from __future__ import annotations
@@ -66,7 +71,6 @@ PINS = {
     (ARMS, "core_lateral"): {"families": ["lateral"]},
     (ARMS, "core_anti_extension"): {"families": ["compression_bars", "compression_floor", "rollout"]},
     (HIIT, "core_anti_extension"): {"families": ["rollout", "compression_bars", "compression_floor"]},
-    (HIIT, "core_lateral"): {"families": ["lateral"], "level_offset": -1},
     (LEGS, "core_anti_extension"): {"families": ["rollout"]},
     (PUSH, "core_anti_extension"): {"families": ["compression_bars", "compression_floor"]},
     # D287: the Z2 lunch. Two families no other lunch pins.
@@ -85,6 +89,29 @@ HOLLOW_NOTE = "3 x 30 s hollow hold"
 def catalog() -> dict:
     data = json.loads((REPO / EXERCISES).read_text(encoding="utf-8"))
     return {e["id"]: e for e in data["exercises"]}
+
+
+#: The lateral block of the HIIT lunch from B413 to C289 — ``level_offset``.
+B413_HIIT_LATERAL = {
+    "block_id": "core_lateral", "required": False, "priority": 68, "module_role": "accessory",
+    "ladder_pin": {"families": ["lateral"], "level_offset": -1},
+    "selection": {"primary": {
+        "exercise_id": "side_plank",
+        "prescription_overrides": {"sets": 3, "deload_sets": 2, "work_seconds": 30, "rest_between_sets_seconds": 30},
+        "filters": {"role": ["accessory"], "domain": ["core"], "pattern": ["anti_lateral_flexion", "anti_rotation"],
+                    "intensity_max": "high"}}},
+}
+
+
+@pytest.fixture(scope="module")
+def offset_dir(tmp_path_factory) -> Path:
+    """The HIIT lunch with its B413 lateral block (one level below)."""
+    out = tmp_path_factory.mktemp("sessions_b413_hiit")
+    doc = json.loads((SESSIONS / f"{HIIT}.json").read_text(encoding="utf-8"))
+    doc["modules"] = [copy.deepcopy(B413_HIIT_LATERAL) if m["block_id"] == "core_anti_rotation" else m
+                      for m in doc["modules"]]
+    (out / f"{HIIT}.json").write_text(json.dumps(doc), encoding="utf-8")
+    return out
 
 
 @pytest.fixture(scope="module")
@@ -195,10 +222,19 @@ def test_c272_legs_lunch_differs_from_main_only_by_the_split_squat_rest(tmp_path
     the c272 legs lunch (untested, intermediate, advanced; both slots; ladder
     stage off, as the c272 golden runs) is the pre-B413 output bit for bit —
     the rest is the one change; ladder_pin and the widened filters move
-    nothing without the ladder."""
+    nothing without the ladder. C289 replaced the A/B core block: put back too."""
     monkeypatch.setattr(bp, "build_resolve_context", lambda *a, **k: None)
     doc = json.loads((SESSIONS / f"{LEGS}.json").read_text(encoding="utf-8"))
     hits = 0
+    doc["version"] = "1.3"
+    doc["modules"] = [{
+        "block_id": "core_rotation", "required": False, "priority": 75, "module_role": "accessory",
+        "rotation": "ab", "ab_pool": ["copenhagen_plank", "l_sit_bars"],
+        "rotation_exclude": ["plank", "dead_bug", "plank_shoulder_tap", "pallof_press", "kneeling_superman"],
+        "selection": {"primary": {"filters": {
+            "role": ["accessory"], "domain": ["core"],
+            "pattern": ["anti_lateral_flexion", "anti_rotation", "anti_extension"], "intensity_max": "high"}}},
+    } if m["block_id"] == "core_rotation" else m for m in doc["modules"]]
     for m in doc["modules"]:
         prim = ((m.get("selection") or {}).get("primary") or {})
         if prim.get("exercise_id") == "bulgarian_split_squat":
@@ -249,10 +285,10 @@ class TestLateralFollowsLadder:
         assert inst["suggested"]["measure"] == "bw_reps"
         assert "level_offset" not in inst["suggested"]["bw_ladder"]["ladder"]
 
-    def test_hiit_is_one_level_below_at_the_top_of_its_band(self):
-        """A2: never the dynamic Copenhagen two days in a row (Mon arms, Tue
-        HIIT) — the HIIT day gets the mastered level below, no switch offer."""
-        inst = _block(_resolve(HIIT, _state(), "performance"), "core_lateral")
+    def test_an_offset_is_one_level_below_at_the_top_of_its_band(self, offset_dir):
+        """A2, the engine's ``level_offset``: the mastered level below, no
+        switch offer (the HIIT lunch used it until C289)."""
+        inst = _block(_resolve(HIIT, _state(), "performance", offset_dir), "core_lateral")
         assert _rx(inst) == ("copenhagen_plank", 3, 20)
         ladder = inst["suggested"]["bw_ladder"]["ladder"]
         assert ladder["level_offset"] == -1 and ladder["proposal"] is None
@@ -265,11 +301,11 @@ class TestLateralFollowsLadder:
         (2, ("copenhagen_plank", 3, 15), ("copenhagen_short_lever", 3, 20)),  # anti_rotation: widened pattern
         (3, ("copenhagen_dynamic", 3, 9), ("copenhagen_plank", 3, 20)),       # high: widened intensity
     ])
-    def test_every_lateral_level(self, lvl, arms, hiit):
+    def test_every_lateral_level(self, lvl, arms, hiit, offset_dir):
         target = {0: 15, 1: 15, 2: 15, 3: 9}[lvl]
         st = _state(levels=_levels(lateral={"level_idx": lvl, "sets": 3, "target": target, "source": "feedback"}))
         assert _rx(_block(_resolve(ARMS, st, "strength_power"), "core_lateral")) == arms
-        hi = _block(_resolve(HIIT, st, "strength_power"), "core_lateral")
+        hi = _block(_resolve(HIIT, st, "strength_power", offset_dir), "core_lateral")
         assert _rx(hi) == hiit
         assert ("level_offset" in hi["suggested"]["bw_ladder"]["ladder"]) is (lvl > 0)
 
@@ -501,10 +537,10 @@ def _all_modules():
 
 
 class TestCatalogContract:
-    def test_ladder_pin_only_on_the_eight_lunch_blocks(self):
-        # six of B413 (D4) + the two of the Z2 lunch (D287)
+    def test_ladder_pin_only_on_the_seven_lunch_blocks(self):
+        # five of B413 (D4; the HIIT lateral went with C289) + the two of the Z2 lunch (D287)
         found = {(d["id"], m["block_id"]): m["ladder_pin"] for d, m in _all_modules() if "ladder_pin" in m}
-        assert found == PINS and len(PINS) == 8
+        assert found == PINS and len(PINS) == 7
 
     def test_never_in_selection_nor_in_templates(self):
         for _d, m in _all_modules():
@@ -529,9 +565,7 @@ class TestCatalogContract:
             assert "compression_floor" in m["ladder_pin"]["families"]
         if block_id == "core_lateral":
             assert filters["intensity_max"] == "high" and "anti_rotation" in filters["pattern"]
-        offset = m["ladder_pin"].get("level_offset", 0)
-        assert isinstance(offset, int) and offset <= 0
-        assert (offset != 0) is (key == (HIIT, "core_lateral"))
+        assert "level_offset" not in m["ladder_pin"]  # C289: no catalog block asks for it
 
     @pytest.mark.parametrize("key", sorted(PINS))
     def test_families_are_floor_families(self, key, catalog):

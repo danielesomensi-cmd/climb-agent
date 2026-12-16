@@ -262,11 +262,11 @@
   ]
  },
  "advanced|2026-10-07|legs_maintenance_lunch": {
-  "digest": "d38c40f5be0965c4f0b78526f708726957658ece273613360eba0305b71eb525",
+  "digest": "a4b8e7957fd9ab7bbba70d18f886bf888acb03ff5e59d6c1136fdffd89a069de",
   "exercise_ids": [
    "general_pulse_raise",
-   "copenhagen_plank",
    "core_hollow_hold",
+   "pallof_press",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
    "goblet_squat",
@@ -481,11 +481,11 @@
   ]
  },
  "advanced|2026-10-07|treadmill_hiit_4x4": {
-  "digest": "cacd12c3e8d7e972713589396c4d99ef9a5648e42e248965b3070dc10d52e685",
+  "digest": "14c69d9145ebf38e8b1cd11a877914590e8d45e69fd2d2ad015b15ad4439b40b",
   "exercise_ids": [
    "general_pulse_raise",
    "core_hollow_hold",
-   "side_plank",
+   "pallof_press",
    "hip_opener_flow"
   ]
  },
@@ -790,11 +790,11 @@
   ]
  },
  "advanced|2026-10-21|legs_maintenance_lunch": {
-  "digest": "90a68b2aa1ded5bcf3d7e68707691c530d6617ccd1f1df247f71134b755f90a1",
+  "digest": "ebc62d98780aca552486f96a9d8f69d6188470bcc812b97281e97b0dfb961878",
   "exercise_ids": [
    "general_pulse_raise",
-   "copenhagen_plank",
    "core_hollow_hold",
+   "pallof_press",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
    "goblet_squat",
@@ -1004,11 +1004,11 @@
   ]
  },
  "advanced|2026-10-21|treadmill_hiit_4x4": {
-  "digest": "901914be142e5797e2834d286288f9fd290daff8ab30f8c78b7cd8f64e27cfba",
+  "digest": "c21725e40959a2c0bade2471288ed3e8bd53376158af8cac5d7d4060d6d69bce",
   "exercise_ids": [
    "general_pulse_raise",
    "core_hollow_hold",
-   "side_plank",
+   "pallof_press",
    "hip_opener_flow"
   ]
  },
@@ -1071,11 +1071,11 @@
   ]
  },
  "daniele|2026-10-13|base|legs_maintenance_lunch": {
-  "digest": "012a8c5ad0e5220672dcaf0f25014a84202046093fd0cbbb2c7c156e6f5f1d0b",
+  "digest": "c0b95c237f6dd455869665d628f14135b3b336af0ee22b70776d809782d1f425",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
-   "l_sit_bars",
+   "cable_woodchop",
    "back_squat",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
@@ -1084,12 +1084,12 @@
   ]
  },
  "daniele|2026-10-13|base|treadmill_hiit_4x4": {
-  "digest": "f97e82a42713956bd12ff819bd317f228a872532594494c3ca8aeef1f3534891",
+  "digest": "2b8a28c0aede664bc7c8897234da0b0060e19fc9326177d6d5d0075abbf44ac7",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
    "ab_wheel_rollout",
-   "copenhagen_plank",
+   "pallof_press",
    "hip_opener_flow"
   ]
  },
@@ -1122,11 +1122,11 @@
   ]
  },
  "daniele|2026-10-13|strength_power|legs_maintenance_lunch": {
-  "digest": "012a8c5ad0e5220672dcaf0f25014a84202046093fd0cbbb2c7c156e6f5f1d0b",
+  "digest": "c0b95c237f6dd455869665d628f14135b3b336af0ee22b70776d809782d1f425",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
-   "l_sit_bars",
+   "cable_woodchop",
    "back_squat",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
@@ -1135,12 +1135,12 @@
   ]
  },
  "daniele|2026-10-13|strength_power|treadmill_hiit_4x4": {
-  "digest": "f97e82a42713956bd12ff819bd317f228a872532594494c3ca8aeef1f3534891",
+  "digest": "2b8a28c0aede664bc7c8897234da0b0060e19fc9326177d6d5d0075abbf44ac7",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
    "ab_wheel_rollout",
-   "copenhagen_plank",
+   "pallof_press",
    "hip_opener_flow"
   ]
  },
@@ -1173,11 +1173,11 @@
   ]
  },
  "daniele|2026-10-27|power_endurance|legs_maintenance_lunch": {
-  "digest": "012a8c5ad0e5220672dcaf0f25014a84202046093fd0cbbb2c7c156e6f5f1d0b",
+  "digest": "c0b95c237f6dd455869665d628f14135b3b336af0ee22b70776d809782d1f425",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
-   "l_sit_bars",
+   "cable_woodchop",
    "back_squat",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
@@ -1186,12 +1186,12 @@
   ]
  },
  "daniele|2026-10-27|power_endurance|treadmill_hiit_4x4": {
-  "digest": "f97e82a42713956bd12ff819bd317f228a872532594494c3ca8aeef1f3534891",
+  "digest": "2b8a28c0aede664bc7c8897234da0b0060e19fc9326177d6d5d0075abbf44ac7",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
    "ab_wheel_rollout",
-   "copenhagen_plank",
+   "pallof_press",
    "hip_opener_flow"
   ]
  },
@@ -1224,11 +1224,11 @@
   ]
  },
  "daniele|2026-11-10|performance|legs_maintenance_lunch": {
-  "digest": "012a8c5ad0e5220672dcaf0f25014a84202046093fd0cbbb2c7c156e6f5f1d0b",
+  "digest": "c0b95c237f6dd455869665d628f14135b3b336af0ee22b70776d809782d1f425",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
-   "l_sit_bars",
+   "cable_woodchop",
    "back_squat",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
@@ -1237,12 +1237,12 @@
   ]
  },
  "daniele|2026-11-10|performance|treadmill_hiit_4x4": {
-  "digest": "f97e82a42713956bd12ff819bd317f228a872532594494c3ca8aeef1f3534891",
+  "digest": "2b8a28c0aede664bc7c8897234da0b0060e19fc9326177d6d5d0075abbf44ac7",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
    "ab_wheel_rollout",
-   "copenhagen_plank",
+   "pallof_press",
    "hip_opener_flow"
   ]
  },
@@ -1275,11 +1275,11 @@
   ]
  },
  "daniele|2026-11-17|performance|legs_maintenance_lunch": {
-  "digest": "6340223151f29f154351425c4398f48d9bd5304e21e1aeea1fd9432cf988c849",
+  "digest": "c0b95c237f6dd455869665d628f14135b3b336af0ee22b70776d809782d1f425",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
-   "copenhagen_dynamic",
+   "cable_woodchop",
    "back_squat",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
@@ -1288,12 +1288,12 @@
   ]
  },
  "daniele|2026-11-17|performance|treadmill_hiit_4x4": {
-  "digest": "f97e82a42713956bd12ff819bd317f228a872532594494c3ca8aeef1f3534891",
+  "digest": "2b8a28c0aede664bc7c8897234da0b0060e19fc9326177d6d5d0075abbf44ac7",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
    "ab_wheel_rollout",
-   "copenhagen_plank",
+   "pallof_press",
    "hip_opener_flow"
   ]
  },
@@ -1326,11 +1326,11 @@
   ]
  },
  "daniele|2026-12-01|deload|legs_maintenance_lunch": {
-  "digest": "2e6ca4b49c23b28ebeb933b11b01a36a2b1f385a0d694a9e55b7fadb9d3fb78a",
+  "digest": "ee9743bc6acb0d98a4407e8d28b43ffb817c645cf2861dcd195315e501ac8294",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
-   "l_sit_bars",
+   "cable_woodchop",
    "back_squat",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
@@ -1339,12 +1339,12 @@
   ]
  },
  "daniele|2026-12-01|deload|treadmill_hiit_4x4": {
-  "digest": "95f586e6e5feac85d3f39106448b3f6d3e3021666b7f6a2d8ccbe7cb52c3f8be",
+  "digest": "4cee5a6579a819ce15308a67b910c9cf00970fc27b4c0be45fb47522f3c467a9",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
    "ab_wheel_rollout",
-   "copenhagen_plank",
+   "pallof_press",
    "hip_opener_flow"
   ]
  },
@@ -1624,11 +1624,11 @@
   ]
  },
  "intermediate|2026-10-07|legs_maintenance_lunch": {
-  "digest": "f00d80ef73454670732bb43c0bf6687919fdc5b2622f4ec785db408068f5552b",
+  "digest": "0e187a35013291ca91ab6c1d443d9c13119e56b4030e92f37659574f5ee853e8",
   "exercise_ids": [
    "general_pulse_raise",
-   "copenhagen_plank",
    "core_hollow_hold",
+   "pallof_press",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
    "goblet_squat",
@@ -1843,11 +1843,11 @@
   ]
  },
  "intermediate|2026-10-07|treadmill_hiit_4x4": {
-  "digest": "cacd12c3e8d7e972713589396c4d99ef9a5648e42e248965b3070dc10d52e685",
+  "digest": "14c69d9145ebf38e8b1cd11a877914590e8d45e69fd2d2ad015b15ad4439b40b",
   "exercise_ids": [
    "general_pulse_raise",
    "core_hollow_hold",
-   "side_plank",
+   "pallof_press",
    "hip_opener_flow"
   ]
  },
@@ -2152,11 +2152,11 @@
   ]
  },
  "intermediate|2026-10-21|legs_maintenance_lunch": {
-  "digest": "35a8f0b5646670bf7215bc2b91f126fd9fb0b5f7c3c4c570953a3e77251a6fea",
+  "digest": "da39f6e14f193fec900307efa5187df1eae006627a4559849380d99c5f27eeb3",
   "exercise_ids": [
    "general_pulse_raise",
-   "copenhagen_plank",
    "core_hollow_hold",
+   "pallof_press",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
    "goblet_squat",
@@ -2366,11 +2366,11 @@
   ]
  },
  "intermediate|2026-10-21|treadmill_hiit_4x4": {
-  "digest": "901914be142e5797e2834d286288f9fd290daff8ab30f8c78b7cd8f64e27cfba",
+  "digest": "c21725e40959a2c0bade2471288ed3e8bd53376158af8cac5d7d4060d6d69bce",
   "exercise_ids": [
    "general_pulse_raise",
    "core_hollow_hold",
-   "side_plank",
+   "pallof_press",
    "hip_opener_flow"
   ]
  },
