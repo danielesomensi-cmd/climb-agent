@@ -1003,6 +1003,7 @@ def _propose_for(
     replacement is a declared side effect of the proposal, and it is rejected
     when any other key requirement of the week would end up with more debt
     (a supporting session may carry a stimulus another key counts on)."""
+    from backend.engine import user_owned as _uo
     from backend.engine.macrocycle_v1 import _build_session_pool
     from backend.engine.planner_v2 import (
         WEEKDAYS,
@@ -1069,6 +1070,14 @@ def _propose_for(
                     if s.get("status") == "skipped" and s.get("skipped_session_id")
                     and any(s["skipped_session_id"] in (r.get("propose") or []) + (r.get("session_ids") or [])
                             for r in reqs)}
+    # B424: a removal says the same. The slot a session was deleted from is never
+    # a candidate (for any stimulus), nor is the day this very stimulus was
+    # deleted from — A315 used to put the key session back where it had just
+    # been deleted, so the delete looked refused.
+    removals = [r for r in _uo.removal_records(plan) if r.get("kind") == "removed"]
+    removed_slots = _uo.removed_slots(removals)
+    removed_days = {str(r["date"])[:10] for r in removals if r.get("ref")
+                    and any(r["ref"] in (q.get("propose") or []) + (q.get("session_ids") or []) for q in reqs)}
     guards_before: Optional[List[Dict[str, Any]]] = None
     base_debts: Optional[Dict[str, int]] = None
     group_keys = {r["key"] for r in reqs}
@@ -1079,7 +1088,7 @@ def _propose_for(
       while d <= we:
         d_iso = d.isoformat()
         day = plan_days.get(d_iso)
-        if day is None or d_iso in outdoor_days or d_iso in skipped_days \
+        if day is None or d_iso in outdoor_days or d_iso in skipped_days or d_iso in removed_days \
                 or day.get("outdoor_spot_name") or day.get("outdoor_spot_id"):
             d += timedelta(days=1)
             continue
@@ -1088,7 +1097,7 @@ def _propose_for(
             d += timedelta(days=1)
             continue
         wd = WEEKDAYS[d.weekday()]
-        occupied_all = _slot_occupied(day)
+        occupied_all = _slot_occupied(day) | {sl for dd, sl in removed_slots if dd == d_iso}
         if replace_mode:
             targets = [(s.get("slot"), s) for s in day.get("sessions") or []
                        if _replaceable(s) and s.get("slot") and not key_index.get((d_iso, str(s.get("slot"))))]

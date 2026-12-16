@@ -122,7 +122,9 @@ def removal_records(plan: Mapping[str, Any]) -> List[dict]:
             slot = ev.get("slot") or (None if ev.get("removed_owned") else ev.get("removed_slot"))
             if date and (ref or slot):
                 out.append({"date": str(date), "ref": ref, "slot": slot, "kind": kind,
-                            "owned": bool(ev.get("removed_owned"))})
+                            "owned": bool(ev.get("removed_owned")),
+                            # B424: where it sat, the user's own session included.
+                            "sat_in": ev.get("removed_slot") or ev.get("slot")})
             continue
         elif et == "move_session":
             date = ev.get("from_date")
@@ -155,6 +157,17 @@ def slot_emptied(records: List[dict]) -> set:
     with no slot (app removals before B382) keeps the by-id reading."""
     return {(str(r["date"])[:10], r["slot"]) for r in records
             if r.get("slot") and not r.get("owned")}
+
+
+def removed_slots(records: List[dict]) -> set:
+    """B424: ``(date, slot)`` pairs ``remove_session`` took a session out of,
+    the user's own sessions included. A key re-schedule (A294 / A315) never
+    goes back there: deleting tonight's key session used to put the same
+    session straight back in the slot it had just left, at every attempt.
+    Unlike :func:`slot_emptied` it covers owned sessions and leaves out move
+    sources and overrides; a legacy record with no slot is read by id only."""
+    return {(str(r["date"])[:10], r["sat_in"]) for r in records
+            if r.get("kind") == "removed" and r.get("sat_in")}
 
 
 def removed_refs(plan: Mapping[str, Any]) -> List[Tuple[str, Optional[str], Optional[str]]]:
