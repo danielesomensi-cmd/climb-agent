@@ -59,7 +59,7 @@ interface DayCardProps {
   onReplan?: (date: string, sessionIndex?: number) => void;
   onQuickAdd?: (date: string) => void;
   onMoveSession?: (date: string, slot: string, sessionId: string) => void;
-  onRemoveSession?: (sessionId: string) => void;
+  onRemoveSession?: (sessionId: string, slot?: string) => void;
   onChangeGym?: (date: string) => void;
   onCompleteOtherActivity?: (date: string, slot: string | undefined, feedback: string, durationMinutes?: number) => void;
   onUndoOtherActivity?: (date: string, slot?: string) => void;
@@ -782,7 +782,7 @@ export function DayCard({
                   }
                   onRemove={
                     onRemoveSession && session.status !== "done" && session.status !== "skipped"
-                      ? () => onRemoveSession(session.session_id)
+                      ? () => onRemoveSession(session.session_id, session.slot)
                       : undefined
                   }
                   onReplan={

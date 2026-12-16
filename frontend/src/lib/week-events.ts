@@ -36,6 +36,14 @@ export function replanOverrideEvent(data: {
   };
 }
 
+/**
+ * B424: the slot travels with the id — with two sessions of the same id on a
+ * day, the id alone hit the first one, and a done one there refused the delete.
+ */
+export function removeSessionEvent(date: string, sessionId: string, slot?: string): ReplannerEvent {
+  return { event_type: "remove_session", date, session_ref: sessionId, ...(slot ? { slot } : {}) };
+}
+
 export function moveSessionEvent(data: {
   from_date: string;
   from_slot: string;

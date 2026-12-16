@@ -74,7 +74,7 @@ import {
 } from "@/components/ui/drawer";
 
 import { getPhaseName } from "@/lib/phase-labels";
-import { completeOtherActivityEvent, removeOtherActivityEvent, removeOutdoorEvent, undoOtherActivityEvent, undoOutdoorEvent } from "@/lib/week-events";
+import { completeOtherActivityEvent, removeOtherActivityEvent, removeOutdoorEvent, removeSessionEvent, undoOtherActivityEvent, undoOutdoorEvent } from "@/lib/week-events";
 
 /** Returns today's date in YYYY-MM-DD format */
 function todayISO(): string {
@@ -400,6 +400,7 @@ function WeekContent() {
         try {
           const result = await applyEvents({ events: [event], week_plan: plan });
           updateWeekCache(result.week_plan, siblingsOf(result));
+          showAutoReschedules(result.auto_reschedules, runWeekEvents);
           // A301: the custom goes in as built; what it trips is an alert.
           const alert = describeActionAlerts(alertMessagesFor(result.guard_warnings, event.target_date, event.slot, result.week_plan));
           if (alert) toast(alert.title, { description: alert.description, duration: 10000 });
@@ -463,6 +464,7 @@ function WeekContent() {
         week_plan: weekPlan,
       });
       updateWeekCache(result.week_plan, siblingsOf(result));
+      showAutoReschedules(result.auto_reschedules, runWeekEvents);
       // A301: the move is applied as asked; what it trips is an alert.
       const alert = describeActionAlerts(alertMessagesFor(result.guard_warnings, data.to_date, data.to_slot, result.week_plan), "Moved");
       if (alert) toast(alert.title, { description: alert.description, duration: 10000 });
@@ -583,16 +585,17 @@ function WeekContent() {
     }
   }
 
-  /** Remove a session from the day plan */
-  async function handleRemoveSession(sessionId: string, date: string) {
+  /** Remove a session from the day plan (B424: see /today). */
+  async function handleRemoveSession(sessionId: string, date: string, slot?: string) {
     if (!weekPlan) return;
     setError(null);
     try {
       const result = await applyEvents({
-        events: [{ event_type: "remove_session", date, session_ref: sessionId }],
+        events: [removeSessionEvent(date, sessionId, slot)],
         week_plan: weekPlan,
       });
       updateWeekCache(result.week_plan, siblingsOf(result));
+      showAutoReschedules(result.auto_reschedules, runWeekEvents);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to remove session");
     }
@@ -667,6 +670,7 @@ function WeekContent() {
         week_plan: weekPlan,
       });
       updateWeekCache(result.week_plan, siblingsOf(result));
+      showAutoReschedules(result.auto_reschedules, runWeekEvents);
       // A301: nothing compensates a lost finger session any more — say so.
       if (result.warnings && result.warnings.length > 0) {
         toast("Location changed", { description: result.warnings.join(" "), duration: 10000 });
@@ -700,6 +704,7 @@ function WeekContent() {
         week_plan: weekPlan,
       });
       updateWeekCache(result.week_plan, siblingsOf(result));
+      showAutoReschedules(result.auto_reschedules, runWeekEvents);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to add outdoor session");
     } finally {
@@ -1137,7 +1142,7 @@ function WeekContent() {
                   onMarkDone={(sessionId) => handleMarkDone(sessionId, day.date)}
                   onMarkSkipped={(sessionId) => handleMarkSkipped(sessionId, day.date)}
                   onUndo={(sessionId) => handleUndoSession(sessionId, day.date)}
-                  onRemoveSession={(sessionId) => handleRemoveSession(sessionId, day.date)}
+                  onRemoveSession={(sessionId, slot) => handleRemoveSession(sessionId, day.date, slot)}
                   onReplan={(date, sessionIndex) => { setReplanDate(date); setReplanSessionIndex(sessionIndex); }}
                   onQuickAdd={(date) => setQuickAddDate(date)}
                   onMoveSession={(date, slot, sessionId) =>

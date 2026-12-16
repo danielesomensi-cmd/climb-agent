@@ -10,6 +10,7 @@ import {
   removeOutdoorEvent,
   replanOverrideEvent,
   undoOtherActivityEvent,
+  removeSessionEvent,
   undoOutdoorEvent,
 } from "@/lib/week-events";
 
@@ -67,6 +68,16 @@ describe("replanner event payloads", () => {
     };
     expect(addCustomSessionEvent(base)).toEqual({ event_type: "add_custom_session", ...base });
     expect(addCustomSessionEvent({ ...base, gym_id: "g1" })).toMatchObject({ gym_id: "g1" });
+  });
+
+  it("B424 — a removal names the slot too, when known", () => {
+    expect(removeSessionEvent("2026-12-16", "route_projecting_gym", "evening")).toEqual({
+      event_type: "remove_session",
+      date: "2026-12-16",
+      session_ref: "route_projecting_gym",
+      slot: "evening",
+    });
+    expect("slot" in removeSessionEvent("2026-12-16", "route_projecting_gym")).toBe(false);
   });
 
   describe("other activity", () => {

@@ -98,7 +98,7 @@ import type { WeekPlan, DayPlan, OutdoorSpot, OutdoorSession, OutdoorDayType, Ou
 import { boulderGradeSystemOf } from "@/lib/gradeUtils";
 import { withFeedbackContract, type MeasureValues } from "@/lib/measured-feedback";
 import { hasOtherActivity } from "@/lib/other-activity";
-import { completeOtherActivityEvent, removeOtherActivityEvent, removeOutdoorEvent, undoOtherActivityEvent, undoOutdoorEvent } from "@/lib/week-events";
+import { completeOtherActivityEvent, removeOtherActivityEvent, removeOutdoorEvent, removeSessionEvent, undoOtherActivityEvent, undoOutdoorEvent } from "@/lib/week-events";
 
 /** Full weekday names */
 const WEEKDAY_FULL: Record<number, string> = {
@@ -734,21 +734,21 @@ function TodayContent() {
     }
   }
 
-  /** Remove a session from the day plan */
-  async function handleRemoveSession(sessionId: string) {
+  /**
+   * Remove a session from the day plan. B424: with its slot (two sessions with
+   * the same id on a day), and a key session the server put back on another day
+   * is announced, with Undo — like every write that can lose a key session.
+   */
+  async function handleRemoveSession(sessionId: string, slot?: string) {
     if (!weekPlan) return;
+    setError(null);
     try {
       const result = await applyEvents({
-        events: [
-          {
-            event_type: "remove_session",
-            date: targetDate,
-            session_ref: sessionId,
-          },
-        ],
+        events: [removeSessionEvent(targetDate, sessionId, slot)],
         week_plan: weekPlan,
       });
       updateWeekCache(result.week_plan, siblingsOf(result));
+      showAutoReschedules(result.auto_reschedules, runWeekEvents);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to remove session");
     }
@@ -861,6 +861,7 @@ function TodayContent() {
         try {
           const result = await applyEvents({ events: [event], week_plan: plan });
           updateWeekCache(result.week_plan, siblingsOf(result));
+          showAutoReschedules(result.auto_reschedules, runWeekEvents);
           // A301: the custom goes in as built; what it trips is an alert.
           const alert = describeActionAlerts(alertMessagesFor(result.guard_warnings, event.target_date, event.slot, result.week_plan));
           if (alert) toast(alert.title, { description: alert.description, duration: 10000 });
@@ -924,6 +925,7 @@ function TodayContent() {
         week_plan: weekPlan,
       });
       updateWeekCache(result.week_plan, siblingsOf(result));
+      showAutoReschedules(result.auto_reschedules, runWeekEvents);
       // A301: the move is applied as asked; what it trips is an alert.
       const alert = describeActionAlerts(alertMessagesFor(result.guard_warnings, data.to_date, data.to_slot, result.week_plan), "Moved");
       if (alert) toast(alert.title, { description: alert.description, duration: 10000 });
@@ -960,6 +962,7 @@ function TodayContent() {
         week_plan: weekPlan,
       });
       updateWeekCache(result.week_plan, siblingsOf(result));
+      showAutoReschedules(result.auto_reschedules, runWeekEvents);
       // A301: nothing compensates a lost finger session any more — say so.
       if (result.warnings && result.warnings.length > 0) {
         toast("Location changed", { description: result.warnings.join(" "), duration: 10000 });
@@ -993,6 +996,7 @@ function TodayContent() {
         week_plan: weekPlan,
       });
       updateWeekCache(result.week_plan, siblingsOf(result));
+      showAutoReschedules(result.auto_reschedules, runWeekEvents);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to add outdoor session");
     } finally {
