@@ -1056,7 +1056,7 @@
   ]
  },
  "daniele|2026-10-13|base|arms_shoulders_handstand_lunch": {
-  "digest": "849ca84249d2089b51c97ed011b97cc962f295d787f4bb3a69e51aed59d795f0",
+  "digest": "eed437870eaadbafd5a8bbc8a9edcae1172fb8e88b0aa16be50146610f4b4e00",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -1071,11 +1071,11 @@
   ]
  },
  "daniele|2026-10-13|base|legs_maintenance_lunch": {
-  "digest": "d99f71fc3dd45d69295f49b8ee5a7610e8a57d44c0a941218c32ad474f3ce7e0",
+  "digest": "012a8c5ad0e5220672dcaf0f25014a84202046093fd0cbbb2c7c156e6f5f1d0b",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
-   "core_l_sit",
+   "l_sit_bars",
    "back_squat",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
@@ -1084,7 +1084,7 @@
   ]
  },
  "daniele|2026-10-13|base|treadmill_hiit_4x4": {
-  "digest": "68f1d27d1f23c9bf92dfb8988ee849a9abe1c3c467f74dd0d46d016d2e85f9a1",
+  "digest": "f97e82a42713956bd12ff819bd317f228a872532594494c3ca8aeef1f3534891",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1094,7 +1094,7 @@
   ]
  },
  "daniele|2026-10-13|base|upper_push_arms_lunch": {
-  "digest": "6c4aa7d9d38531439f53f1e21d90d773e455886595f4b9225661b079266b0e1a",
+  "digest": "8d109cc20533938d63c031c20f399ad4e2e9efda7d15d07436ffcd1824a8d20f",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1107,7 +1107,7 @@
   ]
  },
  "daniele|2026-10-13|strength_power|arms_shoulders_handstand_lunch": {
-  "digest": "849ca84249d2089b51c97ed011b97cc962f295d787f4bb3a69e51aed59d795f0",
+  "digest": "eed437870eaadbafd5a8bbc8a9edcae1172fb8e88b0aa16be50146610f4b4e00",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -1122,11 +1122,11 @@
   ]
  },
  "daniele|2026-10-13|strength_power|legs_maintenance_lunch": {
-  "digest": "d99f71fc3dd45d69295f49b8ee5a7610e8a57d44c0a941218c32ad474f3ce7e0",
+  "digest": "012a8c5ad0e5220672dcaf0f25014a84202046093fd0cbbb2c7c156e6f5f1d0b",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
-   "core_l_sit",
+   "l_sit_bars",
    "back_squat",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
@@ -1135,7 +1135,7 @@
   ]
  },
  "daniele|2026-10-13|strength_power|treadmill_hiit_4x4": {
-  "digest": "68f1d27d1f23c9bf92dfb8988ee849a9abe1c3c467f74dd0d46d016d2e85f9a1",
+  "digest": "f97e82a42713956bd12ff819bd317f228a872532594494c3ca8aeef1f3534891",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1145,7 +1145,7 @@
   ]
  },
  "daniele|2026-10-13|strength_power|upper_push_arms_lunch": {
-  "digest": "6c4aa7d9d38531439f53f1e21d90d773e455886595f4b9225661b079266b0e1a",
+  "digest": "8d109cc20533938d63c031c20f399ad4e2e9efda7d15d07436ffcd1824a8d20f",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1158,7 +1158,7 @@
   ]
  },
  "daniele|2026-10-27|power_endurance|arms_shoulders_handstand_lunch": {
-  "digest": "849ca84249d2089b51c97ed011b97cc962f295d787f4bb3a69e51aed59d795f0",
+  "digest": "eed437870eaadbafd5a8bbc8a9edcae1172fb8e88b0aa16be50146610f4b4e00",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -1173,11 +1173,11 @@
   ]
  },
  "daniele|2026-10-27|power_endurance|legs_maintenance_lunch": {
-  "digest": "d99f71fc3dd45d69295f49b8ee5a7610e8a57d44c0a941218c32ad474f3ce7e0",
+  "digest": "012a8c5ad0e5220672dcaf0f25014a84202046093fd0cbbb2c7c156e6f5f1d0b",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
-   "core_l_sit",
+   "l_sit_bars",
    "back_squat",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
@@ -1186,7 +1186,7 @@
   ]
  },
  "daniele|2026-10-27|power_endurance|treadmill_hiit_4x4": {
-  "digest": "68f1d27d1f23c9bf92dfb8988ee849a9abe1c3c467f74dd0d46d016d2e85f9a1",
+  "digest": "f97e82a42713956bd12ff819bd317f228a872532594494c3ca8aeef1f3534891",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1196,7 +1196,7 @@
   ]
  },
  "daniele|2026-10-27|power_endurance|upper_push_arms_lunch": {
-  "digest": "6c4aa7d9d38531439f53f1e21d90d773e455886595f4b9225661b079266b0e1a",
+  "digest": "8d109cc20533938d63c031c20f399ad4e2e9efda7d15d07436ffcd1824a8d20f",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1209,7 +1209,7 @@
   ]
  },
  "daniele|2026-11-10|performance|arms_shoulders_handstand_lunch": {
-  "digest": "849ca84249d2089b51c97ed011b97cc962f295d787f4bb3a69e51aed59d795f0",
+  "digest": "eed437870eaadbafd5a8bbc8a9edcae1172fb8e88b0aa16be50146610f4b4e00",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -1224,11 +1224,11 @@
   ]
  },
  "daniele|2026-11-10|performance|legs_maintenance_lunch": {
-  "digest": "d99f71fc3dd45d69295f49b8ee5a7610e8a57d44c0a941218c32ad474f3ce7e0",
+  "digest": "012a8c5ad0e5220672dcaf0f25014a84202046093fd0cbbb2c7c156e6f5f1d0b",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
-   "core_l_sit",
+   "l_sit_bars",
    "back_squat",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
@@ -1237,7 +1237,7 @@
   ]
  },
  "daniele|2026-11-10|performance|treadmill_hiit_4x4": {
-  "digest": "68f1d27d1f23c9bf92dfb8988ee849a9abe1c3c467f74dd0d46d016d2e85f9a1",
+  "digest": "f97e82a42713956bd12ff819bd317f228a872532594494c3ca8aeef1f3534891",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1247,7 +1247,7 @@
   ]
  },
  "daniele|2026-11-10|performance|upper_push_arms_lunch": {
-  "digest": "6c4aa7d9d38531439f53f1e21d90d773e455886595f4b9225661b079266b0e1a",
+  "digest": "8d109cc20533938d63c031c20f399ad4e2e9efda7d15d07436ffcd1824a8d20f",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1260,7 +1260,7 @@
   ]
  },
  "daniele|2026-11-17|performance|arms_shoulders_handstand_lunch": {
-  "digest": "849ca84249d2089b51c97ed011b97cc962f295d787f4bb3a69e51aed59d795f0",
+  "digest": "eed437870eaadbafd5a8bbc8a9edcae1172fb8e88b0aa16be50146610f4b4e00",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -1275,7 +1275,7 @@
   ]
  },
  "daniele|2026-11-17|performance|legs_maintenance_lunch": {
-  "digest": "a83ffdf01bcf3ef60c6f40f4e4e44c330b000cea99514a57df4f11b500688887",
+  "digest": "6340223151f29f154351425c4398f48d9bd5304e21e1aeea1fd9432cf988c849",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1288,7 +1288,7 @@
   ]
  },
  "daniele|2026-11-17|performance|treadmill_hiit_4x4": {
-  "digest": "68f1d27d1f23c9bf92dfb8988ee849a9abe1c3c467f74dd0d46d016d2e85f9a1",
+  "digest": "f97e82a42713956bd12ff819bd317f228a872532594494c3ca8aeef1f3534891",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1298,7 +1298,7 @@
   ]
  },
  "daniele|2026-11-17|performance|upper_push_arms_lunch": {
-  "digest": "93b7e28cf9376400b97a9d81d440c84997d64fffbda08464418f7e7cf281f50b",
+  "digest": "d769e82ac14ecc2825cfb09ed78eba59007e17118d364e67a94b21839cad7042",
   "exercise_ids": [
    "general_pulse_raise",
    "cable_woodchop",
@@ -1311,7 +1311,7 @@
   ]
  },
  "daniele|2026-12-01|deload|arms_shoulders_handstand_lunch": {
-  "digest": "e73ca4609c0b30233a0ecc44a7ca2760b12d6dab0e08f6c5e0804ecd71eb9dd9",
+  "digest": "1d2270647cc42b77b7896580efba1be759ef70fadafa684b99b1d1644e5635df",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -1326,11 +1326,11 @@
   ]
  },
  "daniele|2026-12-01|deload|legs_maintenance_lunch": {
-  "digest": "5040f933113988be90cf90b6b48a3d5620998889d9d1a57fe26be7e22710514c",
+  "digest": "2e6ca4b49c23b28ebeb933b11b01a36a2b1f385a0d694a9e55b7fadb9d3fb78a",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
-   "copenhagen_plank",
+   "l_sit_bars",
    "back_squat",
    "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
@@ -1339,7 +1339,7 @@
   ]
  },
  "daniele|2026-12-01|deload|treadmill_hiit_4x4": {
-  "digest": "11342d25d51446d8dae649c9c056d5b005427142aecb407ef2e437a54b948687",
+  "digest": "95f586e6e5feac85d3f39106448b3f6d3e3021666b7f6a2d8ccbe7cb52c3f8be",
   "exercise_ids": [
    "general_pulse_raise",
    "treadmill_hiit_4x4",
@@ -1349,7 +1349,7 @@
   ]
  },
  "daniele|2026-12-01|deload|upper_push_arms_lunch": {
-  "digest": "1dca4205c3e83b267e5482f58ed5d092e28b24b77a364c27aee2deb8fe22ebae",
+  "digest": "cb1a02aeae2fcc54a44843f599eb63e881b54c240eb0c82050df462ad5426260",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",

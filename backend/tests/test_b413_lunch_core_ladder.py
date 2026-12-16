@@ -64,11 +64,11 @@ DATES = ("2026-11-10", "2026-11-17")  # performance, two A/B weeks
 #: (session, block) → ladder_pin of the catalog (the Phase-1 family table, A2).
 PINS = {
     (ARMS, "core_lateral"): {"families": ["lateral"]},
-    (ARMS, "core_anti_extension"): {"families": ["compression_floor", "rollout"]},
-    (HIIT, "core_anti_extension"): {"families": ["rollout", "compression_floor"]},
+    (ARMS, "core_anti_extension"): {"families": ["compression_bars", "compression_floor", "rollout"]},
+    (HIIT, "core_anti_extension"): {"families": ["rollout", "compression_bars", "compression_floor"]},
     (HIIT, "core_lateral"): {"families": ["lateral"], "level_offset": -1},
     (LEGS, "core_anti_extension"): {"families": ["rollout"]},
-    (PUSH, "core_anti_extension"): {"families": ["compression_floor"]},
+    (PUSH, "core_anti_extension"): {"families": ["compression_bars", "compression_floor"]},
     # D287: the Z2 lunch. Two families no other lunch pins.
     (Z2, "core_anti_extension"): {"families": ["hollow_plank"]},
     (Z2, "core_posterior"): {"families": ["posterior_chain"]},

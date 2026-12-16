@@ -44,6 +44,7 @@ Allowed `equipment` values:
 - `bench` *(flat/incline bench for pressing and rows)*
 - `barbell` *(subtype; prefer `weight` unless strictly required)*
 - `rings` *(gymnastic rings)*
+- `parallel_bars` *(C288: parallel bars, dip bars or parallettes; required by `l_sit_bars`)*
 - `pinch_block` *(loadable pinch training block)*
 - `spraywall`
 - `board_kilter`

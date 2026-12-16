@@ -243,6 +243,59 @@
       ]
     },
     {
+      "family": "compression_bars",
+      "label": "L-sit on parallel bars",
+      "axis_default": "seconds",
+      "stimulus_ref": null,
+      "heavy_pull": false,
+      "heavy_pull_from_level": null,
+      "hanging": false,
+      "hanging_from_level": null,
+      "skill_family": false,
+      "lower_back_risk_from_level": null,
+      "floor_level_advanced": null,
+      "budget_group": "compression",
+      "eligibility": null,
+      "entry_seed": [
+        {
+          "test": "l_sit_hold_seconds",
+          "min": 20,
+          "level": 0,
+          "target_from_test": {
+            "factor": 0.5
+          }
+        }
+      ],
+      "gates": [],
+      "terminal": {
+        "kind": "load",
+        "load_step_kg_distal": 2.0
+      },
+      "variants": [],
+      "extras": [],
+      "sources": [
+        "https://gmb.io/l-sit/"
+      ],
+      "levels": [
+        {
+          "exercise_id": "l_sit_bars",
+          "axis": "seconds",
+          "sets": 3,
+          "band_ref": "hold",
+          "band": {
+            "lo": 10,
+            "hi": 30,
+            "step": 5
+          },
+          "advance_sessions": 1,
+          "rest_s": 90,
+          "equipment_skip": true,
+          "level_idx": 0
+        }
+      ],
+      "notes": "C288. Half of the max hold, 10-30 s; at 3x30 s the load goes up 2 kg (1 kg per ankle, ENGINEERING CONSTANT) and the hold restarts at 20 s."
+    },
+    {
       "family": "compression_hang",
       "label": "Hanging compression (knee raise → toes to bar)",
       "axis_default": "reps",

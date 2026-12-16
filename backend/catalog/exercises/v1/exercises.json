@@ -2008,6 +2008,59 @@
       ]
     },
     {
+      "id": "l_sit_bars",
+      "name": "L-Sit (Parallel Bars)",
+      "category": "core",
+      "time_min": 8,
+      "role": [
+        "accessory"
+      ],
+      "domain": [
+        "core"
+      ],
+      "pattern": "anti_extension",
+      "intensity_level": "medium",
+      "fatigue_cost": 5,
+      "recency_group": "core_compression",
+      "equipment_required": [
+        "parallel_bars"
+      ],
+      "location_allowed": [
+        "home",
+        "gym"
+      ],
+      "contraindications": [
+        "shoulder_sensitive"
+      ],
+      "prescription_defaults": {
+        "sets": 3,
+        "reps": null,
+        "work_seconds": 15,
+        "rest_between_reps_seconds": null,
+        "rest_between_sets_seconds": 90,
+        "notes": "Legs horizontal: stop the set when they drop. Any added load is ankle weights, total of both legs (+2 kg = 1 kg per leg)."
+      },
+      "stress_tags": {
+        "fingers": "none",
+        "elbow": "low",
+        "cns": "low",
+        "skin": "none"
+      },
+      "description": "L-sit hold on parallel bars, dip bars or parallettes. The hands sit above the hips, so there is room under the legs and the wrists stay neutral: the hip flexors and the trunk are the limit, not shoulder depression, wrist extension or hamstring length as on the floor.",
+      "cues": [
+        "Elbows locked, press the bars down: shoulders away from the ears",
+        "Legs straight and together, parallel to the floor",
+        "If the legs drop, end the set or bend the knees",
+        "Too hard: knees to the chest first, then one leg straight"
+      ],
+      "video_url": null,
+      "load_model": "bodyweight_only",
+      "phase_affinity": [
+        "base",
+        "power_endurance"
+      ]
+    },
+    {
       "id": "mobility_thoracic_shoulders_flow",
       "name": "Thoracic & Shoulder Mobility Flow",
       "category": "mobility",

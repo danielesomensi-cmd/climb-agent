@@ -317,6 +317,7 @@
       "notes": "Floor core before the handstand hold: hollow hold, the line the handstand needs; a tested athlete gets his L-sit or rollout ladder level instead (else his hollow ladder). No hanging, no front lever.",
       "ladder_pin": {
         "families": [
+          "compression_bars",
           "compression_floor",
           "rollout"
         ]

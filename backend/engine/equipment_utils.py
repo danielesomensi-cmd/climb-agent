@@ -61,6 +61,7 @@ KNOWN_EQUIPMENT_KEYS: frozenset[str] = frozenset({
     "treadmill",
     # accessories
     "band", "resistance_band", "rings", "foam_roller", "ab_wheel",
+    "parallel_bars",  # C288: parallel bars / dip bars / parallettes
     "campus_board",
 })
 

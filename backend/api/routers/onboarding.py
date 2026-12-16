@@ -93,6 +93,7 @@ EQUIPMENT_HOME = [
     {"id": "band", "label": "Assistance band", "description": "Elastic band for assistance or resistance"},
     {"id": "resistance_band", "label": "Resistance band", "description": "Elastic band for activation and prehab exercises"},
     {"id": "rings", "label": "Rings", "description": "Gymnastic rings for suspension exercises"},
+    {"id": "parallel_bars", "label": "Parallel bars", "description": "Parallel bars, dip bars or parallettes"},
     {"id": "foam_roller", "label": "Foam Roller", "description": "Roller for self-massage and myofascial release"},
     {"id": "ab_wheel", "label": "Ab Wheel", "description": "Abdominal wheel"},
     {"id": "pinch_block", "label": "Pinch Block", "description": "Block for pinch grip training"},
@@ -125,6 +126,7 @@ EQUIPMENT_GYM = [
     # --- Accessories ---
     {"id": "resistance_band", "label": "Resistance band", "description": "Elastic band for activation and prehab exercises"},
     {"id": "rings", "label": "Rings", "description": "Gymnastic rings for suspension exercises"},
+    {"id": "parallel_bars", "label": "Parallel bars", "description": "Parallel bars, dip bars or parallettes"},
     {"id": "foam_roller", "label": "Foam Roller", "description": "Roller for self-massage and myofascial release"},
     {"id": "ab_wheel", "label": "Ab Wheel", "description": "Abdominal wheel"},
 ]

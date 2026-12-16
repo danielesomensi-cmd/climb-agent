@@ -267,7 +267,9 @@ class TestTestedAthlete:
         fams = {ladder_of[e]["family"] if e in ladder_of else e for e in pool}
         picks = []
         for date in dates:
-            core = _by_block(_resolve(sid, _tested_state(date), phase))["core_rotation"]
+            # C288: the L-sit of the legs pool is the parallel-bars one.
+            st = _tested_state(date, [*WORK, "parallel_bars"])
+            core = _by_block(_resolve(sid, st, phase))["core_rotation"]
             eid = core["exercise_id"]
             picks.append(ladder_of[eid]["family"] if eid in ladder_of else eid)
         assert set(picks) == fams, picks

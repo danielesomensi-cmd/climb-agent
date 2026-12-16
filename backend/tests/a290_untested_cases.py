@@ -114,6 +114,11 @@ Pure data + one function, importable by the generator without pytest.
 
 C286 (one technique drill + finger ramp-up on the evening sessions) changed
 only the keys of the sessions it touches; every other key identical.
+
+C288 added ``l_sit_bars`` (equipment ``parallel_bars``). The digests were
+regenerated after diffing the raw resolver output (``p0_trace`` /
+``filter_trace`` stripped) against origin/main @ e91dca5: zero differences —
+only the catalog candidate counts moved.
 """
 
 from __future__ import annotations
