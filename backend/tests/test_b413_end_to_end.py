@@ -85,7 +85,7 @@ PUSH_LABELS = ("easy", "ok", None, "easy")
 #: seeds from the archive.
 LEVELS = {fam: dict(e) for fam, e in lg.DANIELE_LEVELS.items() if fam != "rollout"}
 
-DOSE_KEYS = ("exercise_id", "level_idx", "target", "sets")
+DOSE_KEYS = ("exercise_id", "level_idx", "target", "sets", "added_kg")
 
 
 def _monday() -> date:
@@ -510,7 +510,9 @@ def test_promotions_fire_in_performance(sim):
     """D5: performance no longer freezes the ladders — a family promoted
     during W1-W2 (the L-sit at the top of its band after "easy" / no rating)."""
     perf = [rec for rec in sim.lunches if rec["phase"] == "performance"]
-    assert any(rec["after"][f]["level_idx"] > rec["before"][f]["level_idx"]
+    # C288: on the bars the step past the top of the band is weight, not a level.
+    rank = lambda e: (e["level_idx"], e.get("added_kg") or 0)  # noqa: E731
+    assert any(rank(rec["after"][f]) > rank(rec["before"][f])
                for rec in perf for f in rec["before"] if f in rec["after"])
 
 
@@ -524,8 +526,10 @@ def test_ladders_never_go_down_and_freeze_in_deload(sim):
             p = prev.get(fam)
             if p is None:
                 continue
-            assert (d["level_idx"], d["target"] if d["level_idx"] == p["level_idx"] else 10**6) >= \
-                (p["level_idx"], p["target"] if d["level_idx"] == p["level_idx"] else 0), (day, fam, p, d)
+            # C288: on the bars a weight step restarts the hold lower — the
+            # weight ranks above the seconds, the level above both.
+            assert (d["level_idx"], d.get("added_kg") or 0, d["target"]) >= (
+                p["level_idx"], p.get("added_kg") or 0, p["target"]) or d["level_idx"] > p["level_idx"], (day, fam, p, d)
             if day >= deload_start:
                 assert (d["level_idx"], d["target"]) == (p["level_idx"], p["target"]), (day, fam, p, d)
         prev = doses
@@ -534,7 +538,7 @@ def test_ladders_never_go_down_and_freeze_in_deload(sim):
                for f in first), "the ladders moved over the four weeks"
     # The deload lunches show one set fewer than the ladder dose.
     deload_arms = sim.shown[(_day(3, 0), ARMS)]
-    lsit = last["compression_floor"]
+    lsit = last["compression_bars"]  # C288: the Work gym has parallel bars
     assert any(ex == lsit["exercise_id"] and sets == lsit["sets"] - 1 for ex, sets, _, _ in deload_arms), \
         deload_arms
 

@@ -246,6 +246,7 @@ Le **16 scale** stanno in `backend/catalog/progressions/v1/bw_ladders.json` (liv
 | Famiglia | Livelli (dal più facile) | Partenza indicata da BW per Daniele |
 |---|---|---|
 | Compressione a terra | `tuck_l_sit` → `one_leg_l_sit` → `core_l_sit` → `straddle_l_sit` → `v_sit_45` → `v_sit` (terminale `weighted_l_sit`) | L-sit 60 s: `straddle_l_sit` 3×20 s. Dal V-sit serve `compression_pulses` nel blocco |
+| L-sit alle parallele (C288) | `l_sit_bars` 10-30 s; a 3×30 s +2 kg (1 kg per caviglia) e si riparte da 20 s | L-sit 60 s: 3×30 s a corpo libero, poi 3×20 s +2 kg. Nei pranzi viene prima della scala a terra, dove la palestra ha le parallele fra gli attrezzi |
 | Compressione appesi | `hanging_knee_raise` → `hanging_leg_raise_horizontal` (a 90°) → `knees_to_elbows` → `toes_to_bar` (`hanging_leg_raise` del catalogo arriva alla sbarra: conta come `toes_to_bar`) (poi eccentrica 3 s, 5 s, poi `weighted_hanging_leg_raise` +1 kg) | storico T2B: eccentrica, poi +1 kg alle caviglie |
 | Rollout | `ab_wheel_rollout` → `ring_fallout` → `ab_wheel_rollout_standing_wall` → `ab_wheel_rollout_standing_eccentric` → `ab_wheel_rollout_standing` | `ring_fallout` 3×6 (anelli all'altezza del ginocchio). In piedi solo manuale (zona lombare) |
 | Dragon flag (panca) | `bench_hip_lift` → `candlestick_hold` → `dragon_flag_tuck_negative` → `dragon_flag_tuck` → straddle neg. → straddle → neg. → `dragon_flag` | `dragon_flag_tuck_negative` 3×4 da 5 s al posto di `v_up` |

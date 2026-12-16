@@ -93,6 +93,7 @@
       "ladder_pin": {
         "families": [
           "rollout",
+          "compression_bars",
           "compression_floor"
         ]
       },

@@ -100,6 +100,12 @@ record-only), copied by the resolver with the other attributes. Same ids, same
 order, same doses. Checked under pytest: ``compute()`` on the catalog with
 that attribute removed — byte-identical to origin/main @ 13b6c9f — gives back
 the previous fixture key for key.
+
+C288 added ``parallel_bars`` to the Work gym: the 24 ``daniele`` keys moved.
+Raw output diffed against origin/main @ e91dca5 (traces stripped): 19 keys
+differ only in ``context.available_equipment``; the 5 ``legs_maintenance_lunch``
+keys resolve the core rotation to ``l_sit_bars`` (the A/B pool now names it
+instead of ``core_l_sit``).
 """
 
 from __future__ import annotations
@@ -115,7 +121,8 @@ LUNCHES = ("arms_shoulders_handstand_lunch", "treadmill_hiit_4x4", "legs_mainten
 
 #: Daniele's lunch gym "Work" (gym_id 3c7f08e0 in production).
 WORK = ["barbell", "cable_machine", "leg_press", "bench", "dumbbell", "pullup_bar", "weight",
-        "resistance_band", "rings", "ab_wheel", "foam_roller", "treadmill"]
+        "resistance_band", "rings", "ab_wheel", "foam_roller", "treadmill",
+        "parallel_bars"]  # C288
 
 #: (date, phase) — one date per phase, inside that phase of the profiles'
 #: macrocycle (base predates the test: the date is a strength one, the

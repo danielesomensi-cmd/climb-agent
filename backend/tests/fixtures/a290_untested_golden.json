@@ -1,6 +1,6 @@
 {
  "no_tests_onboarding_baselines|2026-10-05|limit_boulder_gym": {
-  "digest": "031ea6156e8766196a8b7289553b1b6367648c5b24732c78a9ad11394f6f691c",
+  "digest": "96ffcf7a476ef5650d1a9729a2db9a3538079e22cd358b2d407cd3aa06fc45a2",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -20,7 +20,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-06|pulling_strength_gym": {
-  "digest": "63c3331f501cb80e61b559eeaff72671aff5bf7fa27dc6c74eece3f9b2d39442",
+  "digest": "f8022fade2ae29e1bdf5466a225f834229d8965671ed3ccd4063e46034afecfb",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -37,7 +37,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-07|power_contact_gym": {
-  "digest": "d101a9d6250cbd238aff146f4de9f0704c3bda665475bce0c1a399ab557323f7",
+  "digest": "8d04729a17b0446987ebf13c8472571e9a0e7767c9cd38ec502bd28f0fb80735",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -57,7 +57,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-09|strength_long": {
-  "digest": "55757e4c2b4b5f85d9b0d0795c493b2763439db9c24d16ad20eb88ea8bda9a87",
+  "digest": "ccf165d4eb67a77f40b495104f2ab5e1a7b64426520d00a8a6c4db3909976bc7",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -77,7 +77,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-11|finger_maintenance_home": {
-  "digest": "09fcc2d668221a161632204d8734b427505c08739e5d1e813d92abb9d6532b56",
+  "digest": "c8a1feb42d8ac90640195234318909232392684856b388519a5302cc1af2dfe3",
   "exercise_ids": [
    "finger_recruitment_pulls",
    "hang_rampup_progressive",
@@ -92,7 +92,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-13|finger_strength_home": {
-  "digest": "ffb3dd1d54982728df20714340775efe45edf9283f3f0ca16646d8d84d250ffc",
+  "digest": "24d9429e0f095ee76c0497d2fec694c1565e9979fba3da3618c171e49d8a8788",
   "exercise_ids": [
    "finger_recruitment_pulls",
    "finger_warmup_generic",
@@ -107,7 +107,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-15|limit_boulder_gym": {
-  "digest": "0c302b4bc589daecb800104dad7932800baf0ed811917dac03235b2fa3615d41",
+  "digest": "b5e17db9f43575f18cf298ddebd5f1ca259fdc16cc210f3e2b980576ec3170e1",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -127,7 +127,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-17|boulder_circuit_gym": {
-  "digest": "ffa2bb24467587ebaabb3a7264e80984fb775719ae10d718e5c4b2385d006b6b",
+  "digest": "d7c50a29b76526908fa635420d5144636a5be812c2dc5238e601c77d032948ab",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -146,7 +146,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-20|finger_strength_home": {
-  "digest": "0618d23c3f151d22e83e250f286cffdead0e9b1fc60737e1f7b9d8730e179607",
+  "digest": "8301cbb9a79698984c53b867879f0f91bb5fff36b5442f3a5447476c8c2e1e2c",
   "exercise_ids": [
    "finger_recruitment_pulls",
    "warmup_repeaters_large",
@@ -161,7 +161,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-22|power_endurance_gym": {
-  "digest": "9397ba7a44ffecefc27975016c174257f9f38a07e842acacec9df449c6fcb0d5",
+  "digest": "e85512ba0e63364c3921b2911c1858da2fc7700d33ecb48af8ebbb65a74d9f18",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -181,7 +181,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-24|strength_long": {
-  "digest": "9ba662a9f49ef0d1305a22a8a566b475043acbccc509d96f4fe0e646a9485b95",
+  "digest": "84726ed9ad8093c04250cbbdf1bdb3c69fb1d0518f448fba8fce3ac2c575d46a",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",

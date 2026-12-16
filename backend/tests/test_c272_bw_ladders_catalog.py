@@ -43,6 +43,8 @@ PRE_EXISTING_LEVELS = {
     "copenhagen_plank", "back_extension", "pallof_press", "windshield_wipers", "incline_pushup", "pushup",
     "ring_pushup", "pike_pushup", "handstand_pushup_wall", "dip", "pullup", "l_sit_pullup", "archer_pullup",
     "one_arm_pullup_assisted", "nordic_curl",
+    # C288: engine-selectable from the start, only where the gym has parallel bars.
+    "l_sit_bars",
 }
 
 
@@ -89,8 +91,8 @@ def _all_refs(doc) -> set:
 # ---------------------------------------------------------------------------
 
 class TestLadderFile:
-    def test_sixteen_families_and_three_technique_ladders(self, ladders):
-        assert len(ladders["families"]) == 16
+    def test_seventeen_families_and_three_technique_ladders(self, ladders):
+        assert len(ladders["families"]) == 17  # C288: +compression_bars
         assert [t["ladder"] for t in ladders["technique_ladders"]] == ["feet", "positions", "falls"]
         assert [lv["level"] for lv in ladders["technique_ladders"][2]["levels"]] == ["F1", "F2", "F3"]
 
