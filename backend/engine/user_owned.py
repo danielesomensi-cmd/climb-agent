@@ -159,15 +159,31 @@ def slot_emptied(records: List[dict]) -> set:
             if r.get("slot") and not r.get("owned")}
 
 
-def removed_slots(records: List[dict]) -> set:
-    """B424: ``(date, slot)`` pairs ``remove_session`` took a session out of,
-    the user's own sessions included. A key re-schedule (A294 / A315) never
-    goes back there: deleting tonight's key session used to put the same
-    session straight back in the slot it had just left, at every attempt.
-    Unlike :func:`slot_emptied` it covers owned sessions and leaves out move
-    sources and overrides; a legacy record with no slot is read by id only."""
-    return {(str(r["date"])[:10], r["sat_in"]) for r in records
-            if r.get("kind") == "removed" and r.get("sat_in")}
+def vacated_slots(records: List[dict], stimulus_ids: Any = ()) -> set:
+    """B424: ``(date, slot)`` pairs a key re-schedule (A294 / A315) never goes
+    back to, because the user has just taken a session out of them:
+
+    - every slot of a ``remove_session``, the user's own sessions included
+      (unlike :func:`slot_emptied`) — deleting tonight's key session used to
+      put the same session straight back there, at every attempt;
+    - the source of a ``move_session`` when what left it was this stimulus
+      (*stimulus_ids*: its session ids) or a custom (its id names no
+      stimulus): moving tonight's key session to a day already gone left a
+      copy behind. Any other move source stays usable — swapping two sessions.
+
+    A legacy removal with no slot on record is read by id only (the caller)."""
+    out = set()
+    for r in records:
+        if r.get("kind") == "removed":
+            slot = r.get("sat_in")
+        elif r.get("kind") == "moved" and (
+                r.get("ref") in stimulus_ids or str(r.get("ref") or "").startswith("custom_")):
+            slot = r.get("slot")
+        else:
+            continue
+        if slot:
+            out.add((str(r["date"])[:10], slot))
+    return out
 
 
 def removed_refs(plan: Mapping[str, Any]) -> List[Tuple[str, Optional[str], Optional[str]]]:

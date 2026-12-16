@@ -491,6 +491,13 @@ export function alertMessagesFor(
 }
 
 /**
+ * B424: one id for the toast of what the user's last action tripped. A new
+ * action replaces it, and the Move dialog closes it: long, on top for 10 s, it
+ * covered the first slots and took their taps.
+ */
+export const ACTION_ALERT_TOAST = "action-alerts";
+
+/**
  * The toast after a user action that went through with alerts (quick-add,
  * override): the action is applied as asked; this only says what to watch.
  * Null when there is nothing to say.

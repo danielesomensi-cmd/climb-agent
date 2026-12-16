@@ -44,7 +44,13 @@ export function removeSessionEvent(date: string, sessionId: string, slot?: strin
   return { event_type: "remove_session", date, session_ref: sessionId, ...(slot ? { slot } : {}) };
 }
 
+/**
+ * B424: `session_ref` names the session — the slot alone took the first of two
+ * sessions stacked in it (a generated one on top of the plan): the wrong one
+ * moved, or a done one there refused the move.
+ */
 export function moveSessionEvent(data: {
+  session_ref?: string;
   from_date: string;
   from_slot: string;
   to_date: string;

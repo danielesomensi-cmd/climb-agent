@@ -27,6 +27,16 @@ describe("freeMoveSlots", () => {
     expect(out).toEqual(["2026-10-05 morning", "2026-10-06 morning", "2026-10-06 lunch"]);
   });
 
+  it("B424 — with today, the days already gone come last", () => {
+    const p = plan([
+      { date: "2026-12-15", sessions: [s({ slot: "lunch" }), s({ slot: "evening" })] },
+      { date: "2026-12-16", sessions: [s({ slot: "lunch", status: "done" }), s({ slot: "evening" })] },
+      { date: "2026-12-18", sessions: [s({ slot: "morning" }), s({ slot: "lunch" })] },
+    ]);
+    const out = freeMoveSlots(p, "2026-12-16", "evening", "2026-12-16").map((x) => `${x.date} ${x.slot}`);
+    expect(out).toEqual(["2026-12-16 morning", "2026-12-18 evening", "2026-12-15 morning"]);
+  });
+
   it("tolerates a day without sessions and an empty plan", () => {
     expect(freeMoveSlots(plan([{ date: "2026-10-07", sessions: undefined as never }]), "x", "y")).toHaveLength(3);
     expect(freeMoveSlots({ weeks: [] } as unknown as WeekPlan, "x", "y")).toEqual([]);

@@ -136,7 +136,7 @@ class TestProposals:
         for a in st["week_plans"][WS]["adaptations"]:
             for k in ("removed_slot", "removed_owned"):
                 (a.get("event") or {}).pop(k, None)
-        assert uo.removed_slots(uo.removal_records(st["week_plans"][WS])) == set()
+        assert uo.vacated_slots(uo.removal_records(st["week_plans"][WS])) == set()
         assert all(p["date"] != FRI for p in ks.compute_key_status(st, TODAY)["proposals"])
 
     def test_the_removal_of_another_stimulus_frees_the_rest_of_the_day(self):
@@ -151,10 +151,55 @@ class TestProposals:
         assert [(p["date"], p["slot"]) for p in props if "finger_max" in p["keys"]] == [(FRI, "evening")]
 
 
-def test_moves_are_not_removals():
-    """The source of a move keeps its reading (a swap may use it)."""
-    plan = apply_events(_state()["week_plans"][WS], [
-        {"event_type": "move_session", "from_date": FRI, "from_slot": "evening", "to_date": SUN, "to_slot": "lunch"}],
-        today=TODAY)
-    assert uo.removed_slots(uo.removal_records(plan)) == set()
-    assert (FRI, "evening") in uo.slot_emptied(uo.removal_records(plan))
+class TestMoves:
+    """Daniele, same evening: «guarda che non mi fa spostare neanche nello slot
+    libero, non vorrei che le sessioni custom non mi permetta di spostarle»."""
+
+    MON, WED = "2026-10-05", "2026-10-07"
+
+    def _move(self, frm, to, slot="evening", to_slot="evening", **kw):
+        return {"event_type": "move_session", "from_date": frm, "from_slot": slot,
+                "to_date": to, "to_slot": to_slot, **kw}
+
+    def test_a_key_session_moved_to_a_past_day_leaves_no_copy(self, save):
+        """The first slots of the dialog were days already gone: there a planned
+        session pays no debt, and A315 put a copy back where it had left."""
+        body = _post(save(_evening_only(_state())), self._move(FRI, self.MON, to_slot="morning"))
+        assert _ids(body["week_plan"], self.MON)[0] == ("morning", "strength_long")
+        assert _ids(body["week_plan"], FRI) == []
+        assert all((a["date"], a["slot"]) != (FRI, "evening") for a in body["auto_reschedules"])
+
+    @pytest.mark.parametrize("to_day,to_slot", [
+        (TODAY, "evening"), (FRI, "morning"), (FRI, "lunch"), (SAT, "lunch"), (SUN, "morning")])
+    def test_a_custom_moves_to_any_free_slot(self, save, to_day, to_slot):
+        st = _evening_only(_state())
+        s = _day(st["week_plans"][WS], FRI)["sessions"][0]
+        s.update(session_id="custom_cs_x", is_custom=True, custom_session_id="cs_x", name="Max", status="planned",
+                 constraints_applied=["custom_add"],
+                 exercises=[{"exercise_id": "max_hang_7s", "sets": 5, "work_seconds": 7},
+                            {"exercise_id": "weighted_pullup", "sets": 4, "reps": 3}])
+        body = _post(save(st), self._move(FRI, to_day, to_slot=to_slot, session_ref="custom_cs_x"))
+        assert (to_slot, "custom_cs_x") in _ids(body["week_plan"], to_day)
+        assert ("evening", "custom_cs_x") not in _ids(body["week_plan"], FRI)
+        moved = next(x for x in _day(body["week_plan"], to_day)["sessions"] if x["session_id"] == "custom_cs_x")
+        assert [e["exercise_id"] for e in moved["exercises"]] == ["max_hang_7s", "weighted_pullup"]
+        assert (FRI, "evening") not in {(a["date"], a["slot"]) for a in body["auto_reschedules"]}
+
+    def test_with_the_id_the_right_one_of_two_moves(self, save):
+        """Two sessions in one slot (a generated one stacks on the plan): the
+        slot alone takes the first, so the app sends the id too."""
+        st = _evening_only(_state())
+        _day(st["week_plans"][WS], FRI)["sessions"].insert(0, {
+            "slot": "evening", "session_id": "generated_core", "is_custom": True, "status": "done",
+            "exercises": [], "tags": {"hard": False, "finger": False}})
+        body = _post(save(st), self._move(FRI, TODAY, session_ref="strength_long"))
+        assert ("evening", "strength_long") in _ids(body["week_plan"], TODAY)
+        assert _ids(body["week_plan"], FRI) == [("evening", "generated_core")]
+
+    def test_the_source_of_another_stimulus_stays_usable(self):
+        """A swap: what left the slot is not the key that may land there."""
+        plan = apply_events(_state()["week_plans"][WS], [self._move(FRI, SUN, to_slot="lunch")], today=TODAY)
+        recs = uo.removal_records(plan)
+        assert uo.vacated_slots(recs, {"technique_focus_gym"}) == set()
+        assert uo.vacated_slots(recs, {"strength_long"}) == {(FRI, "evening")}
+        assert (FRI, "evening") in uo.slot_emptied(recs)

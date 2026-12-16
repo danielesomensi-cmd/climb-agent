@@ -65,7 +65,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { invalidateFreeSessionHistory, invalidateOutdoor } from "@/lib/invalidation";
 import { writeLastDestination } from "@/lib/last-destination";
 import { siblingsOf, writeWeekCache, type WeekSiblings } from "@/lib/week-cache";
-import { alertMessagesFor, describeActionAlerts } from "@/lib/week-alerts";
+import { alertMessagesFor, ACTION_ALERT_TOAST, describeActionAlerts } from "@/lib/week-alerts";
 import {
   buildDialogFeedbackItems,
   extractFeedbackExercises,
@@ -98,7 +98,7 @@ import type { WeekPlan, DayPlan, OutdoorSpot, OutdoorSession, OutdoorDayType, Ou
 import { boulderGradeSystemOf } from "@/lib/gradeUtils";
 import { withFeedbackContract, type MeasureValues } from "@/lib/measured-feedback";
 import { hasOtherActivity } from "@/lib/other-activity";
-import { completeOtherActivityEvent, removeOtherActivityEvent, removeOutdoorEvent, removeSessionEvent, undoOtherActivityEvent, undoOutdoorEvent } from "@/lib/week-events";
+import { completeOtherActivityEvent, moveSessionEvent, removeOtherActivityEvent, removeOutdoorEvent, removeSessionEvent, undoOtherActivityEvent, undoOutdoorEvent } from "@/lib/week-events";
 
 /** Full weekday names */
 const WEEKDAY_FULL: Record<number, string> = {
@@ -789,7 +789,7 @@ function TodayContent() {
       // the alerts that involve it are a heads-up, never an error (an error
       // here used to hide the whole plan behind a red box).
       const alert = describeActionAlerts(result.warnings, "Changed");
-      if (alert) toast(alert.title, { description: alert.description, duration: 10000 });
+      if (alert) toast(alert.title, { id: ACTION_ALERT_TOAST, description: alert.description, duration: 10000 });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to update plan");
     } finally {
@@ -822,7 +822,7 @@ function TodayContent() {
       });
       updateWeekCache(result.week_plan, siblingsOf(result));
       const alert = describeActionAlerts(result.warnings);
-      if (alert) toast(alert.title, { description: alert.description, duration: 10000 });
+      if (alert) toast(alert.title, { id: ACTION_ALERT_TOAST, description: alert.description, duration: 10000 });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Failed to add session";
       if (msg.includes("already occupied")) {
@@ -864,7 +864,7 @@ function TodayContent() {
           showAutoReschedules(result.auto_reschedules, runWeekEvents);
           // A301: the custom goes in as built; what it trips is an alert.
           const alert = describeActionAlerts(alertMessagesFor(result.guard_warnings, event.target_date, event.slot, result.week_plan));
-          if (alert) toast(alert.title, { description: alert.description, duration: 10000 });
+          if (alert) toast(alert.title, { id: ACTION_ALERT_TOAST, description: alert.description, duration: 10000 });
         } catch (e) {
           const msg = e instanceof Error ? e.message : "Failed to add custom session";
           if (msg.includes("already occupied")) {
@@ -914,13 +914,13 @@ function TodayContent() {
     try {
       const result = await applyEvents({
         events: [
-          {
-            event_type: "move_session",
+          moveSessionEvent({
+            session_ref: moveSession.sessionId,
             from_date: moveSession.date,
             from_slot: moveSession.slot,
             to_date: data.to_date,
             to_slot: data.to_slot,
-          },
+          }),
         ],
         week_plan: weekPlan,
       });
@@ -928,7 +928,7 @@ function TodayContent() {
       showAutoReschedules(result.auto_reschedules, runWeekEvents);
       // A301: the move is applied as asked; what it trips is an alert.
       const alert = describeActionAlerts(alertMessagesFor(result.guard_warnings, data.to_date, data.to_slot, result.week_plan), "Moved");
-      if (alert) toast(alert.title, { description: alert.description, duration: 10000 });
+      if (alert) toast(alert.title, { id: ACTION_ALERT_TOAST, description: alert.description, duration: 10000 });
     } catch (e) {
       // A301: a refused move (422 — e.g. onto a done or skipped slot) is a
       // toast; the page keeps showing the week instead of an error screen.

@@ -31,4 +31,8 @@ describe.each(PAGES)("/%s", (page) => {
   it.each(HANDLERS)("%s announces the automatic re-schedules", (name) => {
     expect(handlerBody(source, name)).toContain("showAutoReschedules(result.auto_reschedules, runWeekEvents)");
   });
+
+  it("a move names the session, not only its slot", () => {
+    expect(handlerBody(source, "handleMoveApply")).toContain("session_ref: moveSession.sessionId");
+  });
 });

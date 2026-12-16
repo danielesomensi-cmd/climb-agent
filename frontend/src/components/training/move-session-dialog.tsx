@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +12,9 @@ import {
 import { Button } from "@/components/ui/button";
 import type { WeekPlan } from "@/lib/types";
 import { formatDateShort } from "@/lib/format";
+import { localToday } from "@/lib/key-sessions";
 import { slotLabel } from "@/lib/slot-label";
+import { ACTION_ALERT_TOAST } from "@/lib/week-alerts";
 
 interface MoveSessionDialogProps {
   open: boolean;
@@ -39,13 +42,18 @@ const WEEKDAY_LABELS: Record<string, string> = {
  * The slots a session can be moved onto. A slot is free only when it holds no
  * session at all: a done or skipped session still occupies it — since A301 the
  * backend refuses a move onto it with a 422 (past sessions are immutable).
+ *
+ * B424: with `today`, the days from today on come first and the days already
+ * gone last — they used to open the list, so "the first free slot" was a past
+ * Monday morning.
  */
 export function freeMoveSlots(
   weekPlan: WeekPlan,
   fromDate: string,
   fromSlot: string,
+  today?: string,
 ): { date: string; weekday: string; slot: string }[] {
-  return (weekPlan.weeks[0]?.days ?? [])
+  const all = (weekPlan.weeks[0]?.days ?? [])
     .flatMap((day) =>
       SLOTS.filter((slot) => !(day.sessions ?? []).some((s) => s.slot === slot)).map((slot) => ({
         date: day.date,
@@ -54,6 +62,8 @@ export function freeMoveSlots(
       })),
     )
     .filter((s) => !(s.date === fromDate && s.slot === fromSlot));
+  if (!today) return all;
+  return [...all.filter((s) => s.date >= today), ...all.filter((s) => s.date < today)];
 }
 
 export function MoveSessionDialog({
@@ -69,7 +79,14 @@ export function MoveSessionDialog({
 }: MoveSessionDialogProps) {
   const [selected, setSelected] = useState<{ date: string; slot: string } | null>(null);
 
-  const freeSlots = freeMoveSlots(weekPlan, fromDate, fromSlot);
+  // B424: the alert of the previous move sat on the first slots and took the taps.
+  useEffect(() => {
+    if (open) toast.dismiss(ACTION_ALERT_TOAST);
+  }, [open]);
+
+  const today = localToday();
+  const freeSlots = freeMoveSlots(weekPlan, fromDate, fromSlot, today);
+  const firstPastDate = freeSlots.find((s) => s.date < today)?.date;
 
   // Group by day
   const grouped = new Map<string, typeof freeSlots>();
@@ -95,7 +112,7 @@ export function MoveSessionDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
+      <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Move session</DialogTitle>
           <p className="text-sm text-muted-foreground">
@@ -103,7 +120,7 @@ export function MoveSessionDialog({
           </p>
         </DialogHeader>
 
-        <div className="space-y-3 py-2">
+        <div className="min-h-0 space-y-3 overflow-y-auto py-2">
           {freeSlots.length === 0 ? (
             <p className="text-sm text-muted-foreground italic py-4 text-center">
               No free slots available this week.
@@ -114,6 +131,9 @@ export function MoveSessionDialog({
               const dayLabel = WEEKDAY_LABELS[weekday.toLowerCase()] ?? weekday;
               return (
                 <div key={date} className="space-y-1">
+                  {date === firstPastDate && (
+                    <p className="border-t border-border pt-3 text-xs text-muted-foreground">Earlier this week</p>
+                  )}
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     {dayLabel} — {formatDateShort(date)}
                   </p>
@@ -128,7 +148,7 @@ export function MoveSessionDialog({
                           className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
                             isSelected
                               ? "border-primary bg-primary/10 text-primary font-medium"
-                              : "border-muted text-muted-foreground hover:border-primary/40"
+                              : "border-border text-foreground hover:border-primary/40"
                           }`}
                           onClick={() => setSelected({ date: s.date, slot: s.slot })}
                         >
