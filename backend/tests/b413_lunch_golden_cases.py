@@ -133,6 +133,15 @@ carry; ``intermediate`` ``finger_endurance_short`` plank → front lever
 one-leg). Same block-by-block check (ladder on): only the core instance and
 ``session_load_score`` (27 keys) move. The ``daniele`` lunches have no such block
 (their core is ``ladder_pin`` or a two-exercise ``ab_pool``): unchanged.
+
+C291 (no push-up at the end of the climbing sessions: ``antagonist_push``
+removed from ``antagonist_prehab``) changed 60 keys: the 15 sessions with the
+template × ``advanced`` / ``intermediate`` × the two C272 slots. ``compute()``
+first gave back the fixture of origin/main @ 1cb02e5 byte for byte. Each key
+loses its push-up instance (``pike_pushup`` 28, ``pushup`` 32) and its
+``blocks`` entry, ``session_load_score`` −6; every other instance identical
+(only the ``instance_id`` suffix after it shifts). The 24 ``daniele`` lunch keys
+are unchanged.
 """
 
 from __future__ import annotations

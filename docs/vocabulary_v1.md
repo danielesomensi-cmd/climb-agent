@@ -276,7 +276,6 @@ Allowed `pattern` values:
 - `pull_vertical`
 - `pull_horizontal`
 - `push`
-- `push_up` *(C290, always listed after `push`: the push-up shapes the antagonist block selects — `pushup`, `ring_pushup`, `ring_pushup_rto`, `pike_pushup`, `elevated_pike_pushup`. Not on the incline push-up (a regression, too easy as the antagonist of an athlete without a ladder) nor on the handstand push-up (high intensity, elbows): a template block has no equipment or load filter, and this tag keeps it on unloaded push-ups for every athlete)*
 - `hinge`
 - `squat`
 - `lunge` *(unilateral lunge patterns: reverse lunge, forward lunge, split stance)*
@@ -1107,7 +1106,7 @@ Sessions live in `backend/catalog/sessions/v1/`. Each produces a full resolved s
 
 Module templates live in `backend/catalog/templates/v1/`. These are reusable blocks composed into session templates.
 
-- `antagonist_prehab` *(C290, D291-10: `antagonist_push` is no longer pinned on `pushup` — role accessory, pattern `push_up`, `rotation: ab` with `ab_pool` [pushup, ring_pushup, pike_pushup]: a tested athlete alternates two of them week by week (per session) and the A298 ladder stage doses them at his level; an untested athlete gets a free pick among the `push_up` exercises his equipment allows)*
+- `antagonist_prehab` *(C291, Daniele 2026-12-17: one block only, `shoulder_prehab` (`rotation: ab`). The `antagonist_push` block — a `pushup` pin until C290, then the C290 A/B push-up rotation on the `push_up` pattern — was removed together with that pattern: the climbing sessions end without push-ups; the antagonist push lives in the push lunches (`upper_push_arms_lunch`) and in `upper_body_weights`)*
 - `cooldown_stretch`
 - `core_short`
 - `core_standard`

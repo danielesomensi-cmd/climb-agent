@@ -126,6 +126,13 @@ pattern ``push_up`` (A/B for tested athletes; for these untested ones the free
 P0 pick) with a new note — 6 keys pick ``pike_pushup``, 2 keep ``pushup``
 (note and ``picked_by`` only). Diffed block by block against the B426 tree:
 no other block moved.
+
+C291 (Daniele, 2026-12-17) removed that block: the same 8 digests changed.
+``compute()`` first gave back the fixture of origin/main @ 1cb02e5 byte for byte
+(both week_plan modes equal). Each key loses its push-up instance
+(``pike_pushup`` 6, ``pushup`` 2) and its ``blocks`` entry,
+``session_load_score`` −6; block by block every other instance is identical
+(only the ``instance_id`` suffix of the rows after it shifts by one).
 """
 
 from __future__ import annotations

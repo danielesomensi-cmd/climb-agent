@@ -323,7 +323,7 @@ class TestTestedAthlete:
         r = _resolve("upper_push_arms_lunch", _untested_state(EQUIPMENT_SETS["c274_work"], "2026-10-16"), "base")
         push = _by_block(r)["push_bodyweight"]
         pattern = catalog[push["exercise_id"]]["pattern"]
-        assert "push" in (pattern if isinstance(pattern, list) else [pattern])  # C290: push_up tag
+        assert "push" in (pattern if isinstance(pattern, list) else [pattern])  # a string or a list (C290 / C291)
         assert push["exercise_id"] not in {"bench_press", "dumbbell_bench_press", "dip", "weighted_dip"}
 
     @pytest.mark.parametrize("sid", STRENGTH_LUNCH)

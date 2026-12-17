@@ -72,9 +72,10 @@ class TestBaselineSessionUnderTest(unittest.TestCase):
         self.assert_selected(out, "finger_max_strength.cooldown_prehab_light")
         # Core standard template
         self.assert_selected(out, "core_standard.core_main")
-        # Antagonist prehab template
-        self.assert_selected(out, "antagonist_prehab.antagonist_push")
+        # Antagonist prehab template — C291: shoulder prehab only, no push-up block
         self.assert_selected(out, "antagonist_prehab.shoulder_prehab")
+        self.assertNotIn("antagonist_prehab.antagonist_push",
+                         {b["block_uid"] for b in out["resolved_session"]["blocks"]})
         # Cooldown stretch template
         self.assert_selected(out, "cooldown_stretch.forearm_wrist")
         self.assert_selected(out, "cooldown_stretch.hip_flexibility")

@@ -502,8 +502,9 @@ def test_ab_alternates_within_the_week_and_flips_next_week():
     wk1 = _plan([("2026-10-05", "strength_long", "home", None), ("2026-10-08", "strength_long", "home", None)])
     a = _resolve(st, "strength_long", "2026-10-05", week_plan=wk1)
     b = _resolve(st, "strength_long", "2026-10-08", week_plan=wk1)
-    # A pair block: A then B (week_idx 2 → (2 + 0) % 2, (2 + 1) % 2).
-    pa_, pb_ = _rot(a, "antagonist_prehab.antagonist_push"), _rot(b, "antagonist_prehab.antagonist_push")
+    # A pair block: A then B (week_idx 2 → (2 + 0) % 2, (2 + 1) % 2). C291: the
+    # antagonist push-up block is gone, the shoulder prehab is the pair block left.
+    pa_, pb_ = _rot(a, "antagonist_prehab.shoulder_prehab"), _rot(b, "antagonist_prehab.shoulder_prehab")
     assert (pa_["ab_slot"], pb_["ab_slot"]) == ("A", "B") and "ab_cycle" not in pa_
     assert pa_["ab_pair"] == pa_["ab_group"] and len(pa_["ab_group"]) == 2
     # A339: the core block cycles on three — (2 + 0) % 3 = C, (2 + 1) % 3 = A.

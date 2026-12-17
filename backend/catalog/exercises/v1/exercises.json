@@ -1654,10 +1654,7 @@
       "domain": [
         "strength_general"
       ],
-      "pattern": [
-        "push",
-        "push_up"
-      ],
+      "pattern": "push",
       "intensity_level": "medium",
       "fatigue_cost": 4,
       "recency_group": "pushup_variants",
@@ -1710,10 +1707,7 @@
         "strength_general",
         "handstand_skill"
       ],
-      "pattern": [
-        "push",
-        "push_up"
-      ],
+      "pattern": "push",
       "intensity_level": "medium",
       "fatigue_cost": 4,
       "recency_group": "pushup_variants",
@@ -3552,10 +3546,7 @@
       "domain": [
         "strength_general"
       ],
-      "pattern": [
-        "push",
-        "push_up"
-      ],
+      "pattern": "push",
       "intensity_level": "medium",
       "fatigue_cost": 5,
       "recency_group": "pushup_variants",
@@ -17083,10 +17074,7 @@
       "domain": [
         "strength_general"
       ],
-      "pattern": [
-        "push",
-        "push_up"
-      ],
+      "pattern": "push",
       "intensity_level": "high",
       "fatigue_cost": 5,
       "recency_group": "push_horizontal",
@@ -17197,10 +17185,7 @@
         "strength_general",
         "handstand_skill"
       ],
-      "pattern": [
-        "push",
-        "push_up"
-      ],
+      "pattern": "push",
       "intensity_level": "high",
       "fatigue_cost": 5,
       "recency_group": "push_vertical",

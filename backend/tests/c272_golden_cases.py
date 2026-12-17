@@ -226,6 +226,17 @@ moves the first exercise): unchanged, like ``untested`` (no rotation) and
 archive`` of origin/main @ b420977 (ladder stage off and on): every instance
 and block outside ``core_standard.*`` / ``core_short.*`` identical; besides
 the core instance only ``session_load_score`` moves (27 keys).
+
+C291 (Daniele, 2026-12-17: no push-up at the end of the climbing sessions)
+removed the ``antagonist_push`` block from ``antagonist_prehab`` and the
+``push_up`` pattern with it: 90 keys changed, ``other_engines`` identical. The
+generator (resolver with the ladder stage off, ``other_engines``) first gave back
+the fixture of origin/main @ 1cb02e5 byte for byte. Changed keys: the 15 sessions
+that carry the template × 3 profiles × 2 slots; each loses its push-up instance
+(``pike_pushup`` 43, ``pushup`` 47) and its ``blocks`` entry, and
+``session_load_score`` drops by 6. Diffed block by block (ladder stage off and
+on): every other instance identical and in the same order — only the
+``instance_id`` suffix of the rows after it shifts by one.
 """
 
 from __future__ import annotations

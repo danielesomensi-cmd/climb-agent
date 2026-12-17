@@ -299,17 +299,23 @@ class TestCrossSession(unittest.TestCase):
         self.assertIn("cooldown_forearm_wrist_stretch", ex_ids)
 
     def test_antagonist_in_all_gym_sessions(self):
-        """For each of the 4 evening sessions, the antagonist block resolves to a
-        push-up variant (C290: A/B among pushup / ring_pushup / pike_pushup, no
-        longer a fixed pushup)."""
+        """For each of the 4 evening sessions, the antagonist module closes with the
+        shoulder prehab only. C291 (Daniele, 2026-12-17): the push-up block is gone —
+        no push exercise comes from ``antagonist_prehab``; the antagonist push lives
+        in the push lunches."""
         catalog = {e["id"]: e for e in _load_exercises()}
         for sid in GYM_EVENING_SESSIONS:
             result = _resolve(sid, _make_user_state(self.base_us, "gym", "blocx"))
-            push = [e["exercise_id"] for e in result["resolved_session"]["exercise_instances"]
-                    if (e.get("source") or {}).get("block_id") == "antagonist_push"]
-            self.assertEqual(len(push), 1, f"{sid}: antagonist push block missing")
-            pattern = catalog[push[0]]["pattern"]
-            self.assertIn("push_up", pattern if isinstance(pattern, list) else [pattern], f"{sid}: {push[0]}")
+            rs = result["resolved_session"]
+            uids = {b["block_uid"] for b in rs["blocks"]}
+            self.assertIn("antagonist_prehab.shoulder_prehab", uids, f"{sid}: shoulder prehab missing")
+            self.assertNotIn("antagonist_prehab.antagonist_push", uids, f"{sid}: push-up block back")
+            for e in rs["exercise_instances"]:
+                if (e.get("source") or {}).get("template_id") != "antagonist_prehab":
+                    continue
+                pattern = catalog[e["exercise_id"]].get("pattern")
+                self.assertNotIn("push", pattern if isinstance(pattern, list) else [pattern],
+                                 f"{sid}: {e['exercise_id']}")
 
     def test_all_exercise_refs_exist(self):
         """Load all sessions + templates, extract every exercise_id reference, verify each exists."""

@@ -1,7 +1,7 @@
 {
   "id": "antagonist_prehab",
   "name": "Antagonist & Prehab (Module)",
-  "version": "1.1",
+  "version": "1.2",
   "category": "prehab",
   "sport": "climbing",
 
@@ -13,21 +13,6 @@
   },
 
   "blocks": [
-    {
-      "block_id": "antagonist_push",
-      "type": "accessory",
-      "role": ["accessory"],
-      "domain": ["strength_general"],
-      "pattern": ["push_up"],
-      "rotation": "ab",
-      "ab_pool": ["pushup", "ring_pushup", "pike_pushup"],
-      "prescription": {
-        "sets_range": [3, 3],
-        "reps_range": [8, 12],
-        "rest_seconds_range": [60, 90],
-        "notes": "Bodyweight push for antagonist balance: a push-up variant (floor, rings or pike), never a loaded lift. Stop each set 2-3 reps short of failure and control the negative."
-      }
-    },
     {
       "block_id": "shoulder_prehab",
       "rotation": "ab",
