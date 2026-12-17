@@ -9,7 +9,7 @@ Methodology: Hörst 4-3-2-1 adaptive periodization with DUP (Daily Undulating Pe
 <!-- STATUS_TABLE_START -->
 | Metric | Count |
 |--------|-------|
-| Tests (passing) | 7807 |
+| Tests (passing) | 7828 |
 | Exercises | 339 |
 | Sessions (active) | 43 |
 | Templates | 19 |

@@ -18,7 +18,7 @@ Climbing training planning engine. Deterministic (same inputs → same outputs),
 <!-- STATUS_TABLE_START -->
 | Metric | Count |
 |--------|-------|
-| Tests (passing) | 7807 |
+| Tests (passing) | 7828 |
 | Exercises | 339 |
 | Sessions (active) | 43 |
 | Templates | 19 |
