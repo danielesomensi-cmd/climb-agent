@@ -432,6 +432,17 @@ Two things worth knowing:
 - A remembered load only moves when your feedback says so ("Easy" or a measured
   set raises it, "Hard" lowers it). "OK" — or no rating at all — keeps it exactly
   where you put it.
+- **"Hard" twice in a row on the same weight goes down further.** "Hard" at 80 kg
+  proposes 78 kg next time; if you load 80 kg again and it is "Hard" again, the next
+  proposal is 76 kg — one more step down, never back to 78. The weight you
+  actually lifted is the reference, so log the real total.
+- **A different number of reps changes the weight.** A remembered load belongs to
+  the reps it was lifted for. When a session asks for another number of reps (a
+  custom 3×4 after a 5×6, a 5×6 after a 3×5) the proposal is converted with the
+  same rep table as your max-based lifts: 80 kg for 5 reps → 77.5 kg for 6 reps;
+  75 kg for 6 reps → 79.5 kg for 4. The number of sets does not change it. On
+  dumbbells the result is the nearest dumbbell. It works the same in the plan, in
+  your custom sessions and in the body-part picker.
 
 **Dumbbells: the weight of ONE dumbbell.** When an exercise uses a dumbbell in each
 hand (dumbbell bench press, dumbbell row, overhead press, curls, lateral raises,

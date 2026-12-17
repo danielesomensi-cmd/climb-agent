@@ -29,9 +29,12 @@ from backend.engine.equipment_utils import KNOWN_EQUIPMENT_KEYS, expand_equipmen
 from backend.engine.progression_v1 import (
     EXTERNAL_LOAD_FRESHNESS_DAYS,
     _best_entry,
+    _get_bodyweight,
     _get_current_phase_id,
     _is_fresh,
+    _round_half_step,
     weighted_pullup_target,
+    working_external_at_reps,
 )
 from backend.engine.resolve_session import (
     _apply_load_override,
@@ -677,6 +680,20 @@ def apply_resolver_light(
             instance["suggested_external_load_kg"] = next_ext
         if next_tot is not None:
             instance["suggested_total_load_kg"] = next_tot
+        # B427 (D291-02): a load that belongs to another rep target is
+        # rescaled to this row's reps (same helper as plan and custom rows).
+        bw = _get_bodyweight(user_state)
+        ext_now = next_ext if next_ext is not None else (next_tot - bw if next_tot is not None else None)
+        if isinstance(ext_now, (int, float)) and not isinstance(ext_now, bool):
+            scaled, rescale = working_external_at_reps(
+                wl_match, ex_id or "", instance["reps"], _round_half_step(float(ext_now)),
+                bodyweight=bw, load_model=exercise.get("load_model"),
+            )
+            if rescale is not None:
+                instance["suggested_external_load_kg"] = scaled
+                if exercise.get("load_model") == "total_load":
+                    instance["suggested_total_load_kg"] = _round_half_step(bw + scaled)
+                instance["load_rescale"] = rescale
         instance["load_source"] = "working_loads"
         return instance
 

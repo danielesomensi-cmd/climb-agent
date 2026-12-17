@@ -838,15 +838,17 @@ FOLLOWED_LOAD_MODELS = ("external_load", "total_load")
 
 def custom_working_load(
     state: Mapping[str, Any], exercise: Mapping[str, Any], on: Any,
-) -> Optional[Dict[str, float]]:
+) -> Optional[Dict[str, Any]]:
     """A302: the working load a NON-anchored custom row carries on ``on``.
 
     Same read as a planned session (``inject_targets``): the working entry of
     the exercise (external_load: wide B288 window; total_load: 60 days), its
-    ``next_external_load_kg`` (or ``next_total_load_kg`` − bodyweight). None —
-    the stored kg stays — for a row in mode 'fixed', a ladder row (A298 sets its
-    dose), a loading-pin exercise (per-hand loads), a model that carries no kg,
-    or no working entry yet.
+    ``next_external_load_kg`` (or ``next_total_load_kg`` − bodyweight),
+    rescaled to the row's reps when the entry's load belongs to another rep
+    target (B427, ``progression_v1.working_external_at_reps``: ``rescale`` in
+    the result). None — the stored kg stays — for a row in mode 'fixed', a
+    ladder row (A298 sets its dose), a loading-pin exercise (per-hand loads), a
+    model that carries no kg, or no working entry yet.
     """
     eid = str(exercise.get("exercise_id") or "")
     if not eid or eid in ANCHORED_EXERCISES or exercise.get("load_mode") == "fixed":
@@ -856,10 +858,12 @@ def custom_working_load(
     day = _parse(on)
     if day is None:
         return None
+    from backend.engine import measured_feedback as mf
     from backend.engine.progression_v1 import (
         EXTERNAL_LOAD_FRESHNESS_DAYS,
         _best_entry,
         _load_catalog_cache,
+        working_external_at_reps,
     )
 
     cat = _load_catalog_cache().get(eid, {})
@@ -876,7 +880,16 @@ def custom_working_load(
         external = round_half(float(entry["next_total_load_kg"]) - _bodyweight(state))
     else:
         return None
-    return {"external": external, "updated_at": str(entry.get("updated_at") or "")[:10]}
+    # B427 (D291-02): the row's reps against the entry's dp_target_reps — the
+    # same rescale as a planned session (bench 75 kg at 6 → 79.5 kg at 4).
+    reps = _int(exercise.get("reps")) or mf.prescribed_reps_of(eid)
+    external, rescale = working_external_at_reps(
+        entry, eid, reps, external, bodyweight=_bodyweight(state), load_model=model,
+    )
+    out: Dict[str, Any] = {"external": external, "updated_at": str(entry.get("updated_at") or "")[:10]}
+    if rescale is not None:
+        out["rescale"] = rescale
+    return out
 
 
 def resolve_custom_exercises(
@@ -914,6 +927,8 @@ def resolve_custom_exercises(
                     copy["suggested_external_load_kg"] = wl["external"]
                     copy["load_source"] = "working_load"
                     copy["working_load_from"] = wl["updated_at"]
+                    if wl.get("rescale") is not None:
+                        copy["load_rescale"] = wl["rescale"]
             out.append(copy)
             continue
         copy["load_mode"] = mode

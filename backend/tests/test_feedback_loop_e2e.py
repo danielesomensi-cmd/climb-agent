@@ -157,6 +157,13 @@ def test_e2e_repeater_hang_loop():
 
 # ─── B3: bench_press  (3-session external_load loop) ─────────────────────────
 
+# B427: the feedback carries the prescription of the session it logs, as the
+# router does in production (B363 `_attach_prescribed_reps`). Without it the
+# double progression assumes the catalog reps (bench 4) and the 3×8 read
+# rescales the load to another rep target (D291-02).
+BENCH_3x8 = {"sets": 3, "reps": 8}
+
+
 def test_e2e_bench_press_loop():
     """bench_press: EXTERNAL_LOAD path, no bodyweight involved."""
     BW = 75.0
@@ -171,7 +178,7 @@ def test_e2e_bench_press_loop():
 
     # Feedback "easy" without a measure on a double-progression accessory →
     # A295 (DECISIONS 2026-10-04) +5 % → 30×1.05 = 31.5
-    log1 = _feedback_log("2026-02-01", "bench_press", "easy", used_external=30.0)
+    log1 = _feedback_log("2026-02-01", "bench_press", "easy", used_external=30.0, prescription=BENCH_3x8)
     us = apply_feedback(log1, us)
     e1 = _get_entry(us, "bench_press")
     print(f"After easy: next_ext={e1['next_external_load_kg']}")
@@ -190,7 +197,7 @@ def test_e2e_bench_press_loop():
     # policy — which is exactly the path that made "ok" a hidden +2.5%/session,
     # and `ok` is the label the feedback dialog ships when the user rates
     # nothing at all.
-    log2 = _feedback_log("2026-02-03", "bench_press", "ok", used_external=32.0)
+    log2 = _feedback_log("2026-02-03", "bench_press", "ok", used_external=32.0, prescription=BENCH_3x8)
     us = apply_feedback(log2, us)
     e2 = _get_entry(us, "bench_press")
     print(f"After ok: next_ext={e2['next_external_load_kg']}")
@@ -205,7 +212,7 @@ def test_e2e_bench_press_loop():
     assert s3["suggested_external_load_kg"] == 32.0
 
     # ...and "easy" still moves it, so the loop is not frozen: 32 × 1.05 = 33.6 → 33.5
-    log3 = _feedback_log("2026-02-05", "bench_press", "easy", used_external=32.0)
+    log3 = _feedback_log("2026-02-05", "bench_press", "easy", used_external=32.0, prescription=BENCH_3x8)
     us = apply_feedback(log3, us)
     assert _get_entry(us, "bench_press")["next_external_load_kg"] == 33.5
 
@@ -228,7 +235,8 @@ def test_e2e_turkish_getup_loop():
 
     # Feedback "very_hard" → pct = -0.10 → fallback × 0.90
     expected_next = _round_half_step(expected_fallback * 0.90)
-    log1 = _feedback_log("2026-02-01", "turkish_getup", "very_hard", used_external=expected_fallback)
+    log1 = _feedback_log("2026-02-01", "turkish_getup", "very_hard", used_external=expected_fallback,
+                         prescription={"sets": 3, "reps": 5})
     us = apply_feedback(log1, us)
     e1 = _get_entry(us, "turkish_getup")
     print(f"After very_hard: next_ext={e1['next_external_load_kg']}")

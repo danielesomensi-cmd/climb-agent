@@ -5,7 +5,7 @@ import math
 import os
 from copy import deepcopy
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -1283,11 +1283,19 @@ def _transfer_load(
     exercise_id: str,
     date_value: str,
     freshness_days: int = 60,
+    *,
+    reps: Any = None,
 ) -> Optional[float]:
     """Try to estimate load for *exercise_id* from a similar exercise's working_loads.
 
     Returns the transferred external load in kg, or None if no transfer is possible.
+    B427 (D291-02): with ``reps`` (the target's prescription), a donor load
+    that belongs to another rep target is rescaled first (``dp_load_rescale``
+    on the donor entry, both exercises double progression).
     """
+    from backend.engine import measured_feedback as mf
+
+    target_dp = reps is not None and mf.measure_kind(exercise_id) == mf.MEASURE_DP_REPS
     group_info = _EXERCISE_TO_GROUP.get(exercise_id)
     if not group_info:
         return None
@@ -1303,6 +1311,9 @@ def _transfer_load(
             # B380: compare whole loads, then express in the target's unit
             # (bench 70 total → dumbbell bench 35 per dumbbell, and back).
             donor_total = _load_units.to_total(float(entry["next_external_load_kg"]), _exercise_load_unit(donor_id))
+            rescale = dp_load_rescale(entry, donor_id, reps) if target_dp else None
+            if rescale is not None:
+                donor_total *= float(rescale["factor"])
             target_total = donor_total * (target_coeff / donor_coeff)
             return _round_half_step(_load_units.from_total(target_total, target_unit))
     return None
@@ -1869,10 +1880,18 @@ def inject_targets(resolved_day: Dict[str, Any], user_state: Dict[str, Any]) -> 
                     user_state, ex_id, {}, out.get("date") or "",
                     freshness_days=EXTERNAL_LOAD_FRESHNESS_DAYS,
                 )
+                dp_reps = mf.prescribed_reps_of(ex_id, prescription)
                 if entry and entry.get("next_external_load_kg") is not None:
                     next_load = _round_half_step(float(entry["next_external_load_kg"]))
+                    # B427 (D291-02): the stored load belongs to the entry's
+                    # dp_target_reps; another rep scheme rescales it.
+                    next_load, rescale = working_external_at_reps(
+                        entry, ex_id, dp_reps, next_load, load_model="external_load",
+                    )
+                    if rescale is not None:
+                        suggested["load_rescale"] = rescale
                 else:
-                    transferred = _transfer_load(user_state, ex_id, out.get("date") or "")
+                    transferred = _transfer_load(user_state, ex_id, out.get("date") or "", reps=dp_reps)
                     if transferred is not None:
                         next_load = transferred
                         suggested["load_source"] = "transferred"
@@ -1934,13 +1953,29 @@ def inject_targets(resolved_day: Dict[str, Any], user_state: Dict[str, Any]) -> 
                 if entry and entry.get("next_external_load_kg") is not None:
                     bodyweight = _get_bodyweight(user_state)
                     external = _round_half_step(float(entry["next_external_load_kg"]))
+                    # B427 (D291-02): a weighted dip at another rep scheme
+                    # rescales its TOTAL (body + added).
+                    external, rescale = working_external_at_reps(
+                        entry, ex_id, mf.prescribed_reps_of(ex_id, prescription), external,
+                        bodyweight=bodyweight, load_model="total_load",
+                    )
+                    if rescale is not None:
+                        suggested["load_rescale"] = rescale
                     suggested["suggested_external_load_kg"] = external
                     suggested["suggested_total_load_kg"] = _round_half_step(bodyweight + external)
                     suggested.pop("load_source", None)  # Overridden by working_loads
                 elif entry and entry.get("next_total_load_kg") is not None:
                     total = _round_half_step(float(entry["next_total_load_kg"]))
+                    bodyweight = _get_bodyweight(user_state)
+                    external, rescale = working_external_at_reps(
+                        entry, ex_id, mf.prescribed_reps_of(ex_id, prescription), _round_half_step(total - bodyweight),
+                        bodyweight=bodyweight, load_model="total_load",
+                    )
+                    if rescale is not None:
+                        suggested["load_rescale"] = rescale
+                        total = _round_half_step(bodyweight + external)
                     suggested["suggested_total_load_kg"] = total
-                    suggested["suggested_external_load_kg"] = _round_half_step(total - _get_bodyweight(user_state))
+                    suggested["suggested_external_load_kg"] = external
                     suggested.pop("load_source", None)  # Overridden by working_loads
                 # Warn if counterweight is required (external load is negative)
                 if (suggested.get("suggested_external_load_kg") or 0) < 0:
@@ -2669,7 +2704,118 @@ def _hang_margin_step(
     return next_total, extra
 
 
-_DP_SNAPSHOT_FIELDS = ("dp_target_reps", "dp_range")
+#: B427: ``hard_streak`` is part of the snapshot, so a replay of the same
+#: session (pencil, outbox) recomputes it from the state before that session.
+_DP_SNAPSHOT_FIELDS = ("dp_target_reps", "dp_range", "hard_streak")
+#: Streak fields: a cleared streak is removed from the entry, never stored null.
+_DP_STREAK_FIELDS = ("hard_streak",)
+_HARD_LABELS = ("hard", "very_hard")
+#: B427 (D291-01, Daniele 2026-12-17): the second «hard» in a row on the same
+#: used load goes one more hard step down (no set removed).
+DP_HARD_REPEAT_MIN = 2
+
+
+def _same_kg(a: Any, b: Any) -> bool:
+    try:
+        return a is not None and b is not None and abs(float(a) - float(b)) < 0.01
+    except (TypeError, ValueError):
+        return False
+
+
+def _drop_cleared_streaks(entry: Dict[str, Any]) -> None:
+    """A streak the feedback cleared (None) leaves the entry."""
+    for key in _DP_STREAK_FIELDS:
+        if key in entry and entry[key] is None:
+            entry.pop(key)
+
+
+def dp_load_rescale(
+    entry: Optional[Mapping[str, Any]], exercise_id: str, reps: Any,
+) -> Optional[Dict[str, Any]]:
+    """B427 (D291-02): the rep-scheme rescale of a double-progression load.
+
+    A working entry's load belongs to ``dp_target_reps`` — the reps the athlete
+    is expected to do with it (``_apply_dp_feedback`` writes it next to
+    ``dp_range``). When a prescription of ``reps`` shows another target
+    (``dp_target_for``: a different range goes back to its ``lo``), the load is
+    rescaled with the same NON-rounded ``rep_factor`` table as the anchored
+    loads: ``load × rep_factor(r0) / rep_factor(r1)`` (Daniele, 2026-12-17:
+    reference = the entry's ``dp_target_reps``; the sets are not part of it).
+    80 kg at 5 reps → 77.5 at 6; 75 at 6 → 79.5 at 4.
+
+    Returns ``{"factor", "from_reps", "to_reps"}`` or None — same scheme, an
+    entry without a reference (no ``dp_range`` / ``dp_target_reps``), not a
+    ``dp_reps`` exercise (anchored, ladders, hangs, timed work) or a factor of 1
+    (both above 12 reps, where the table is clamped).
+    """
+    from backend.engine import measured_feedback as mf
+    from backend.engine.anchored_load import ANCHORED_EXERCISES, rep_factor
+
+    if not entry or not exercise_id or exercise_id in ANCHORED_EXERCISES:
+        return None
+    if mf.measure_kind(exercise_id) != mf.MEASURE_DP_REPS:
+        return None
+    rng = entry.get("dp_range")
+    r0 = mf._int(entry.get("dp_target_reps"))
+    lo = mf._int(reps)
+    if r0 is None or not lo or not (isinstance(rng, (list, tuple)) and len(rng) == 2):
+        return None
+    r1 = mf.dp_target_for(entry, lo)
+    if r1 == r0:
+        return None
+    factor = rep_factor(r0) / rep_factor(r1)
+    if abs(factor - 1.0) < 1e-9:
+        return None
+    return {"factor": factor, "from_reps": r0, "to_reps": r1}
+
+
+def working_external_at_reps(
+    entry: Optional[Mapping[str, Any]],
+    exercise_id: str,
+    reps: Any,
+    external: float,
+    *,
+    bodyweight: float = 0.0,
+    load_model: Optional[str] = None,
+) -> Tuple[float, Optional[Dict[str, Any]]]:
+    """B427 (D291-02): the external load ``entry`` proposes for ``reps``.
+
+    ``external`` is the load the read already took from the entry (its
+    ``next_external_load_kg``, rounded). No rescale (``dp_load_rescale`` None)
+    → it comes back unchanged. Otherwise external_load: ``external × factor``,
+    on the 0.5 kg rounding — or on the 2 kg dumbbell grid (B409, nearest
+    dumbbell) for a dumbbell exercise; total_load (weighted dip): the TOTAL
+    (body + added) is rescaled and the added load is the rest, never below 0.
+    No other grid (Daniele, 2026-12-17: barbell, cable and machine loads keep
+    the 0.5 kg rounding — he logs the real total lifted).
+
+    Returns (external, ``{"from_kg", "from_reps", "to_reps"}`` | None). The
+    single helper of every read of a working load for a prescription:
+    ``inject_targets`` (and ``_transfer_load``), ``anchored_load.
+    custom_working_load``, ``body_part_picker.apply_resolver_light`` and the
+    B413 (D3) "what the memory proposed" check of ``apply_feedback``.
+    """
+    info = dp_load_rescale(entry, exercise_id, reps)
+    if info is None:
+        return external, None
+    from backend.engine import measured_feedback as mf
+
+    model = load_model or _load_catalog_cache().get(exercise_id, {}).get("load_model")
+    factor = float(info["factor"])
+    if model == "total_load":
+        total = (float(external) + float(bodyweight)) * factor
+        scaled = max(0.0, _round_half_step(total - float(bodyweight)))
+    else:
+        raw = float(external) * factor
+        step = mf.dumbbell_step_kg(exercise_id)
+        if step:
+            scaled = math.floor(raw / step + 0.5 + 1e-9) * step
+            if scaled <= 0 and raw > 0:
+                scaled = step
+            scaled = float(scaled)
+        else:
+            scaled = _round_half_step(raw)
+    return scaled, {"from_kg": float(external), "from_reps": info["from_reps"], "to_reps": info["to_reps"]}
 
 
 def _dp_step_load(base: float, pct: float, step_kg: Optional[float]) -> float:
@@ -2803,10 +2949,30 @@ def _apply_dp_feedback(
             next_load = _dp_step_load(base, pct, dumbbell_step)
             outcome = "label_up" if pct > 0 else "label_down"
 
+    # B427 (D291-01): a «hard» on the same USED load as the «hard» before it
+    # (consecutive exposures of the exercise) goes one more hard step down.
+    # Daniele's bench: 80 hard → 78; he loaded 80 again (78 is not on his
+    # plates) and said hard → 78 again, four sessions. Now the second one →
+    # 76, never back to 78. An exposure not completed leaves the streak as it
+    # was; any other completed outcome clears it.
+    prev_hard = before.get("hard_streak") if isinstance(before.get("hard_streak"), dict) else None
+    hard_streak: Optional[Dict[str, Any]] = prev_hard
+    if outcome == "label_down" and rating in _HARD_LABELS:
+        used = _round_half_step(base)
+        same = prev_hard is not None and _same_kg(prev_hard.get("load"), used)
+        n = (int(prev_hard.get("n") or 0) + 1) if same else 1
+        hard_streak = {"n": n, "load": used}
+        if n >= DP_HARD_REPEAT_MIN:
+            next_load = _dp_step_load(next_load, _rule_midpoint_pct(updated, "hard"), dumbbell_step)
+            outcome = "hard_repeat_down"
+    elif completed:
+        hard_streak = None
+
     fields: Dict[str, Any] = {
         "dp_target_reps": next_target,
         "dp_range": [lo, hi],
         "dp_last_outcome": outcome,
+        "hard_streak": hard_streak,
         "applied": {"key": session_key, "base_before": before},
     }
     if last_set_reps is not None:
@@ -2847,6 +3013,24 @@ def _fresh_memory_value(
         return float(value) + offset
     except (TypeError, ValueError):
         return None
+
+
+def _session_reps_proposal(
+    existing: Optional[Dict[str, Any]], exercise_id: str, external: float, item: Dict[str, Any],
+    planned_prescription: Dict[str, Any], *, bodyweight: float = 0.0, load_model: Optional[str] = None,
+) -> float:
+    """B427 (D291-02): the external load the memory proposed for the reps of
+    the session being logged (``working_external_at_reps``) — what the B413
+    (D3) "never below the memory" check compares with."""
+    from backend.engine import measured_feedback as mf
+
+    reps = mf.prescribed_reps_of(exercise_id, item, planned_prescription)
+    if dp_load_rescale(existing, exercise_id, reps) is None:
+        return external  # same scheme: the memory's own number, bit for bit
+    value, _ = working_external_at_reps(
+        existing, exercise_id, reps, _round_half_step(external), bodyweight=bodyweight, load_model=load_model,
+    )
+    return value
 
 
 def _keep_unrated_memory(
@@ -3095,6 +3279,13 @@ def apply_feedback(log_entry: Dict[str, Any], user_state: Dict[str, Any],
                                                offset=bodyweight)
                 if proposed is None:
                     proposed = _fresh_memory_value(existing_entry, "next_total_load_kg", date_value, 60)
+                if proposed is not None and measure == mf.MEASURE_DP_REPS:
+                    # B427 (D291-02): what the memory proposed for THIS
+                    # session's reps (the read rescales the total).
+                    proposed = _session_reps_proposal(
+                        existing_entry, exercise_id, proposed - bodyweight, item,
+                        planned_prescription, bodyweight=bodyweight, load_model="total_load",
+                    ) + bodyweight
                 if _keep_unrated_memory(existing_entry, proposed, next_total, date_value):
                     continue
             next_external = _round_half_step(next_total - bodyweight)
@@ -3118,6 +3309,7 @@ def apply_feedback(log_entry: Dict[str, Any], user_state: Dict[str, Any],
                     **extra,
                 }
             )
+            _drop_cleared_streaks(entry)
 
 
         elif fb_load_model == "external_load" and not fb_loading_pin:
@@ -3156,12 +3348,19 @@ def apply_feedback(log_entry: Dict[str, Any], user_state: Dict[str, Any],
                     computed_next=next_load, session_key=session_key, date_value=date_value,
                     reference_before=ref.get("suggested_external_load_kg"), reference_cut=cut.get("suggested_external_load_kg"),
                 )
-            elif _is_unrated_done(item, rating, log_entry, planned_prescription) and _keep_unrated_memory(
-                existing_entry,
-                _fresh_memory_value(existing_entry, "next_external_load_kg", date_value, EXTERNAL_LOAD_FRESHNESS_DAYS),
-                next_load, date_value,
-            ):
-                continue  # B413 (D3): unrated + no measure = ok, never below the memory
+            elif _is_unrated_done(item, rating, log_entry, planned_prescription):
+                # B413 (D3): unrated + no measure = ok, never below the memory.
+                # B427 (D291-02): the memory's proposal at this session's reps.
+                proposed = _fresh_memory_value(
+                    existing_entry, "next_external_load_kg", date_value, EXTERNAL_LOAD_FRESHNESS_DAYS,
+                )
+                if proposed is not None and measure == mf.MEASURE_DP_REPS:
+                    proposed = _session_reps_proposal(
+                        existing_entry, exercise_id, proposed, item, planned_prescription,
+                        load_model="external_load",
+                    )
+                if _keep_unrated_memory(existing_entry, proposed, next_load, date_value):
+                    continue
             entry = _find_working_load_entry(updated, exercise_id, {})
             if pain_blk is None:
                 entry.pop("pain_hold", None)
@@ -3179,6 +3378,7 @@ def apply_feedback(log_entry: Dict[str, Any], user_state: Dict[str, Any],
                     **extra,
                 }
             )
+            _drop_cleared_streaks(entry)
 
         elif fb_load_model == "grade_relative" and _is_limit_grade_exercise(exercise_id):
             # B289 group A: whole climbing_limit_boulder family (was
