@@ -16,6 +16,12 @@ Three defects found by the D280 methodology audit, all in progression_v1:
    The arithmetic is right (vocabulary §2.10.1 puts Font and French on the
    same whole-grade ladder), the CASING is not: uppercase 6C reads as a Font
    boulder grade, ~7a+ French.
+
+B428 (D291-03, Daniele 2026-12-17) revises point 1 for the double-progression
+accessories: ONE «ok» still holds (pinned below), but the second COMPLETE «ok»
+in a row on the same load and rep scheme takes one step up — a rep first, then
+the load. Hangs, finger work, anchored loads and 0 kg keep «ok = same load»
+(the max-hang plateau below). Full rules: test_b428_ok_streak_and_missing_sets.py.
 """
 
 import pytest
@@ -87,6 +93,23 @@ def test_ok_does_not_move_external_load():
     e = _entry(out, "bench_press")
     assert e["last_external_load_kg"] == 32.0
     assert e["next_external_load_kg"] == 32.0
+
+
+def test_b428_two_complete_ok_on_an_accessory_step_up_one_rep():
+    """B428 revision: one «ok» holds, the second complete one in a row moves
+    the target one rep (the load only at the top of the range)."""
+    st = _state()
+    for date in ("2026-08-30", "2026-09-02"):
+        log = _log("bench_press", "ok", used_external=32.0, date=date)
+        log["feedback_contract"] = 2
+        log["session_id"] = "strength_long"
+        item = log["actual"]["exercise_feedback_v1"][0]
+        item.update({"prescribed_reps": 6, "prescribed_sets": 4, "completed_sets": 4})
+        st = apply_feedback(log, st)
+        if date == "2026-08-30":
+            assert (_entry(st, "bench_press")["next_external_load_kg"], _entry(st, "bench_press")["dp_target_reps"]) == (32.0, 6)
+    e = _entry(st, "bench_press")
+    assert (e["next_external_load_kg"], e["dp_target_reps"], e["dp_last_outcome"]) == (32.0, 7, "ok_streak_reps_up")
 
 
 def test_ok_does_not_move_total_load():

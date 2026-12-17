@@ -12,7 +12,8 @@ What is pinned here:
 
 1. a measured success rated easy / very_easy raises the load by the label step
    (+5 % / +10 %) and sends the target back to the bottom of the range;
-2. "ok", a miss, missing sets, pain: unchanged (A295);
+2. "ok", a miss, pain: unchanged (A295); missing sets hold except on
+   easy / very_easy (B428, D291-04: the load goes up);
 3. prehab work keeps the slow path (reps first);
 4. dumbbell exercises land on the 2 kg grid, always on a different dumbbell
    in the direction of the change; barbells, cables and plates keep 0.5 kg.
@@ -86,8 +87,16 @@ def test_easy_with_a_missed_target_holds():
     assert (e["next_external_load_kg"], e["dp_last_outcome"]) == (34.0, "hold")
 
 
-def test_easy_with_a_missing_set_holds():
+def test_easy_with_a_missing_set_goes_up():
+    """B428 (D291-04, Daniele 2026-12-17) reverses the A295/B409 rule: a set
+    skipped on an exercise rated easy is a skip for time, not a sign it was
+    hard — the load goes up as it already did without the measure."""
     e = _feedback("dumbbell_bench_press", used=34.0, done=2, label="easy")
+    assert (e["next_external_load_kg"], e["dp_last_outcome"]) == (36.0, "label_load_up")
+
+
+def test_ok_with_a_missing_set_holds():
+    e = _feedback("dumbbell_bench_press", used=34.0, done=2, label="ok")
     assert (e["next_external_load_kg"], e["dp_last_outcome"]) == (34.0, "hold")
 
 

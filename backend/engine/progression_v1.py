@@ -266,6 +266,13 @@ LEGACY_DIFFICULTY_MAP = {
 # literature (Devise et al. 2022, 4-week RCT) — and finger tissue signals
 # overload late. "Giusto così" must mean "same load next time".
 #
+# B428 (D291-03, Daniele 2026-12-17) revises this for the double-progression
+# accessories only: ONE «ok» still holds, but the second complete «ok» (or
+# done without a rating) in a row on the same load and rep scheme takes one
+# step up — a rep inside the range first, then the load (`ok_streak` in
+# `_apply_dp_feedback`). Finger-loading work, hangs, anchored loads and 0 kg
+# keep «ok = same load».
+#
 # NOTE ON REACH: _rule_midpoint_pct prefers working_loads.rules.adjustment_policy
 # over this default, so users who ever stored a policy keep the old behaviour.
 # This is deliberate — a stored policy is an explicit user choice — but it means
@@ -2704,15 +2711,19 @@ def _hang_margin_step(
     return next_total, extra
 
 
-#: B427: ``hard_streak`` is part of the snapshot, so a replay of the same
-#: session (pencil, outbox) recomputes it from the state before that session.
-_DP_SNAPSHOT_FIELDS = ("dp_target_reps", "dp_range", "hard_streak")
+#: B427 / B428: the streaks are part of the snapshot, so a replay of the same
+#: session (pencil, outbox) recomputes them from the state before that session.
+_DP_SNAPSHOT_FIELDS = ("dp_target_reps", "dp_range", "hard_streak", "ok_streak")
 #: Streak fields: a cleared streak is removed from the entry, never stored null.
-_DP_STREAK_FIELDS = ("hard_streak",)
+_DP_STREAK_FIELDS = ("hard_streak", "ok_streak")
 _HARD_LABELS = ("hard", "very_hard")
 #: B427 (D291-01, Daniele 2026-12-17): the second «hard» in a row on the same
 #: used load goes one more hard step down (no set removed).
 DP_HARD_REPEAT_MIN = 2
+#: B428 (D291-03, Daniele 2026-12-17): the second complete «ok» (or done
+#: without a rating) in a row on the same load and rep scheme → one double-
+#: progression step up (a rep inside the range first, then the load).
+DP_OK_STREAK_MIN = 2
 
 
 def _same_kg(a: Any, b: Any) -> bool:
@@ -2868,6 +2879,8 @@ def _apply_dp_feedback(
     planned_prescription: Dict[str, Any],
     last_set_reps: Optional[int],
     dumbbell_step: Optional[float] = None,
+    used_external: Optional[float] = None,
+    player_session: bool = True,
 ) -> Tuple[float, Dict[str, Any]]:
     """A295 (R4 §3c) — double progression of a reps accessory.
 
@@ -2889,6 +2902,24 @@ def _apply_dp_feedback(
     Prehab and finger-loading work keep the slow path. ``dumbbell_step`` (the
     external-load caller, for a dumbbell exercise) puts every load change on
     the dumbbell grid.
+
+    B427 (D291-01): two «hard» in a row on the same used load → one more hard
+    step down (``hard_streak``).
+
+    B428 (D291-04, Daniele 2026-12-17) — missing sets: rated easy / very_easy
+    the load goes up anyway, on the measured branch too (he skips a set for
+    time, not because it was hard); «ok» or no rating → hold, and it does not
+    count for the «ok» streak; hard → down as always.
+    B428 (D291-03): ``ok_streak`` — the second complete session in a row
+    rated «ok» or done without a rating, no measure, on the same load and rep
+    scheme → one step up: target + 1 rep inside the range, at the top the load
+    (+2.5 %, dumbbell grid) and the target back to lo. Never on finger-loading
+    work or at 0 kg (``used_external``: the added load of a total-load
+    exercise). This revises B344's «ok = same load» for these accessories.
+    Complete = every prescribed set counted; without counts, the one B414
+    "done" rule (``stimulus.row_done``: Done is done on a catalog session —
+    the dialog sends no counts —, never in a player session, whose Done
+    always carries them).
 
     Idempotent: the entry keeps ``applied {key, base_before}``; the same
     (date, session) recomputes from the snapshot, so a replay gives the same
@@ -2927,7 +2958,10 @@ def _apply_dp_feedback(
     if not completed:
         outcome = "not_completed"
     elif last_set_reps is not None:
-        success = last_set_reps >= target and sets_ok and rating not in ("hard", "very_hard") and pain is None
+        # B428 (D291-04): a missing set never blocks an easy / very_easy step
+        # (the label-only branch never looked at the sets).
+        sets_pass = sets_ok or rating in mf.DP_LABEL_STEP_PCT
+        success = last_set_reps >= target and sets_pass and rating not in ("hard", "very_hard") and pain is None
         if success and label_jumps:
             # B409: easy measured → load now, reps back to the bottom.
             next_load = _dp_step_load(base, _dp_label_pct(updated, rating), dumbbell_step)
@@ -2968,16 +3002,56 @@ def _apply_dp_feedback(
     elif completed:
         hard_streak = None
 
+    # B428 (D291-03): accessories stuck on «ok». A complete session (every
+    # prescribed set done, both counts known) rated «ok» or not rated, without
+    # a measure or a pain block, on the same load and rep scheme as the one
+    # before → at DP_OK_STREAK_MIN one step up, then the streak starts again.
+    # Anything else clears it (a session not completed too).
+    if isinstance(done_sets, (int, float)) and isinstance(presc_sets, (int, float)):
+        sets_full = done_sets >= presc_sets
+    elif done_sets is None:
+        from backend.engine.stimulus import row_done
+
+        sets_full = row_done(item, player_session=player_session)
+    else:
+        sets_full = False  # counted sets, nothing to compare them with
+    load_kg = float(base if used_external is None else used_external)
+    prev_ok = before.get("ok_streak") if isinstance(before.get("ok_streak"), dict) else None
+    ok_streak: Optional[Dict[str, Any]] = None
+    if (
+        outcome == "hold" and completed and last_set_reps is None and rating in (None, "ok") and sets_full
+        and pain is None and not mf.is_finger_loading(exercise_id) and load_kg > 0
+    ):
+        used = _round_half_step(base)
+        same = (
+            prev_ok is not None and _same_kg(prev_ok.get("load"), used) and mf._int(prev_ok.get("reps")) == lo
+        )
+        n = (int(prev_ok.get("n") or 0) + 1) if same else 1
+        if n >= DP_OK_STREAK_MIN:
+            if target < hi:
+                next_target, outcome = target + 1, "ok_streak_reps_up"
+            else:
+                next_load, next_target, outcome = _dp_step_load(base, step_pct, dumbbell_step), lo, "ok_streak_load_up"
+        else:
+            ok_streak = {"n": n, "load": used, "reps": lo}
+
     fields: Dict[str, Any] = {
         "dp_target_reps": next_target,
         "dp_range": [lo, hi],
         "dp_last_outcome": outcome,
         "hard_streak": hard_streak,
+        "ok_streak": ok_streak,
         "applied": {"key": session_key, "base_before": before},
     }
     if last_set_reps is not None:
         fields["last_set_reps"] = last_set_reps
     return next_load, fields
+
+
+def _is_player_log(log_entry: Dict[str, Any]) -> bool:
+    """The players are the custom / generated sessions (B413 / B414)."""
+    sid = str(log_entry.get("session_id") or "")
+    return sid.startswith("custom_") or sid.startswith("generated_")
 
 
 def _is_unrated_done(
@@ -2987,15 +3061,12 @@ def _is_unrated_done(
     players are the custom / generated sessions, the dose is the planned sets)."""
     from backend.engine import measured_feedback as mf
 
-    sid = str(log_entry.get("session_id") or "")
     sets = _first_not_none(planned_prescription.get("sets"), item.get("prescribed_sets"))
     try:
         dose_sets = int(sets) if sets is not None and not isinstance(sets, bool) else None
     except (TypeError, ValueError):
         dose_sets = None
-    return mf.unrated_done(
-        item, rating, player_session=sid.startswith("custom_") or sid.startswith("generated_"), dose_sets=dose_sets,
-    )
+    return mf.unrated_done(item, rating, player_session=_is_player_log(log_entry), dose_sets=dose_sets)
 
 
 def _fresh_memory_value(
@@ -3226,6 +3297,7 @@ def apply_feedback(log_entry: Dict[str, Any], user_state: Dict[str, Any],
                     base=float(used_total), date_value=date_value, session_key=session_key,
                     planned_prescription=planned_prescription,
                     last_set_reps=min_last_set.get(exercise_id),
+                    used_external=float(used_external), player_session=_is_player_log(log_entry),
                 )
             elif measure == mf.MEASURE_LAST_SET_REPS and min_last_set.get(exercise_id) is not None:
                 # A295 review: an untested weighted chin-up with the measure
@@ -3335,7 +3407,7 @@ def apply_feedback(log_entry: Dict[str, Any], user_state: Dict[str, Any],
                     exercise_id=exercise_id, rating=rating, base=base, date_value=date_value,
                     session_key=session_key, planned_prescription=planned_prescription,
                     last_set_reps=min_last_set.get(exercise_id),
-                    dumbbell_step=mf.dumbbell_step_kg(exercise_id),
+                    dumbbell_step=mf.dumbbell_step_kg(exercise_id), player_session=_is_player_log(log_entry),
                 )
             else:
                 pct = _rule_midpoint_pct(updated, feedback_label)

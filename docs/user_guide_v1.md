@@ -353,8 +353,11 @@ even after your levels move on.
 **A rating drives your progression.** The closed-loop system uses it to adjust loads for next time:
 
 - "Very Easy" or "Easy" → loads increase next session
-- "OK" → loads stay the same
-- "Hard" → loads stay or decrease slightly
+- "OK" → loads stay the same — but on weighted accessories (bench, squats, curls,
+  rows…) **two complete "OK" sessions in a row at the same weight** move you one
+  step on: first one more rep, then more weight (see *The load you actually used*)
+- "Hard" → loads stay or decrease slightly ("Hard" twice in a row at the same
+  weight goes down a bit more)
 - "Very Hard" → loads decrease
 
 **Be honest.** The system only works if your feedback is accurate. There's no benefit to saying "OK" when it was "Very Hard" — you'll just get a harder session next time that's too much.
@@ -390,8 +393,9 @@ Some exercises ask for a number as well — always optional:
 - **Accessories (bench, squats, curls, dips…) — "Reps on your last set (target N)".**
   Double progression: when your last set reaches the target with all sets done,
   the target goes up by one rep; at the top of the range (e.g. 4 → 6 reps) the
-  load goes up 2.5% and the target goes back to the bottom. Without a number,
-  "Easy" adds 5% and "Very Easy" 10%.
+  load goes up 2.5% and the target goes back to the bottom. "Easy" (or "Very
+  Easy") with the target reached raises the load now (+5% / +10%), even if you
+  skipped a set. Without a number, "Easy" adds 5% and "Very Easy" 10%.
 
 ### Any pain?
 
@@ -430,8 +434,19 @@ Two things worth knowing:
 - Your remembered load does **not** expire. An exercise you only train every few
   months comes back with the weight you last used, not with the beginner default.
 - A remembered load only moves when your feedback says so ("Easy" or a measured
-  set raises it, "Hard" lowers it). "OK" — or no rating at all — keeps it exactly
+  set raises it, "Hard" lowers it). One "OK" — or no rating at all — keeps it
   where you put it.
+- **Two complete "OK" in a row at the same weight move you on.** On weighted
+  accessories (bench, squats, deadlifts, curls, raises, rows…) the second session
+  in a row rated "OK" — or done without a rating — with **every set done**, at the
+  same weight and the same reps, adds one rep to the target (e.g. 8 → 9 reps);
+  at the top of the range (8 → 10) it adds the weight instead (+2.5%, or the next
+  dumbbell) and the target goes back to the bottom. Not on finger exercises, not
+  at 0 kg.
+- **Missing sets.** If you skipped a set but rated the exercise "Easy" (or "Very
+  Easy"), the weight still goes up — a set skipped for time is not a sign it was
+  hard. With "OK", or no rating, nothing changes and that session does not count
+  towards the two "OK" above. "Hard" lowers it as always.
 - **"Hard" twice in a row on the same weight goes down further.** "Hard" at 80 kg
   proposes 78 kg next time; if you load 80 kg again and it is "Hard" again, the next
   proposal is 76 kg — one more step down, never back to 78. The weight you
