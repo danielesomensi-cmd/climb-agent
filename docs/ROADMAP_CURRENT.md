@@ -239,13 +239,13 @@ Dettaglio, evidenze e fix in `docs/audit/D291_loads_variety_coach.md` (i `file:l
 - ~~**D291-04**~~ ✅ chiuso da [[B428]] (2026-12-17): serie incomplete + «easy» → su su entrambi i rami; senza voto o «ok» → fermo (e non conta per la serie di «ok»); «hard» → giù.
 - ~~**D291-05**~~ ✅ chiuso da [[B426]] (2026-12-17) — scala `push_horizontal` ferma dal 03/08: il livello salvato ora riceve la dose di rientro anche nelle scelte del motore.
 - ~~**D291-06**~~ ✅ chiuso da [[B429]] (2026-12-17) nel codice: passo sull'attrezzo. Correzione della voce prod (42,5 → 36,5) a cura di Daniele.
-- **D291-07** ⚪ P3, dati prod — log mai arrivati ai working_loads (leg_curl 30/11, panca 70 kg 09/11) e single_leg_calf_raise 05/10 col peso corporeo come carico: dry run + OK di Daniele.
+- ~~**D291-07**~~ ✅ (2026-12-17, prod con backup in `~/backups/`): leg_curl del 30/11 portato nei working_loads come l'avrebbe scritto `apply_feedback` (40 kg «easy» → prossimo 42); suitcase_carry corretta a 36,5 kg (+ totale 114,5) dopo [[B429]]. Lasciati di proposito: panca 70 kg del 09/11 (superata dalle sedute successive, oggi 75) e single_leg_calf_raise del 05/10 (peso corporeo come carico esterno, solo in una settimana archiviata; working_loads già a 0).
 - ~~**D291-09**~~ ✅ chiuso da [[C290]] (2026-12-17) — pranzi del motore: principale fisso, tricipiti / curl del pranzo braccia / single-leg a rotazione per fase.
 - ~~**D291-10**~~ ✅ chiuso da [[C290]] (2026-12-17) — push-up antagonista a rotazione `ab` fra varianti a corpo libero al livello della scala; il salto con un pranzo di spinta entro 48 h resta da fare (serve codice in un modulo STOP).
 - ~~**D291-11**~~ ✅ chiuso da [[A339]] (2026-12-17) — core `ab` del motore su 3 esercizi per fase, una famiglia scala ciascuno; la sessione a settimane alterne non resta più sullo stesso esercizio.
-- **D291-12** ⚪ P3, B, **STOP `resolve_session`** — la recency del resolver legge la prescrizione, non il fatto.
-- **D291-14** 🟡 P2, A, **STOP schema `user_state`** — resta solo la parte di stato: i livelli PIEDI/POSIZIONI/CADUTE sono ancora fermi al 04/10 nelle «Note atleta» (`docs/training/athlete_plan.md`), fuori dallo stato; portarli in `user_state` (e farli avanzare dai risultati target A337) è un cambio di schema → fase 1 + OK di Daniele. «Ultimo target → risultato → prossimo», `TARGET_NOT_MEASURED` e `AT_CEILING_NO_EVIDENCE` chiusi da [[A338]].
-- **D291-15** 🟡 P2, repo climb-coach — `journal.py --days 14` nel wrapper `/custom-session` e ripetizioni/secondi/voto «ok» nel diario.
+- **D291-12** ⚪ P3, B, **STOP `resolve_session`** — la recency del resolver legge la prescrizione, non il fatto. **Rinviato da Daniele (2026-12-17)**: valore basso finché la rotazione core di [[A339]] basta.
+- **D291-14** ⚪ P3, A, **STOP schema `user_state`** — **rinviato da Daniele (2026-12-17)**; resta solo la parte di stato: i livelli PIEDI/POSIZIONI/CADUTE sono ancora fermi al 04/10 nelle «Note atleta» (`docs/training/athlete_plan.md`), fuori dallo stato; portarli in `user_state` (e farli avanzare dai risultati target A337) è un cambio di schema → fase 1 + OK di Daniele. «Ultimo target → risultato → prossimo», `TARGET_NOT_MEASURED` e `AT_CEILING_NO_EVIDENCE` chiusi da [[A338]].
+- ~~**D291-15**~~ ✅ (2026-12-17, repo climb-coach `aa30e89`): `/custom-session` lancia `journal.py --days 14`; le righe esercizio hanno serie fatte/previste, ripetizioni (ultima serie o «prev.») o secondi e anche il voto «ok».
 
 ### Planner — finding aperti di [[D287]] (2026-11-13)
 
