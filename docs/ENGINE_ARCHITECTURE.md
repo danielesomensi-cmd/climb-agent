@@ -456,7 +456,7 @@ resolve_session(
 
 1. **Load inputs:** session JSON, user_state, exercises catalog.
 2. **Determine context:** `get_location_equipment()` resolves location (gym/home) and available equipment from user_state + session context. Equipment is expanded via `expand_equipment()`.
-3. **Load recency:** `load_recent_exercise_ids()` extracts exercise IDs from the last `RECENCY_LOOKBACK_WEEKS` = 3 weeks of completed sessions in `user_state.week_plans`.
+3. **Load recency:** `load_recent_exercise_ids()` extracts exercise IDs from the last `RECENCY_LOOKBACK_WEEKS` = 3 weeks of completed sessions in `user_state.week_plans`. Tested athletes (B430, D291-12): a done catalog session with logged rows contributes only the rows done (`_done_instances`, `stimulus.counted_entries`); untested athletes read the prescription.
 4. **Build recency groups:** Maps recent exercise IDs to their `recency_group` values for family-level dedup.
 5. **Iterate modules:** For each module in session JSON:
    - **A333 `active_when`** (optional, any module): `_module_active` checks `phases` (macrocycle phase of the session date) and `tested` (`finger` | `pulling`: a tested official max on that axis). A module whose condition does not hold is skipped with nothing in the output — fail-closed on a malformed condition. First user: `limit_boulder_gym.finger_max_maintenance` (3 × 7 s `max_hang_7s` in power_endurance and performance, tested finger athletes).
@@ -667,6 +667,18 @@ template block or of an inline session module (never inside `selection`):
   for free blocks, so a saturated history cannot push a pick out of the
   target domain/pattern. The variety recency excludes the main instances of
   test sessions, includes done custom sessions and has no 100-id cap.
+  B430 (D291-12): a done catalog session with `actual_exercises` counts only
+  the rows done — `_done_instances`: `stimulus.counted_entries` (B414
+  `row_done`: skipped, `completed: false` short of the dose or an explicit 0
+  sets are not done), each done row matched one to one to a prescribed
+  instance of the same id, kept in the prescription's order with its
+  `source` (the test-session warm-up filter reads it); done rows with no
+  instance left (a swap) follow in logged order. Marked done without logged
+  rows → the prescription, as before. Only free blocks read it (rotation
+  blocks ignore history — but a different free pick earlier in the session
+  can change a later A/B block's pick through the in-session dedup); side
+  effect, on purpose: a skipped exercise comes back sooner. The default path (untested, `body_part_picker`,
+  `scripts/migrate_archive_weekplans.py`) is unchanged bit for bit.
 - **Dose by phase:** `anchor_priority_by_phase.power_endurance.tested_prescription_overrides`
   — PE finger session = max_hang_7s maintenance at 3 sets (B364's
   `anchored_load` gives the 85-90 % load).

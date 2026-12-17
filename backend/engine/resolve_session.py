@@ -1153,6 +1153,14 @@ def load_recent_exercise_ids(
       logged entries, F0 ``stimulus.counted_entries`` rule).
     - ``cap``: ``None`` keeps the whole window (the 100-id cap could cut the
       oldest week of a full three-week window).
+
+    B430 (D291-12), with ``include_custom`` only: a done catalog session with
+    logged rows (``actual_exercises``) counts the rows done, not every
+    prescribed instance (``_done_instances``) — a skipped warm-up or prehab
+    no longer pushes that exercise out of the next free pick. Without logged
+    rows (marked done without feedback) the prescription still counts. The
+    default path (untested athletes, body-part picker, A221 migration check)
+    reads the prescription as before, bit for bit.
     """
     recent: List[str] = []
 
@@ -1200,12 +1208,15 @@ def load_recent_exercise_ids(
                         resolved = sess.get("resolved") or {}
                         rs = resolved.get("resolved_session") or {}
                         instances = rs.get("exercise_instances") or []
-                        if include_custom and not instances and (
-                            sess.get("is_custom")
-                            or str(sess.get("session_id") or "").startswith(("custom_", "generated_"))
-                        ):
+                        _player = bool(sess.get("is_custom")) or str(
+                            sess.get("session_id") or "").startswith(("custom_", "generated_"))
+                        if include_custom and not instances and _player:
                             from backend.engine.stimulus import counted_entries
                             instances, _origin = counted_entries(sess)
+                        elif include_custom and not _player and sess.get("actual_exercises"):
+                            # B430 (D291-12): a done catalog session with logged
+                            # rows counts only the rows done, not the prescription.
+                            instances = _done_instances(sess, instances)
                         is_test_sess = exclude_test_instances and (
                             str(sess.get("session_id") or "").startswith("test_")
                             or bool((sess.get("tags") or {}).get("test"))
@@ -1233,6 +1244,43 @@ def load_recent_exercise_ids(
     if cap is None:
         return recent
     return recent[-cap:]
+
+
+def _done_instances(sess: Dict[str, Any], instances: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """B430 (D291-12): the prescribed instances of a done catalog session that
+    were really done, in the prescription's order.
+
+    "Done" is ``stimulus.counted_entries`` (the B414 ``row_done`` rule: a
+    skipped label, a ``completed: false`` row short of the dose or an explicit
+    0 sets is not done; a catalog row closed with Done without the set timer
+    is). Each done row takes one prescribed instance with its id (one to one,
+    so a block prescribed twice and done once counts once) — the instance
+    keeps its ``source``, which the test-session warm-up filter reads. Done
+    rows with no instance left (a swapped exercise) follow, in logged order.
+    When the session carries no logged row the instances are returned as
+    they are. Pure and deterministic."""
+    from backend.engine.stimulus import counted_entries
+
+    done, origin = counted_entries(sess)
+    if origin != "actual":
+        return instances
+    left: Dict[str, int] = {}
+    for row in done:
+        eid = norm_str(row.get("exercise_id") or "")
+        if eid:
+            left[eid] = left.get(eid, 0) + 1
+    kept: List[Dict[str, Any]] = []
+    for inst in instances:
+        eid = norm_str(inst.get("exercise_id") or "")
+        if left.get(eid, 0) > 0:
+            left[eid] -= 1
+            kept.append(inst)
+    for row in done:
+        eid = norm_str(row.get("exercise_id") or "")
+        if left.get(eid, 0) > 0:
+            left[eid] -= 1
+            kept.append(row)
+    return kept
 
 
 def _is_warmup_or_cooldown_instance(inst: Dict[str, Any]) -> bool:
