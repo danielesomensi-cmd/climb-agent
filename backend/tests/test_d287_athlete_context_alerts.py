@@ -188,7 +188,7 @@ class TestStaleWeek:
         assert shown == stored
 
     def test_version_moved_with_the_new_section(self):
-        assert ac.VERSION == "a337.1" and _ctx(_state())["version"] == "a337.1"
+        assert ac.VERSION == "a338.1" and _ctx(_state())["version"] == "a338.1"
 
 
 # ---------------------------------------------------------------------------

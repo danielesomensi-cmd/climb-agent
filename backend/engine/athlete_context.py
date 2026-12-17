@@ -39,6 +39,14 @@ Key sessions: A294 owns their definition (derived at read, never persisted).
 A293 fallback is gone). A failure is reported as ``source: "error"`` and the
 warning ``KEY_SESSIONS_ERROR`` — never an empty section.
 
+A338 (D291-08/13/14/16): ``exercise_history`` (28 days per exercise with a
+load or a grade: dose, kg, label, next load, ``STALLED`` / ``HARD_LOOP``),
+``technique_targets`` (last target → result → next per technique / try-hard
+drill), ``ceiling_no_evidence`` (``AT_CEILING_NO_EVIDENCE``), a relative
+«overused» that never names a fixed lift (``variety_exclusions``) with the
+least used compatible alternatives per category, ``same_kind_repeats`` for the
+CLI simulation, and a past session never played listed as missed.
+
 Read-only by construction: nothing here writes tests, baselines, working loads
 or week plans. Past sessions are only read. A week flagged stale (B369) is read
 as stored and named (``stale_weeks`` / warning ``STALE_WEEK``, D287): only
@@ -48,6 +56,8 @@ as stored and named (``stale_weeks`` / warning ``STALE_WEEK``, D287): only
 from __future__ import annotations
 
 import copy
+import glob
+import hashlib
 import json
 import os
 import re
@@ -101,7 +111,7 @@ from backend.engine.stimulus import (
 DateLike = Union[date, str]
 ArchivedWeeks = Optional[Union[Mapping[str, Any], Sequence[Mapping[str, Any]]]]
 
-VERSION = "a337.1"
+VERSION = "a338.1"
 
 # ---------------------------------------------------------------------------
 # Constants. Shared with the engine, never copied: the command and the docs
@@ -125,11 +135,44 @@ CRAG_BLOCK_FINGER_H = rp.CRAG_BLOCK_FINGER_H
 PULL_TEST_BLOCK_H = rp.PULL_TEST_BLOCK_H
 #: Max heavy (≥ 85 % 1RM) pulling sessions per 7 days (decision 2026-10-04).
 HEAVY_PULL_MAX_PER_7D = HEAVY_PULL_WEEKLY_MAX
-#: ENGINEERING CONSTANT: an accessory group used this many times in the variety
-#: window is "overused" (rotate it out).
+#: ENGINEERING CONSTANT: an exercise used fewer times than this in the variety
+#: window is never "overused", whatever its share (A338: the floor of the
+#: relative rule below — before A338 it was the whole rule, 15 groups flagged).
 OVERUSED_MIN = 3
+#: A338 (D291-08), ENGINEERING CONSTANT: an exercise is "overused" when it was
+#: in at least this share of the window's sessions of its variety category
+#: (the audit measure: «bench_press nel 40% delle sedute di spinta»).
+OVERUSED_SESSION_SHARE = 0.4
+#: A338: concrete alternatives printed per variety category (least used,
+#: equipment-compatible).
+VARIETY_ALTERNATIVES = 3
 #: Variety window: the resolver's recency look-back (3 Monday-indexed weeks).
 VARIETY_WEEKS = 3
+#: A338 (D291-08): the variety categories, in print order. ``climbing``
+#: (fingers, limit, endurance on the wall) is only a session FOCUS for the
+#: same-kind check: its formats are the key sessions' business.
+VARIETY_CATEGORIES = ("pull", "push", "legs", "core", "technique", "prehab", "cardio")
+VARIETY_CATEGORY_IT = {"pull": "trazione", "push": "spinta", "legs": "gambe", "core": "core",
+                       "technique": "tecnica", "prehab": "prehab", "cardio": "cardio",
+                       "climbing": "arrampicata/dita"}
+#: A338: the categories a session's focus is made of (core / prehab only when
+#: the session has none of these).
+_FOCUS_PRIMARY = ("pull", "push", "legs", "climbing", "technique", "cardio")
+#: A338: the catalog marker of the engine's fixed lifts — a block whose notes
+#: say the movement is «the same movement every time so the load can progress
+#: from feedback» (7 blocks of the lunch templates, D291 §2). Read from the
+#: session catalog, never copied: a catalog brief that rotates a block is
+#: picked up by itself.
+SAME_MOVEMENT_MARKER = "same movement every time"
+#: A338 (D291-13): per-exercise history window, and the STALLED / HARD_LOOP runs.
+HISTORY_DAYS = 28
+STALLED_MIN_EXPOSURES = 3
+HARD_LOOP_MIN = 2
+#: Two loads within this many kg are "the same load" (0.5 kg rounding).
+_SAME_LOAD_KG = 0.25
+#: A338 (D291-14): an anchored exercise at its ceiling with no load change for
+#: this many days and no logged margin → AT_CEILING_NO_EVIDENCE.
+CEILING_NO_EVIDENCE_D = 14
 #: Look-ahead of the upcoming / guards sections.
 UPCOMING_DAYS = 14
 GUARD_DAYS = 8
@@ -142,9 +185,11 @@ TRYHARD_WINDOW_D = 28
 PE_LIMIT_MAX_GAP_D = 12
 #: Coach notes are truncated to this length in the context.
 COACH_NOTES_MAX = 500
-#: A314: look-back of the "exercises done recently" section (72 h before the
-#: target day, the target day included when something is already done on it).
-RECENT_EXERCISES_DAYS = 3
+#: A314: look-back of the "exercises done recently" section (the target day
+#: included when something is already done on it). A338 (D291-13): 7 days, was
+#: 3 — the coach read the previous week only as session names. The «do not
+#: repeat» rule below stays at 48 h.
+RECENT_EXERCISES_DAYS = 7
 #: A314: an accessory / core / prehab exercise done within this many days
 #: before the target day is not repeated (copenhagen_plank on 13 and 14/10/2026).
 NO_REPEAT_DAYS = 2
@@ -160,6 +205,11 @@ NOTES_END = "<!-- /athlete-context:notes -->"
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _EXERCISES_PATH = os.path.join(_REPO_ROOT, "backend", "catalog", "exercises", "v1", "exercises.json")
+#: A338: where the «same movement» blocks are read from (sessions + templates).
+_SAME_MOVEMENT_GLOBS = (
+    os.path.join(_REPO_ROOT, "backend", "catalog", "sessions", "v1", "*.json"),
+    os.path.join(_REPO_ROOT, "backend", "catalog", "templates", "v1", "*.json"),
+)
 
 # ---------------------------------------------------------------------------
 # Key sessions — owned by A294 (``key_sessions_v1``). The names below are kept
@@ -529,6 +579,12 @@ def _recent(state: Mapping[str, Any], today: date, archived_weeks: ArchivedWeeks
         for s in days.get(d, []):
             if s.get("status") in ("done", "skipped"):
                 sessions.append(_session_view(d, s))
+            elif str(s.get("status") or "planned") == "planned":
+                # A338 (D291-16): a past session still «planned» was neither
+                # played nor skipped — shown as «non fatta», never hidden (the
+                # 13/12 custom with its technique targets was invisible).
+                view = _session_view(d, s)
+                sessions.append({**view, "missed": True, "stimuli": [], "planned_stimuli": view["stimuli"]})
     since = today - timedelta(days=14)
     outdoor: List[Dict[str, Any]] = []
     hard = {o["date"]: o for o in outdoor_hard_days(state, since=since, until=today, outdoor_rows=outdoor_rows)}
@@ -1067,21 +1123,273 @@ def _work_checks(state: Mapping[str, Any], today: date, position: Mapping[str, A
     return out
 
 
+# ---------------------------------------------------------------------------
+# A338 (D291-08) — variety: categories, fixed lifts, concrete alternatives
+# ---------------------------------------------------------------------------
+
+_PUSH_PATTERNS = frozenset({"push"})
+_PULL_PATTERNS = frozenset({"pull_vertical", "pull_horizontal", "elbow_flexion"})
+_LEG_PATTERNS = frozenset({"squat", "hinge", "lunge", "hip_isolation", "calf_raise"})
+_STRENGTH_CATEGORIES = frozenset({"strength_accessory", "main_strength", "complementary", "conditioning"})
+_CLIMBING_CATEGORIES = frozenset({"main_strength", "endurance", "power_endurance"})
+_NOT_TRAINING_CATEGORIES = frozenset({"warmup_general", "warmup_specific", "flexibility", "mobility",
+                                      "relaxation", "test", "test_measurement"})
+_SUPPORT_ROLES = frozenset({"warmup", "cooldown", "activation", "recovery"})
+#: Roles an alternative may carry: what the coach composes with (never a test,
+#: never a warm-up / cool-down only exercise).
+_ALTERNATIVE_ROLES = frozenset({"main", "accessory", "prehab", "technique", "library", "ladder", "conditioning"})
+#: Core exercises at these intensities are activation, not an alternative
+#: (plank, dead bug: «al massimo come attivazione»).
+_LOW_INTENSITY = frozenset({"very_low", "low"})
+_SLOT_ORDER = {"morning": 0, "lunch": 1, "afternoon": 2, "evening": 3}
+
+
+def _str_list(value: Any) -> List[str]:
+    """A catalog field as a flat list of strings (a string, a list, or a list
+    of lists — the B305 OR shape of a few ``equipment_required``)."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value]
+    out: List[str] = []
+    for v in value:
+        if isinstance(v, (list, tuple, set)):
+            out.extend(str(x) for x in v)
+        elif v is not None:
+            out.append(str(v))
+    return out
+
+
+def variety_category(meta: Mapping[str, Any]) -> Optional[str]:
+    """A338: the variety category of a catalog exercise — ``pull`` / ``push`` /
+    ``legs`` (strength by movement pattern), ``core``, ``technique``,
+    ``prehab``, ``cardio`` (locomotion conditioning), ``climbing`` (fingers,
+    limit, endurance on the wall: a session focus only), else None (warm-up,
+    cool-down, stretching, tests, handstand skill)."""
+    cat = str(meta.get("category") or "")
+    roles = set(_str_list(meta.get("role")))
+    if cat in _NOT_TRAINING_CATEGORIES or (roles and roles <= _SUPPORT_ROLES):
+        return None
+    pats = _str_list(meta.get("pattern"))
+    pat = pats[0] if pats else ""
+    if cat == "core":
+        return "core"
+    if cat == "technique":
+        return "technique"
+    if cat == "prehab":
+        return "prehab"
+    if cat in _STRENGTH_CATEGORIES:
+        if pat in _PUSH_PATTERNS:
+            return "push"
+        if pat in _PULL_PATTERNS:
+            return "pull"
+        if pat in _LEG_PATTERNS:
+            return "legs"
+    if cat == "conditioning" and pat == "locomotion":
+        return "cardio"
+    if cat in _CLIMBING_CATEGORIES and not pat.startswith("wrist"):
+        return "climbing"
+    return None
+
+
+def _walk(node: Any) -> Iterable[Mapping[str, Any]]:
+    if isinstance(node, Mapping):
+        yield node
+        for v in node.values():
+            yield from _walk(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _walk(v)
+
+
+@lru_cache(maxsize=1)
+def same_movement_ids() -> frozenset:
+    """A338: the engine's fixed lifts — the primary exercise (and its
+    equipment fallbacks) of every catalog block whose notes carry
+    ``SAME_MOVEMENT_MARKER`` («the same movement every time so the load can
+    progress from feedback»). Repeating them is the design, not a lack of
+    variety."""
+    out = set()
+    for pattern in _SAME_MOVEMENT_GLOBS:
+        for path in sorted(glob.glob(pattern)):
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    doc = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            for node in _walk(doc):
+                if SAME_MOVEMENT_MARKER not in str(node.get("notes") or "").lower():
+                    continue
+                sel = node.get("selection")
+                primary = sel.get("primary") if isinstance(sel, Mapping) else None
+                if isinstance(primary, Mapping) and primary.get("exercise_id"):
+                    out.add(str(primary["exercise_id"]))
+                    out.update(str(x) for x in primary.get("fallback_exercise_ids") or [])
+    return frozenset(out)
+
+
+def variety_exclusions() -> Dict[str, str]:
+    """A338: ``{exercise_id: reason}`` of the exercises the variety section
+    never asks to rotate — ``anchored`` (load from the tested max),
+    ``key_format`` (finger max, limit, pulling max, power endurance, try-hard
+    and the finger-hard library drills: the key sessions own them) and
+    ``same_movement`` (the engine's fixed lifts)."""
+    from backend.engine.stimulus import EXERCISE_FAMILY
+
+    out: Dict[str, str] = {eid: "same_movement" for eid in same_movement_ids()}
+    for eid in set(EXERCISE_FAMILY) | set(TRYHARD_EXERCISE_IDS) | _finger_hard_ids():
+        out[str(eid)] = "key_format"
+    for eid in ANCHORED_EXERCISES:
+        out[eid] = "anchored"
+    return out
+
+
+_EXCLUSION_IT = {"anchored": "ancorato", "key_format": "formato chiave", "same_movement": "stesso movimento"}
+
+
+def _location_equipment(state: Mapping[str, Any]) -> List[frozenset]:
+    """A338: the equipment of each place the athlete trains — home (unless
+    disabled) and every gym — expanded with the engine's implication rules
+    (``equipment_utils.expand_equipment``). Never gated on the place: an
+    exercise fits when ONE place holds all its equipment."""
+    from backend.engine.equipment_utils import expand_equipment
+
+    eq = state.get("equipment") or {}
+    places: List[set] = []
+    if not isinstance(eq, Mapping):
+        eq = {}
+    if eq.get("home_enabled") is not False:
+        places.append(set(_str_list(eq.get("home"))) | set(_str_list(eq.get("available"))))
+    for g in eq.get("gyms") or []:
+        if isinstance(g, Mapping):
+            places.append(set(_str_list(g.get("equipment"))))
+    if not places:
+        places.append(set())  # bodyweight only
+    return [frozenset(expand_equipment(sorted(p))) for p in places]
+
+
+def _fits_equipment(meta: Mapping[str, Any], places: Sequence[frozenset]) -> bool:
+    """B305 semantics: every ``equipment_required`` AND one of
+    ``equipment_required_any`` (when given), in the same place."""
+    req = set(_str_list(meta.get("equipment_required")))
+    any_of = set(_str_list(meta.get("equipment_required_any")))
+    return any(req <= eq and (not any_of or bool(any_of & eq)) for eq in places)
+
+
+def _rotation_key(exercise_id: str, today: date) -> str:
+    """Deterministic tie-break that rotates week by week (B274's idea): the
+    same inputs on the same week give the same order."""
+    return hashlib.md5(f"{exercise_id}|{_monday(today).isoformat()}".encode("utf-8")).hexdigest()
+
+
+#: A338: for a TESTED athlete, equally unused alternatives are ranked by
+#: intensity (a two-arm bodyweight drill is too easy for him); «max» ones are
+#: maximal efforts, not a rotation pick.
+_INTENSITY_PREF_TESTED = {"high": 0, "medium": 1}
+_FINGER_HEAVY = frozenset({"high", "max"})
+
+
+def _variety_alternatives(state: Mapping[str, Any], catalog: Mapping[str, Mapping[str, Any]],
+                          counts: Mapping[str, int], last_date: Mapping[str, str],
+                          excluded: Mapping[str, str], today: date,
+                          ladder_levels: Mapping[str, int], tested: bool = False) -> Dict[str, List[Dict[str, Any]]]:
+    """A338: per variety category, the ``VARIETY_ALTERNATIVES`` least used
+    exercises the athlete can do (equipment of home or one gym), that the coach
+    may compose with: an active catalog id with a composable role, never a
+    test or benchmark, an anchored / key-format / fixed lift, a finger-heavy or
+    heavy-pull exercise (the guards own them: front lever, one-arm pull-up,
+    campus-like ladders) or a contraindicated one
+    (``limitations.active_flags``); core alternatives above «low» intensity
+    (below it is activation). Ladder levels: only the family's CURRENT level (a level above
+    is not earned yet, one below is a regression), none when the level is
+    unknown. Least used = fewest uses in the window, then oldest last use,
+    then (tested athlete) higher intensity, then a week-rotating tie-break;
+    one per recency group, so the three are three different movements."""
+    places = _location_equipment(state)
+    flags = {str(f) for f in ((state.get("limitations") or {}).get("active_flags") or [])}
+    try:
+        fam_idx = _bw.family_index()
+        heavy_pull = set(_bw.heavy_pull_exercise_ids())
+    except Exception:  # pragma: no cover - a broken ladder file must not kill the context
+        fam_idx, heavy_pull = {}, set()
+    blocked = _finger_hard_ids() | heavy_pull | front_lever_ids(catalog)
+    pools: Dict[str, List[str]] = {c: [] for c in VARIETY_CATEGORIES}
+    for eid in sorted(catalog):
+        meta = catalog.get(eid) or {}
+        c = variety_category(meta)
+        if c not in pools or eid in excluded or eid in blocked or meta.get("active") is False:
+            continue
+        roles = set(_str_list(meta.get("role")))
+        if "test" in roles or not roles & _ALTERNATIVE_ROLES or eid.endswith("_test") or eid.startswith("test_"):
+            continue
+        fingers = str((meta.get("stress_tags") or {}).get("fingers") or "") if isinstance(meta.get("stress_tags"), Mapping) else ""
+        if str(meta.get("finger_load") or "") in _FINGER_HEAVY or fingers in _FINGER_HEAVY:
+            continue
+        if c == "core" and str(meta.get("intensity_level") or "") in _LOW_INTENSITY:
+            continue
+        if flags & set(_str_list(meta.get("contraindications"))):
+            continue
+        if eid in fam_idx:
+            fam, idx = fam_idx[eid]
+            if ladder_levels.get(fam) != idx:
+                continue
+        elif "ladder" in roles:
+            continue
+        if not _fits_equipment(meta, places):
+            continue
+        pools[c].append(eid)
+    def rank(e: str) -> Tuple[int, str, int, str]:
+        pref = _INTENSITY_PREF_TESTED.get(str((catalog.get(e) or {}).get("intensity_level") or ""), 2) if tested else 0
+        return (counts.get(e, 0), last_date.get(e) or "", pref, _rotation_key(e, today))
+
+    out: Dict[str, List[Dict[str, Any]]] = {}
+    for c, ids in pools.items():
+        picked: List[Dict[str, Any]] = []
+        groups_seen = set()
+        for e in sorted(ids, key=rank):
+            grp = str((catalog.get(e) or {}).get("recency_group") or e)
+            if grp in groups_seen:
+                continue
+            groups_seen.add(grp)
+            picked.append({"exercise_id": e, "count": counts.get(e, 0), "last_date": last_date.get(e)})
+            if len(picked) >= VARIETY_ALTERNATIVES:
+                break
+        out[c] = picked
+    return out
+
+
 def _variety(state: Mapping[str, Any], today: date, archived_weeks: ArchivedWeeks,
-             catalog: Mapping[str, Mapping[str, Any]]) -> Dict[str, Any]:
+             catalog: Mapping[str, Mapping[str, Any]],
+             ladder_levels: Optional[Mapping[str, int]] = None, tested: bool = False) -> Dict[str, Any]:
     """Recency groups used by DONE sessions in the resolver's window (3 weeks
     indexed on Monday). Custom sessions read ``actual_exercises`` when present,
-    else ``exercises`` — never the union. Tests excluded."""
+    else ``exercises`` — never the union. Tests excluded.
+
+    A338 (D291-08): «overused» is relative and never names a fixed exercise.
+    The anchored exercises, the key formats and the engine's «same movement»
+    lifts (``variety_exclusions``) are counted (``groups`` /
+    ``exercise_counts`` as before) but never flagged. An exercise is overused
+    when it was in at least ``OVERUSED_SESSION_SHARE`` of the window's sessions
+    of its variety category, and at least ``OVERUSED_MIN`` times.
+    ``overused`` stays the list of their recency groups (what the in-app
+    composer marks); ``overused_exercises`` names the exercises;
+    ``categories`` adds, per category, the exercises used and the least used
+    equipment-compatible alternatives."""
     start = _monday(today) - timedelta(days=7 * (VARIETY_WEEKS - 1))
+    excluded = variety_exclusions()
     groups: Dict[str, Dict[str, Any]] = {}
     exercises: Dict[str, int] = {}
     last_date: Dict[str, str] = {}
+    rot: Dict[str, int] = {}
+    rot_cat: Dict[str, str] = {}
+    cat_sessions: Dict[str, int] = {}
     for d, s, _src in iter_plan_sessions(state, archived_weeks):
         dd = _as_date(d)
         if not (start <= dd <= today) or s.get("status") != "done" or is_test_session(s):
             continue
         entries, _origin = counted_entries(s)
         seen_here = set()
+        cats_here = set()
         for e in entries:
             ex = str(e.get("exercise_id") or "")
             if not ex or ex in seen_here:
@@ -1097,24 +1405,155 @@ def _variety(state: Mapping[str, Any], today: date, archived_weeks: ArchivedWeek
             g["exercises"].add(ex)
             exercises[ex] = exercises.get(ex, 0) + 1
             last_date[ex] = max(last_date.get(ex, ""), d)
+            c = variety_category(meta)
+            if ex not in excluded and c in VARIETY_CATEGORIES:
+                rot[ex] = rot.get(ex, 0) + 1
+                rot_cat[ex] = c
+                cats_here.add(c)
+        for c in cats_here:
+            cat_sessions[c] = cat_sessions.get(c, 0) + 1
+    overused_ex = sorted((ex for ex, n in rot.items()
+                          if n >= OVERUSED_MIN and n >= OVERUSED_SESSION_SHARE * cat_sessions[rot_cat[ex]]),
+                         key=lambda ex: (-rot[ex], ex))
+    over_set = set(overused_ex)
+    over_groups = {str((catalog.get(ex) or {}).get("recency_group") or ex) for ex in overused_ex}
     rows = []
     for g in groups.values():
         g = dict(g)
         g["exercises"] = sorted(g["exercises"])
-        g["overused"] = g["count"] >= OVERUSED_MIN
+        g["overused"] = g["group"] in over_groups
         rows.append(g)
     rows.sort(key=lambda r: (-r["count"], r["group"]))
+    alternatives = _variety_alternatives(state, catalog, rot, last_date, excluded, today, ladder_levels or {},
+                                         tested=tested)
+    categories = []
+    for c in VARIETY_CATEGORIES:
+        n_s = cat_sessions.get(c, 0)
+        used = sorted((ex for ex in rot if rot_cat[ex] == c), key=lambda ex: (-rot[ex], ex))
+        categories.append({
+            "category": c,
+            "label": VARIETY_CATEGORY_IT[c],
+            "sessions": n_s,
+            "exercises": [{"exercise_id": ex, "count": rot[ex], "share": round(rot[ex] / n_s, 2) if n_s else None,
+                           "last_date": last_date.get(ex), "overused": ex in over_set} for ex in used],
+            "overused": [ex for ex in used if ex in over_set],
+            "alternatives": alternatives.get(c, []),
+        })
     return {
         "window_start": start.isoformat(),
         "window_end": today.isoformat(),
         "groups": rows,
-        "overused": [r["group"] for r in rows if r["overused"]
-                     and r.get("category") not in ("warmup_general", "warmup_specific", "flexibility", "mobility")],
+        "overused": [r["group"] for r in rows if r["overused"]],
+        "overused_exercises": overused_ex,
+        "rule": {"min_count": OVERUSED_MIN, "session_share": OVERUSED_SESSION_SHARE},
+        "categories": categories,
+        "excluded": [{"exercise_id": ex, "reason": excluded[ex], "count": n}
+                     for ex, n in sorted(exercises.items(), key=lambda kv: (-kv[1], kv[0])) if ex in excluded],
         "exercise_counts": dict(sorted(exercises.items(), key=lambda kv: (-kv[1], kv[0]))),
         # A297: per-exercise last DONE date in the window — the recency the
         # ad-hoc builder ranks on (never the resolver's custom-blind list).
         "exercise_last_date": dict(sorted(last_date.items())),
     }
+
+
+def session_focus(entries: Iterable[Mapping[str, Any]],
+                  catalog: Mapping[str, Mapping[str, Any]]) -> List[str]:
+    """A338: what a session trains, for the same-kind check — the variety
+    categories of its rows among ``_FOCUS_PRIMARY`` (pull, push, legs,
+    climbing, technique, cardio), else ``core`` or ``prehab`` alone. Engine
+    sessions and customs read the same way, from their exercises."""
+    cats = set()
+    for e in entries:
+        c = variety_category(catalog.get(str(e.get("exercise_id") or "")) or {})
+        if c:
+            cats.add(c)
+    primary = [c for c in _FOCUS_PRIMARY if c in cats]
+    if primary:
+        return primary
+    for c in ("core", "prehab"):
+        if c in cats:
+            return [c]
+    return []
+
+
+def same_kind_repeats(state: Mapping[str, Any], draft_exercise_ids: Iterable[Any], target: DateLike, *,
+                      archived_weeks: ArchivedWeeks = None,
+                      catalog: Optional[Mapping[str, Mapping[str, Any]]] = None,
+                      days: int = HISTORY_DAYS) -> Optional[Dict[str, Any]]:
+    """A338 (D291-08) — the accessories / core of a draft that were already in
+    the LAST done session of the same kind (a session whose focus shares a
+    category with the draft's, engine family or custom alike, within
+    ``days`` before ``target``, the target day included). Fixed lifts,
+    anchored exercises and key formats never count. An alert, never a block.
+    None when the draft has no focus or no such session exists."""
+    td = _as_date(target)
+    cat = catalog if catalog is not None else load_exercise_catalog()
+    ids: List[str] = []
+    for x in draft_exercise_ids:
+        x = str(x or "")
+        if x and x not in ids:
+            ids.append(x)
+    focus = session_focus([{"exercise_id": x} for x in ids], cat)
+    if not focus:
+        return None
+    lo = td - timedelta(days=days)
+    best: Optional[Tuple[Tuple[str, int, str], str, Mapping[str, Any], List[Dict[str, Any]], List[str]]] = None
+    for d, s, _src in iter_plan_sessions(state, archived_weeks):
+        dd = _as_date(d)
+        if not (lo <= dd <= td) or s.get("status") != "done" or is_test_session(s):
+            continue
+        entries, _origin = counted_entries(s)
+        f = session_focus(entries, cat)
+        if not set(f) & set(focus):
+            continue
+        key = (d, _SLOT_ORDER.get(str(s.get("slot") or ""), 9), str(s.get("session_id") or ""))
+        if best is None or key > best[0]:
+            best = (key, d, s, entries, f)
+    if best is None:
+        return None
+    _key, d, s, entries, f = best
+    done_ids = {str(e.get("exercise_id") or "") for e in entries}
+    excluded = variety_exclusions()
+    repeats = [x for x in ids if x in done_ids and x not in excluded
+               and (cat.get(x) or {}).get("category") in NO_REPEAT_CATEGORIES]
+    return {"date": d, "slot": s.get("slot"), "session_id": s.get("session_id"),
+            "name": s.get("name"), "focus": f, "draft_focus": focus, "repeats": repeats}
+
+
+def _dose_value(value: Any) -> Any:
+    """A reps / seconds value as stored (an int, a float, a «6-8» string),
+    integral floats as ints; None when absent or not positive."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        if value <= 0:
+            return None
+        return int(value) if float(value).is_integer() else value
+    text = str(value).strip()
+    return text or None
+
+
+def _entry_dose(e: Mapping[str, Any], origin: str) -> Dict[str, Any]:
+    """A338 (D291-13): the dose of one entry — sets done / prescribed, reps or
+    seconds, the measured last set / hold / hang margin. A logged entry
+    (``origin == "actual"``) reads the player's fields; a planned one its
+    prescription."""
+    if origin == "actual":
+        reps = _dose_value(e.get("prescribed_reps"))
+        if reps is None:
+            reps = _dose_value(e.get("target_reps"))
+        return {
+            "completed_sets": e.get("completed_sets"),
+            "prescribed_sets": e.get("prescribed_sets"),
+            "reps": reps,
+            "last_set_reps": _dose_value(e.get("last_set_reps")),
+            "work_seconds": _dose_value(e.get("prescribed_work_seconds")),
+            "held_s": _dose_value(e.get("hang_held_s") or e.get("held_s") or e.get("work_seconds_done")),
+            "hang_margin": e.get("hang_margin") or None,
+        }
+    return {"completed_sets": None, "prescribed_sets": e.get("sets"), "reps": _dose_value(e.get("reps")),
+            "last_set_reps": None, "work_seconds": _dose_value(e.get("work_seconds")), "held_s": None,
+            "hang_margin": None}
 
 
 def recent_exercises(state: Mapping[str, Any], today: DateLike, *, archived_weeks: ArchivedWeeks = None,
@@ -1146,10 +1585,12 @@ def recent_exercises(state: Mapping[str, Any], today: DateLike, *, archived_week
                 load = e.get("load_kg") if origin != "actual" else None
             row["done"].append({
                 "date": d, "slot": s.get("slot"), "session_id": s.get("session_id"),
-                "completed_sets": e.get("completed_sets") if origin == "actual" else None,
-                "prescribed_sets": e.get("prescribed_sets") if origin == "actual" else e.get("sets"),
+                # A338 (D291-13): sets, reps / seconds (the double progression
+                # cannot be read without them).
+                **_entry_dose(e, origin),
                 "feedback_label": e.get("feedback_label"),
                 "load_kg": _num(load),
+                "grade": (str(e.get("used_grade")) if e.get("used_grade") else None) if origin == "actual" else None,
                 "origin": origin,
             })
     rows = []
@@ -1187,6 +1628,369 @@ def repeated_exercises(draft_exercise_ids: Iterable[Any], recent: Mapping[str, A
             seen.add(ex)
             out.append({"exercise_id": ex, "dates": dates})
     return out
+
+
+# ---------------------------------------------------------------------------
+# A338 (D291-13) — per-exercise history, 28 days
+# ---------------------------------------------------------------------------
+
+_HARD_LABELS = ("hard", "very_hard")
+
+
+def _slot_key(x: Mapping[str, Any]) -> Tuple[str, int, str]:
+    return (str(x.get("date") or ""), _SLOT_ORDER.get(str(x.get("slot") or ""), 9), str(x.get("session_id") or ""))
+
+
+def _working_entry_of(state: Mapping[str, Any], exercise_id: str) -> Optional[Mapping[str, Any]]:
+    """The working-load entry of an exercise: the one keyed by the bare id,
+    else the most recently updated one (a setup-keyed entry)."""
+    entries = [e for e in ((state.get("working_loads") or {}).get("entries") or [])
+               if isinstance(e, Mapping) and str(e.get("exercise_id") or "") == exercise_id]
+    if not entries:
+        return None
+    for e in entries:
+        if str(e.get("key") or "") == exercise_id:
+            return e
+    return max(entries, key=lambda e: (str(e.get("updated_at") or ""), str(e.get("key") or "")))
+
+
+def _next_load(state: Mapping[str, Any], exercise_id: str,
+               anchor: Optional[Mapping[str, Any]]) -> Optional[Dict[str, Any]]:
+    """The load the next session will prescribe: the anchored load for the
+    anchored exercises (never their raw working load), else the working-load
+    memory (``next_external_load_kg``, the grade target, the rep target of the
+    double progression)."""
+    if exercise_id in ANCHORED_EXERCISES:
+        if not anchor:
+            return {"source": "anchored_unavailable"}
+        return {"source": "anchored", "external_kg": _num(anchor.get("external")),
+                "total_kg": _num(anchor.get("total")), "rep_scheme": anchor.get("rep_scheme")}
+    e = _working_entry_of(state, exercise_id)
+    if e is None:
+        return None
+    rng = e.get("dp_range")
+    return {"source": "working_load", "external_kg": _num(e.get("next_external_load_kg")),
+            "total_kg": _num(e.get("next_total_load_kg")), "target_grade": e.get("next_target_grade"),
+            "target_reps": _dose_value(e.get("dp_target_reps")),
+            "rep_range": list(rng) if isinstance(rng, (list, tuple)) else None,
+            "updated_at": e.get("updated_at")}
+
+
+def _history_runs(exposures: Sequence[Mapping[str, Any]], by_grade: bool) -> Tuple[int, int, Any]:
+    """``(stalled, hard, value)``: how many of the LATEST exposures share the
+    last load (or grade), and how many of those, from the latest back, were
+    rated hard / very hard. Exposures without the value are not read."""
+    keyed = [x for x in exposures if (x.get("grade") if by_grade else x.get("load_kg")) is not None]
+    if not keyed:
+        return 0, 0, None
+    last = keyed[-1]["grade"] if by_grade else keyed[-1]["load_kg"]
+    stalled = 0
+    for x in reversed(keyed):
+        v = x["grade"] if by_grade else x["load_kg"]
+        if (v == last) if by_grade else abs(v - last) <= _SAME_LOAD_KG:
+            stalled += 1
+        else:
+            break
+    hard = 0
+    for x in reversed(keyed[len(keyed) - stalled:]):
+        if x.get("feedback_label") in _HARD_LABELS:
+            hard += 1
+        else:
+            break
+    return stalled, hard, last
+
+
+def exercise_history(state: Mapping[str, Any], today: DateLike, *, archived_weeks: ArchivedWeeks = None,
+                     catalog: Optional[Mapping[str, Mapping[str, Any]]] = None,
+                     anchors: Optional[Mapping[str, Any]] = None,
+                     days: int = HISTORY_DAYS) -> Dict[str, Any]:
+    """A338 (D291-13) — every exercise done with an external load (or a grade)
+    in the DONE sessions of the last ``days`` days, hot and archived weeks,
+    engine and custom alike, read from ``actual_exercises`` with the «was it
+    done» rule (``counted_entries``; tests excluded): one exposure per played
+    row (date, sets done / prescribed, reps or seconds, kg, grade, label), the
+    next load (``_next_load``) and the flags
+
+    - ``STALLED``: the same load (or grade, for a grade-only exercise) on the
+      last ``STALLED_MIN_EXPOSURES`` exposures or more;
+    - ``HARD_LOOP``: the last ``HARD_LOOP_MIN`` exposures or more rated hard at
+      that same load (D291-01: the bench press prescribed 78, used 80, «hard»
+      four times).
+
+    Exercises only ever logged at 0 kg (bodyweight) are left out: the ladders
+    track them. Read-only."""
+    td = _as_date(today)
+    cat = catalog if catalog is not None else load_exercise_catalog()
+    start = td - timedelta(days=days)
+    by_ex: Dict[str, List[Dict[str, Any]]] = {}
+    for d, s, _src in iter_plan_sessions(state, archived_weeks):
+        dd = _as_date(d)
+        if not (start <= dd <= td) or s.get("status") != "done" or is_test_session(s):
+            continue
+        entries, origin = counted_entries(s)
+        if origin != "actual":
+            continue
+        for e in entries:
+            ex = str(e.get("exercise_id") or "")
+            if not ex or not _played_entry(e):
+                continue
+            grade = e.get("used_grade")
+            by_ex.setdefault(ex, []).append({
+                "date": d, "slot": s.get("slot"), "session_id": s.get("session_id"),
+                "session": s.get("name") or s.get("session_id"), "is_custom": bool(s.get("is_custom")),
+                **_entry_dose(e, "actual"),
+                "load_kg": _num(e.get("used_external_load_kg")),
+                "total_kg": _num(e.get("used_total_load_kg")),
+                "grade": str(grade) if grade else None,
+                "feedback_label": e.get("feedback_label"),
+            })
+    anchor_rows = (anchors or {}).get("exercises") if isinstance((anchors or {}).get("exercises"), Mapping) else {}
+    rows: List[Dict[str, Any]] = []
+    for ex, exps in by_ex.items():
+        loaded = any((x["load_kg"] or 0) > 0 for x in exps)
+        if not loaded and not any(x["grade"] for x in exps):
+            continue
+        exps.sort(key=_slot_key)
+        stalled, hard, value = _history_runs(exps, by_grade=not loaded)
+        flags = []
+        if stalled >= STALLED_MIN_EXPOSURES:
+            flags.append("STALLED")
+        if hard >= HARD_LOOP_MIN:
+            flags.append("HARD_LOOP")
+        meta = cat.get(ex) or {}
+        rows.append({
+            "exercise_id": ex,
+            "name": meta.get("name"),
+            "category": meta.get("category"),
+            "anchored": ex in ANCHORED_EXERCISES,
+            "by_grade": not loaded,
+            "exposures": exps,
+            "last_date": exps[-1]["date"],
+            "run": {"value": value, "stalled": stalled, "hard": hard},
+            "flags": flags,
+            "next": _next_load(state, ex, anchor_rows.get(ex)),
+        })
+    rows.sort(key=lambda r: (0 if r["flags"] else 1, r["exercise_id"]))
+    return {"window_start": start.isoformat(), "window_end": td.isoformat(), "days": days,
+            "stalled_min": STALLED_MIN_EXPOSURES, "hard_loop_min": HARD_LOOP_MIN, "exercises": rows}
+
+
+def _measure_logged(x: Mapping[str, Any], axis: str) -> bool:
+    """A302: the measure that can lift an anchored ceiling was logged on this
+    exposure — the last-set reps of a pull, the hang margin / held seconds."""
+    if axis == AXIS_PULLING:
+        return (_num(x.get("last_set_reps")) or 0) >= 1
+    return bool(x.get("hang_margin")) or _num(x.get("held_s")) is not None
+
+
+def _ceiling_no_evidence(today: date, anchors: Mapping[str, Any],
+                         history: Mapping[str, Any]) -> List[Dict[str, Any]]:
+    """A338 (D291-14): anchored exercises at their ceiling today (``clamped``
+    cap, no deload, no valid A302 evidence) whose logged load has not moved
+    for ``CEILING_NO_EVIDENCE_D`` days or more — the latest exposures all at
+    (or above) today's anchored load — with no measure logged on them. Only a
+    measure or a test lifts the ceiling: the coach asks for one."""
+    from backend.engine.anchored_load import axis_of
+
+    hist = {r["exercise_id"]: r for r in history.get("exercises") or []}
+    out: List[Dict[str, Any]] = []
+    for ex, a in ((anchors or {}).get("exercises") or {}).items():
+        if not a or a.get("clamped") != "cap" or a.get("deload") or a.get("evidence"):
+            continue
+        ext = _num(a.get("external"))
+        exps = [x for x in (hist.get(ex) or {}).get("exposures") or [] if x.get("load_kg") is not None]
+        if ext is None or not exps:
+            continue
+        run: List[Mapping[str, Any]] = []
+        for x in reversed(exps):
+            if x["load_kg"] < ext - 0.5:
+                break
+            run.append(x)
+        if not run:
+            continue
+        since = run[-1]["date"]
+        n_days = (today - _as_date(since)).days
+        axis = axis_of(ex)
+        if n_days < CEILING_NO_EVIDENCE_D or any(_measure_logged(x, axis) for x in run):
+            continue
+        measure = ("le ripetizioni dell'ultima serie" if axis == AXIS_PULLING
+                   else "il margine dell'hang (secondi in più)")
+        out.append({"code": "AT_CEILING_NO_EVIDENCE", "exercise_id": ex, "since": since, "days": n_days,
+                    "exposures": len(run), "external_kg": ext,
+                    "message": f"{ex} al tetto da {n_days} gg (dal {since}, {len(run)} sedute a ≥ +{_fmt_kg(ext)} kg) "
+                               f"senza misura registrata: chiedi {measure} o proponi il test — il tetto sale solo "
+                               "con una misura (A302) o con il test"})
+    return out
+
+
+# ---------------------------------------------------------------------------
+# A338 (D291-14) — technique / try-hard targets: last target → result → next
+# ---------------------------------------------------------------------------
+
+def _technique_drill_ids(catalog: Mapping[str, Mapping[str, Any]]) -> set:
+    """Technique drills (category ``technique``), the library drills (role
+    ``library``) and the try-hard drills (``TRYHARD_EXERCISE_IDS`` + the
+    ladder file's ``try_hard.drills``)."""
+    ids = {str(eid) for eid, m in catalog.items()
+           if (m or {}).get("category") == "technique" or "library" in _str_list((m or {}).get("role"))}
+    ids |= set(TRYHARD_EXERCISE_IDS)
+    try:
+        ids |= {str(x) for x in ((_bw.load_ladders().get("try_hard") or {}).get("drills") or [])}
+    except Exception:  # pragma: no cover
+        pass
+    return ids
+
+
+def _custom_template_rows(state: Mapping[str, Any], session: Mapping[str, Any]) -> Optional[List[Mapping[str, Any]]]:
+    """The stored rows of the custom a plan slot comes from (``custom_session_id``
+    else ``custom_<id>``), or None (a generated session, a deleted custom)."""
+    cs_id = session.get("custom_session_id")
+    sid = str(session.get("session_id") or "")
+    if not cs_id and sid.startswith("custom_"):
+        cs_id = sid[len("custom_"):]
+    if not cs_id:
+        return None
+    for c in state.get("custom_sessions") or []:
+        if isinstance(c, Mapping) and str(c.get("id") or "") == str(cs_id):
+            return [r for r in c.get("exercises") or [] if isinstance(r, Mapping)]
+    return None
+
+
+def _planned_rows(state: Mapping[str, Any], session: Mapping[str, Any]) -> Tuple[List[Mapping[str, Any]], bool]:
+    """The rows of a session not played yet and whether they are a custom's
+    stored template: the template, else the slot's ``exercises``, else the
+    resolved instances."""
+    tpl = _custom_template_rows(state, session)
+    if tpl is not None:
+        return tpl, True
+    rows = [r for r in session.get("exercises") or [] if isinstance(r, Mapping)]
+    if rows:
+        return rows, False
+    resolved = session.get("resolved")
+    rs = resolved.get("resolved_session") if isinstance(resolved, Mapping) else None
+    return [i for i in (rs.get("exercise_instances") if isinstance(rs, Mapping) else None) or []
+            if isinstance(i, Mapping)], False
+
+
+def _planned_row_targets(state: Mapping[str, Any], session: Mapping[str, Any],
+                         catalog: Mapping[str, Mapping[str, Any]]) -> List[Tuple[str, str]]:
+    """``[(exercise_id, target)]`` of a session not played yet: a custom's own
+    row notes (since B387 a stored row keeps ``notes`` only when it is not the
+    catalog default; the current default is skipped as well), else the
+    ``session_note`` / note pinned by hand (A334) of the planned rows."""
+    out: List[Tuple[str, str]] = []
+    rows, from_template = _planned_rows(state, session)
+    for row in rows:
+        eid = str(row.get("exercise_id") or "")
+        if not eid:
+            continue
+        if from_template:
+            note = row.get("notes")
+            if not isinstance(note, str) or not note.strip():
+                continue
+            default = ((catalog.get(eid) or {}).get("prescription_defaults") or {}).get("notes")
+            if isinstance(default, str) and note.strip() == default.strip():
+                continue
+        else:
+            note = _row_note(row)
+            if not note:
+                continue
+        out.append((eid, note.strip()))
+    return out
+
+
+def _clip_note(text: Optional[str]) -> Optional[str]:
+    return " ".join(text.split())[:NOTE_MAX_CHARS] if text else None
+
+
+def technique_targets(state: Mapping[str, Any], today: DateLike, *, archived_weeks: ArchivedWeeks = None,
+                      catalog: Optional[Mapping[str, Mapping[str, Any]]] = None,
+                      days: int = HISTORY_DAYS) -> Dict[str, Any]:
+    """A338 (D291-14, context part) — per technique / try-hard drill with a
+    target in the last ``days`` days: the LAST target, its result (A337
+    «done of N») or ``measured: false``, and the next planned row of the same
+    drill (today → today + ``UPCOMING_DAYS``, with its target when it has
+    one). A target of a past session never played (still «planned») is listed
+    with ``session_done: false``. ``untargeted``: drills played without a
+    target. The PIEDI / POSIZIONI / CADUTE levels stay in the athlete plan
+    notes (not in the state). Read-only."""
+    td = _as_date(today)
+    cat = catalog if catalog is not None else load_exercise_catalog()
+    drills = _technique_drill_ids(cat)
+    start = td - timedelta(days=days)
+    horizon = td + timedelta(days=UPCOMING_DAYS - 1)
+    records: Dict[str, Dict[str, Any]] = {}
+    with_target: Dict[str, int] = {}
+    untargeted: Dict[str, int] = {}
+    upcoming: Dict[str, Dict[str, Any]] = {}
+
+    def keep(store: Dict[str, Dict[str, Any]], eid: str, rec: Dict[str, Any], latest: bool) -> None:
+        cur = store.get(eid)
+        if cur is None or (_slot_key(rec) > _slot_key(cur) if latest else _slot_key(rec) < _slot_key(cur)):
+            store[eid] = rec
+
+    for d, s, _src in iter_plan_sessions(state, archived_weeks):
+        dd = _as_date(d)
+        status = str(s.get("status") or "planned")
+        if status == "skipped" or dd < start or dd > horizon:
+            continue
+        label = s.get("name") or s.get("session_id")
+        base = {"date": d, "slot": s.get("slot"), "session_id": s.get("session_id"), "name": s.get("name"),
+                "session": label}
+        if status != "done" and dd >= td:
+            for eid, note in _planned_row_targets(state, s, cat):
+                if eid in drills:
+                    keep(upcoming, eid, {**base, "target": _clip_note(note)}, latest=False)
+            for row in _planned_rows(state, s)[0]:
+                eid = str(row.get("exercise_id") or "")
+                if eid in drills and eid not in upcoming:
+                    upcoming[eid] = {**base, "target": None}
+            continue
+        if dd > td:
+            continue
+        if status != "done":  # a past day still «planned»: never played
+            for eid, note in _planned_row_targets(state, s, cat):
+                if eid in drills:
+                    with_target[eid] = with_target.get(eid, 0) + 1
+                    keep(records, eid, {**base, "target": _clip_note(note), "done": None, "of": None,
+                                        "measured": False, "session_done": False, "row_completed": None}, latest=True)
+            continue
+        items = [i for i in s.get("actual_exercises") or [] if isinstance(i, Mapping)]
+        counted = {id(e) for e in counted_entries(s)[0]}
+        entries: Dict[str, int] = {}
+        for item in items:
+            if _played_entry(item):
+                k = str(item.get("exercise_id") or "")
+                entries[k] = entries.get(k, 0) + 1
+        seen: Dict[str, int] = {}
+        for item in items:
+            eid = str(item.get("exercise_id") or "")
+            if not _played_entry(item):
+                continue
+            occurrence = seen.get(eid, 0)
+            seen[eid] = occurrence + 1
+            if eid not in drills:
+                continue
+            result = _target_result.clean_value(item.get(_target_result.ITEM_KEY))
+            target = _row_target(s, eid, occurrence, entries.get(eid))
+            if target is None and result is None:
+                if id(item) in counted:
+                    untargeted[eid] = untargeted.get(eid, 0) + 1
+                continue
+            with_target[eid] = with_target.get(eid, 0) + 1
+            keep(records, eid, {**base, "target": _clip_note(target),
+                                "done": result["done"] if result else None,
+                                "of": result["of"] if result else None,
+                                "measured": result is not None, "session_done": True,
+                                "row_completed": item.get("completed") is not False}, latest=True)
+    rows = []
+    for eid, rec in records.items():
+        rows.append({"exercise_id": eid, **rec, "with_target": with_target.get(eid, 0),
+                     "next": upcoming.get(eid)})
+    rows.sort(key=lambda r: (_slot_key(r), r["exercise_id"]), reverse=True)
+    return {"window_start": start.isoformat(), "window_end": td.isoformat(), "days": days,
+            "drills": rows,
+            "untargeted": dict(sorted(untargeted.items(), key=lambda kv: (-kv[1], kv[0])))}
 
 
 def _working_loads(state: Mapping[str, Any], today: date) -> List[Dict[str, Any]]:
@@ -1423,6 +2227,35 @@ def _warnings(ctx: Mapping[str, Any]) -> List[Dict[str, Any]]:
     for ex, a in ((ctx.get("anchors") or {}).get("exercises") or {}).items():
         if a and a.get("ceiling_note"):
             out.append({"code": "AT_CEILING", "exercise_id": ex, "message": a["ceiling_note"]})
+    # A338 (D291-14): at the ceiling for weeks with nothing measured.
+    for row in ctx.get("ceiling_no_evidence") or []:
+        out.append({k: v for k, v in row.items() if k in ("code", "exercise_id", "since", "days", "message")})
+    # A338 (D291-13): the same load rated hard again and again; loads that stopped moving.
+    hist = (ctx.get("exercise_history") or {}).get("exercises") or []
+    for r in hist:
+        if "HARD_LOOP" in (r.get("flags") or []):
+            run = r.get("run") or {}
+            val = run.get("value")
+            what = val if r.get("by_grade") else f"{_fmt_kg(val)} kg"
+            out.append({"code": "HARD_LOOP", "exercise_id": r["exercise_id"],
+                        "message": f"{r['exercise_id']}: {run.get('hard')} «hard» di fila a {what} (ultimo "
+                                   f"{r['last_date']}): non riproporre lo stesso carico — un passo sotto che si "
+                                   "carichi davvero, o meno serie"})
+    stalled = [r for r in hist if "STALLED" in (r.get("flags") or [])]
+    if stalled:
+        out.append({"code": "STALLED", "exercise_ids": [r["exercise_id"] for r in stalled],
+                    "message": "carico fermo da ≥ " + str(STALLED_MIN_EXPOSURES) + " esposizioni: "
+                               + ", ".join(f"{r['exercise_id']} ({(r.get('run') or {}).get('stalled')}×)"
+                                           for r in stalled)
+                               + " — vedi «Storico per esercizio»"})
+    # A338 (D291-14): a technique / try-hard target set and never measured.
+    unmeasured = [r for r in (ctx.get("technique_targets") or {}).get("drills") or []
+                  if r.get("session_done") and not r.get("measured")]
+    if unmeasured:
+        out.append({"code": "TARGET_NOT_MEASURED", "exercise_ids": [r["exercise_id"] for r in unmeasured],
+                    "message": "target senza risultato: "
+                               + ", ".join(f"{r['exercise_id']} {str(r['date'])[5:]}" for r in unmeasured)
+                               + " — chiedi il risultato («fatti su N») prima di fissare il prossimo target"})
     for row in ctx.get("stale_custom_tags") or []:
         diff = ", ".join(f"{t} {row['stored'].get(t)}→{row['current'].get(t)}"
                          for t in (*_DERIVED_TAG_KEYS, "finger_load")
@@ -1508,6 +2341,14 @@ def build_athlete_context(
 
     position = _position(st, td)
     phase_id = position.get("phase_id") if position.get("available") else None
+    maxima = _maxima(st, td, arch)
+    anchors = _anchors(st, td)
+    bw = _bw_ladders(st, td, arch)
+    # A338: the current level per ladder family — the variety alternatives
+    # propose only that level of a ladder.
+    ladder_levels = {str(r.get("family")): int(r["level_idx"]) for r in bw.get("families") or []
+                     if isinstance(r, Mapping) and r.get("level_idx") is not None and not r.get("manual_only")}
+    history = exercise_history(st, td, archived_weeks=arch, catalog=cat, anchors=anchors)
     ctx: Dict[str, Any] = {
         "version": VERSION,
         "as_of": td.isoformat(),
@@ -1519,11 +2360,16 @@ def build_athlete_context(
             "low_conf_min_exposures": rp.LOW_CONF_MIN_EXPOSURES,
             "low_conf_window_d": rp.LOW_CONF_WINDOW_D,
             "overused_min": OVERUSED_MIN,
+            "overused_session_share": OVERUSED_SESSION_SHARE,
+            "history_days": HISTORY_DAYS,
+            "stalled_min_exposures": STALLED_MIN_EXPOSURES,
+            "hard_loop_min": HARD_LOOP_MIN,
+            "ceiling_no_evidence_d": CEILING_NO_EVIDENCE_D,
         },
         "athlete_plan": ATHLETE_PLAN_PATH,
         "position": position,
-        "maxima": _maxima(st, td, arch),
-        "anchors": _anchors(st, td),
+        "maxima": maxima,
+        "anchors": anchors,
         "retest": _retest(st, td, arch, rows),
         "key_sessions": _key_sessions(st, td, arch, rows, cat, with_proposals=with_proposals),
         "key_sessions_next_week": None,
@@ -1532,17 +2378,22 @@ def build_athlete_context(
         "stale_weeks": _stale_weeks(st, td),
         "recent": _recent(st, td, arch, rows),
         "recent_exercises": recent_exercises(st, td, archived_weeks=arch, catalog=cat),
+        # A338 (D291-13 / D291-14): 28-day per-exercise history, technique targets.
+        "exercise_history": history,
+        "technique_targets": technique_targets(st, td, archived_weeks=arch, catalog=cat),
+        "ceiling_no_evidence": _ceiling_no_evidence(td, anchors, history),
         "athlete_notes": _athlete_notes(st, td, arch),
         "target_results": _target_results(st, td, arch),
         "guards": _guards(st, td, arch, rows),
-        "variety": _variety(st, td, arch, cat),
+        "variety": _variety(st, td, arch, cat, ladder_levels,
+                            tested=any(bool(m and m.get("tested")) for m in maxima.values())),
         "working_loads": _working_loads(st, td),
         "try_hard": _tryhard(st, td, rows),
         "load_flags": _load_flags(st, td),
         "limit_log": _limit_log_view(st),
         "limits": _limits(st),
         "trips": _trips(st, td),
-        "bw_ladders": _bw_ladders(st, td, arch),
+        "bw_ladders": bw,
         "technique_library": _technique_library(cat),
         # A328 (b): the R3-b reduced-week alert (alert only, never applied).
         "reduced_week": _reduced_week(st, td, reduced_week_request),
@@ -1950,6 +2801,143 @@ def _render_limit_log(L: List[str], entries: Sequence[Mapping[str, Any]]) -> Non
                  + (f" ⚠ {e['warning']}" if e.get("warning") else ""))
 
 
+def _reps_text(x: Mapping[str, Any]) -> str:
+    """A338 (D291-13): «×6 (ultima 5)», «×20 s (tenuti 23 s)», «×7 s (margine 3-5 s)» or "".
+    A timed row with one rep per set (a hang) reads in seconds."""
+    if x.get("reps") is not None and not (x.get("work_seconds") is not None and str(x["reps"]) == "1"):
+        out = f"×{x['reps']}"
+        last = x.get("last_set_reps")
+        if last is not None and str(last) != str(x["reps"]):
+            out += f" (ultima {last})"
+        return out
+    if x.get("work_seconds") is not None:
+        out = f"×{x['work_seconds']} s"
+        if x.get("held_s") is not None:
+            out += f" (tenuti {x['held_s']} s)"
+        elif x.get("hang_margin"):
+            out += f" (margine {x['hang_margin']} s)"
+        return out
+    if x.get("last_set_reps") is not None:
+        return f"(ultima {x['last_set_reps']})"
+    return ""
+
+
+def _history_exposure(x: Mapping[str, Any]) -> str:
+    bits = [str(x.get("date") or "")[5:]]
+    sets = ""
+    if x.get("completed_sets") is not None and x.get("prescribed_sets") is not None:
+        sets = f"{x['completed_sets']}/{x['prescribed_sets']}"
+    elif x.get("prescribed_sets") is not None:
+        sets = f"?/{x['prescribed_sets']}"
+    dose = _reps_text(x)
+    if sets or dose:
+        bits.append(f"{sets}{dose}" if dose.startswith("×") else " ".join(b for b in (sets, dose) if b))
+    if x.get("load_kg") is not None:
+        bits.append(f"{_fmt_kg(x['load_kg'])} kg")
+    if x.get("grade"):
+        bits.append(str(x["grade"]))
+    bits.append(f"«{x['feedback_label']}»" if x.get("feedback_label") else "senza voto")
+    return " ".join(bits)
+
+
+def _next_text(n: Optional[Mapping[str, Any]]) -> str:
+    if not n:
+        return "prossimo: nessuna memoria di carico"
+    if n.get("source") == "anchored_unavailable":
+        return "prossimo: ancorato, non disponibile (massimale non testato)"
+    if n.get("source") == "anchored":
+        ext = _num(n.get("external_kg")) or 0.0
+        return (f"prossimo (ancorato): {'+' if ext >= 0 else '−'}{_fmt_kg(abs(ext))} kg a {n.get('rep_scheme')} — "
+                "da «Carichi ancorati oggi»")
+    bits = []
+    if n.get("external_kg") is not None:
+        bits.append(f"{_fmt_kg(n['external_kg'])} kg")
+    if n.get("target_grade"):
+        bits.append(f"grado {n['target_grade']}")
+    if n.get("target_reps") is not None:
+        rng = n.get("rep_range")
+        bits.append(f"{n['target_reps']} reps" + (f" (range {rng[0]}-{rng[1]})" if rng and len(rng) == 2 else ""))
+    return "prossimo: " + (" · ".join(bits) if bits else "—")
+
+
+def _render_history(L: List[str], h: Mapping[str, Any]) -> None:
+    """A338 (D291-13): «Storico per esercizio (28 gg)»."""
+    if not h:
+        return
+    L.append("")
+    L.append(f"## Storico per esercizio ({h.get('days')} gg: {h.get('window_start')} → {h.get('window_end')}; "
+             "serie fatte/previste×reps o secondi, kg esterni, voto; esercizi con carico o grado)")
+    rows = h.get("exercises") or []
+    if not rows:
+        L.append("  nessun esercizio con carico nella finestra")
+        return
+    for r in rows:
+        flags = f" {' '.join(r['flags'])}" if r.get("flags") else ""
+        exps = "; ".join(_history_exposure(x) for x in r.get("exposures") or [])
+        L.append(f"  {r['exercise_id']} [{r.get('category') or '?'}]{flags}: {exps} → {_next_text(r.get('next'))}")
+    L.append(f"  STALLED = stesso carico (o grado) nelle ultime ≥ {h.get('stalled_min')} esposizioni: proponi un "
+             "passo (reps, poi carico) o cambia esercizio. HARD_LOOP = ≥ "
+             f"{h.get('hard_loop_min')} «hard» di fila sullo stesso carico: scendi di un passo che si carichi davvero "
+             "o togli una serie. Gli ancorati prendono il carico SOLO da «Carichi ancorati oggi».")
+
+
+def _render_technique_targets(L: List[str], t: Mapping[str, Any], names: Mapping[str, str]) -> None:
+    """A338 (D291-14): «Tecnica e try-hard: ultimo target → risultato → prossimo»."""
+    if not t:
+        return
+    L.append("")
+    L.append(f"## Tecnica e try-hard: ultimo target → risultato → prossimo ({t.get('days')} gg)")
+    drills = t.get("drills") or []
+    if not drills:
+        L.append("  nessun target su drill di tecnica / try-hard nella finestra")
+    for r in drills:
+        tgt = f"«{r['target']}»" if r.get("target") else "(target senza testo)"
+        if not r.get("session_done"):
+            res = "sessione non fatta"
+        elif r.get("measured"):
+            res = f"{r['done']}/{r['of']}" + (" (interrotto)" if r.get("row_completed") is False else "")
+        else:
+            res = "NON MISURATO"
+        nx = r.get("next")
+        if nx:
+            label = _session_label(nx, names)
+            nxt = f"prossimo {str(nx['date'])[5:]} {label}" + (f" «{nx['target']}»" if nx.get("target") else
+                                                               " (target da scrivere)")
+        else:
+            nxt = f"prossimo: nessuno in piano ({UPCOMING_DAYS} gg)"
+        L.append(f"  {r['exercise_id']}: {str(r['date'])[5:]} {_session_label(r, names)} {tgt} → {res} → {nxt}")
+    un = t.get("untargeted") or {}
+    if un:
+        L.append("  Drill fatti senza target: " + ", ".join(f"{k} {v}×" for k, v in un.items()))
+    L.append("  I livelli PIEDI / POSIZIONI / CADUTE stanno nelle «Note atleta» (non nello stato).")
+
+
+def _render_variety(L: List[str], v: Mapping[str, Any]) -> None:
+    """A338 (D291-08): per category — sessions, the most used, the overused,
+    and the least used compatible alternatives."""
+    rule = v.get("rule") or {}
+    share = round(100 * float(rule.get("session_share") or OVERUSED_SESSION_SHARE))
+    L.append("")
+    L.append(f"## Varietà ({v.get('window_start')} → {v.get('window_end')}; «usato troppo» = ≥ "
+             f"{rule.get('min_count') or OVERUSED_MIN} volte e in ≥ {share}% delle sedute della categoria)")
+    over = v.get("overused_exercises") or []
+    by_ex = {e["exercise_id"]: (c, e) for c in v.get("categories") or [] for e in c.get("exercises") or []}
+    L.append("  Usati troppo (ruotare): " + (", ".join(
+        f"{ex} ({by_ex[ex][0]['label']}, {by_ex[ex][1]['count']}/{by_ex[ex][0]['sessions']} sedute)"
+        if ex in by_ex else ex for ex in over) if over else "nessuno"))
+    for c in v.get("categories") or []:
+        used = ", ".join(f"{e['exercise_id']} {e['count']}×" + (" TROPPO" if e.get("overused") else "")
+                         for e in (c.get("exercises") or [])[:4]) or "—"
+        alts = ", ".join(f"{a['exercise_id']} ({'mai' if not a.get('count') else str(a['count']) + '×, ' + str(a.get('last_date'))[5:]})"
+                         for a in c.get("alternatives") or []) or "nessuna compatibile"
+        L.append(f"  {c['label']} ({c['sessions']} sedute): più usati {used} | alternative meno usate: {alts}")
+    ex = v.get("excluded") or []
+    if ex:
+        L.append("  Fissi, mai da ruotare (ancorati, formati chiave, stesso movimento del motore): "
+                 + ", ".join(f"{e['exercise_id']} {e['count']}× ({_EXCLUSION_IT.get(e['reason'], e['reason'])})"
+                             for e in ex[:10]))
+
+
 def render_text(ctx: Mapping[str, Any], *, plan_notes: Optional[str] = None,
                 source_line: Optional[str] = None,
                 state: Optional[Mapping[str, Any]] = None,
@@ -2091,6 +3079,11 @@ def render_text(ctx: Mapping[str, Any], *, plan_notes: Optional[str] = None,
     rc = ctx.get("recent") or {}
     L.append("## Ultimi 7 giorni (outdoor: 14)")
     for s in rc.get("sessions") or []:
+        if s.get("missed"):  # A338 (D291-16): past, still «planned»
+            L.append(f"  {s['date']} {s.get('slot') or '-':8} {_session_label(s, names)} [non fatta] "
+                     f"{('stimoli previsti: ' + ','.join(s['planned_stimuli'])) if s.get('planned_stimuli') else ''}"
+                     .rstrip())
+            continue
         L.append(f"  {s['date']} {s.get('slot') or '-':8} {_session_label(s, names)} [{s['status']}] "
                  f"{('stimoli: ' + ','.join(s['stimuli'])) if s['stimuli'] else ''}".rstrip())
     for o in rc.get("outdoor") or []:
@@ -2110,20 +3103,30 @@ def render_text(ctx: Mapping[str, Any], *, plan_notes: Optional[str] = None,
         L.append("")
         L.append(f"## Esercizi fatti negli ultimi {RECENT_EXERCISES_DAYS} giorni "
                  f"({rx.get('window_start')} → {rx.get('window_end')})")
+        hidden = 0
         for r in rx.get("exercises") or []:
+            if r.get("category") in REPEAT_EXEMPT_CATEGORIES:
+                hidden += 1  # A338: 7 days of warm-ups / stretching are noise here (JSON keeps them)
+                continue
             parts = []
             for x in r["done"]:
                 sets = (f" {x['completed_sets']}/{x['prescribed_sets']} serie"
                         if x.get("completed_sets") is not None and x.get("prescribed_sets") is not None else "")
+                dose = _reps_text(x)  # A338 (D291-13): reps / seconds
                 load = f" {_fmt_kg(x['load_kg'])} kg" if x.get("load_kg") else ""
+                grade = f" {x['grade']}" if x.get("grade") else ""
                 fb = f" «{x['feedback_label']}»" if x.get("feedback_label") else ""
-                parts.append(f"{x['date']}{sets}{load}{fb}")
+                parts.append(f"{x['date']}{sets}{(' ' + dose) if dose else ''}{load}{grade}{fb}")
             L.append(f"  {r['exercise_id']} [{r.get('category') or '?'}]: " + "; ".join(parts))
         if not rx.get("exercises"):
             L.append("  nessuno")
+        if hidden:
+            L.append(f"  (+ {hidden} esercizi di riscaldamento / defaticamento / mobilità non mostrati)")
         nr = rx.get("no_repeat") or []
         L.append(f"  Da non ripetere oggi (accessori/core/prehab nelle ultime {rx.get('no_repeat_days')} giornate): "
                  + (", ".join(f"{r['exercise_id']} ({', '.join(r['dates'])})" for r in nr) if nr else "nessuno"))
+
+    _render_history(L, ctx.get("exercise_history") or {})
 
     notes = ctx.get("athlete_notes") or []
     if notes:
@@ -2142,14 +3145,9 @@ def render_text(ctx: Mapping[str, Any], *, plan_notes: Optional[str] = None,
             L.append(f"  {r['date']} {r.get('exercise_id')} ({r.get('session')}): "
                      f"{r['done']}/{r['of']}{stopped}{tgt}")
 
-    L.append("")
-    v = ctx.get("variety") or {}
-    L.append(f"## Varietà ({v.get('window_start')} → {v.get('window_end')}, soglia {OVERUSED_MIN}×)")
-    over = v.get("overused") or []
-    L.append("  Usati troppo (ruotare): " + (", ".join(over) if over else "nessuno"))
-    top = [f"{g2['group']} {g2['count']}×" for g2 in (v.get("groups") or [])[:12]]
-    if top:
-        L.append("  Gruppi più usati: " + ", ".join(top))
+    _render_technique_targets(L, ctx.get("technique_targets") or {}, names)
+
+    _render_variety(L, ctx.get("variety") or {})
 
     wl = ctx.get("working_loads") or []
     if wl:
@@ -2596,7 +3594,8 @@ def render_coach_block(ctx: Mapping[str, Any], *, max_chars: int = COACH_BLOCK_M
         L.extend(limit)
     over = (ctx.get("variety") or {}).get("overused") or []
     if over:
-        L.append(f"- Used {OVERUSED_MIN}+ times in the last {VARIETY_WEEKS} weeks (rotate): " + ", ".join(over[:10]))
+        L.append(f"- Used the most in their category in the last {VARIETY_WEEKS} weeks (rotate): "
+                 + ", ".join(over[:10]))
     return _clip(L, max_chars)
 
 

@@ -421,7 +421,7 @@ class TestAthleteContext:
         a, b = _ctx(st), _ctx(st)
         assert a == b and st == snap
         assert json.loads(json.dumps(a["target_results"])) == a["target_results"]
-        assert a["version"] == ac.VERSION == "a337.1"
+        assert a["version"] == ac.VERSION == "a338.1"
 
     def test_reads_archived_weeks(self):
         st = _state()

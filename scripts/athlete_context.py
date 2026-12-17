@@ -10,8 +10,16 @@ What it prints (Italian, for Claude Code): position in the macrocycle,
 official maxima with computed confidence, the anchored loads of the day
 (B364 ``anchored_load`` — the only load numbers to use), key-session status
 of the week (A294 key_sessions_v1), retest status (A289), per-day guards
-(48 h finger gap, heavy pulling, HIIT), upcoming sessions, variety, try-hard
-outcomes, limits, and the athlete notes block of docs/training/athlete_plan.md.
+(48 h finger gap, heavy pulling, HIIT), upcoming sessions, the last 7 days
+(a past session never played reads «non fatta», A338), the exercises done in
+the last 7 days with reps / seconds, the 28-day per-exercise history with the
+next load and the STALLED / HARD_LOOP flags (A338), the technique / try-hard
+targets («last target → result → next», A338), variety per category with the
+least used compatible alternatives (A338), try-hard outcomes, limits, and the
+athlete notes block of docs/training/athlete_plan.md.
+
+``--simulate`` also flags an accessory / core of the draft already in the last
+done session of the same kind (A338: alert, not a block).
 
 Usage:
   python scripts/athlete_context.py                       # live, Daniele, today
@@ -335,6 +343,25 @@ def simulate(state: Dict[str, Any], draft: Dict[str, Any], target_date: str, slo
         result["warnings"].append(f"controllo ripetizioni non riuscito: {exc}")
     for r in result["repeats"]:
         result["warnings"].append(f"ripetizione: {r['exercise_id']} fatto il {', '.join(r['dates'])}")
+    # A338 (D291-08): an accessory / core of the draft already in the LAST done
+    # session of the same kind (same focus: engine family or custom alike).
+    # Alert, not a block; the 48 h repeats above are not listed twice.
+    try:
+        draft_ids = [e.get("exercise_id") for e in draft.get("exercises") or [] if isinstance(e, dict)]
+        result["same_kind"] = ac.same_kind_repeats(state, draft_ids, target, archived_weeks=archived_weeks)
+    except Exception as exc:  # pragma: no cover - the simulation must still print
+        result["same_kind"] = None
+        result["warnings"].append(f"controllo stesso tipo di seduta non riuscito: {exc}")
+    sk = result.get("same_kind") or {}
+    already = {r["exercise_id"] for r in result["repeats"]}
+    same = [x for x in sk.get("repeats") or [] if x not in already]
+    if same:
+        focus = "/".join(ac.VARIETY_CATEGORY_IT.get(f, f) for f in sk.get("focus") or [])
+        label = f"«{sk['name']}»" if sk.get("name") else str(sk.get("session_id"))
+        result["warnings"].append(
+            f"stesso accessorio dell'ultima seduta dello stesso tipo ({focus}: {sk['date']} {sk.get('slot')} "
+            f"{label}): {', '.join(same)} — ruotalo con un'alternativa di «Varietà» (alert, non blocco)"
+        )
     if plan is None:
         result["error"] = "settimana non generata: nessun week_plan per quella data"
         return result

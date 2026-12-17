@@ -1,5 +1,6 @@
-"""A314 — the athlete context lists the exercises done in the last 3 days and
-flags the accessory / core / prehab ones not to repeat today.
+"""A314 — the athlete context lists the exercises done in the last days (3,
+7 since A338) and flags the accessory / core / prehab ones not to repeat today
+(48 h, unchanged).
 
 Real case: copenhagen_plank composed by hand into the custom sessions of
 13/10 and 14/10/2026, back to back, because nothing showed the day before.
@@ -49,12 +50,18 @@ def _st():
     return st
 
 
-def test_groups_done_exercises_of_the_last_three_days():
+def test_groups_done_exercises_of_the_last_seven_days():
+    # A338 (D291-13): the look-back is 7 days (was 3); the «do not repeat»
+    # rule below stays at 48 h.
     rx = ac.recent_exercises(_st(), "2026-10-04", catalog=CAT)
-    assert rx["window_start"] == "2026-10-01" and rx["window_end"] == "2026-10-04"
+    assert ac.RECENT_EXERCISES_DAYS == 7
+    assert rx["window_start"] == "2026-09-27" and rx["window_end"] == "2026-10-04"
     by = {r["exercise_id"]: r for r in rx["exercises"]}
-    # 09-29 is outside the 72 h window, the skipped session never counts.
-    assert "dead_bug" not in by
+    # 09-29 is inside the 7-day window now; the skipped 10-03 session never counts.
+    assert [x["date"] for x in by["dead_bug"]["done"]] == ["2026-09-29"]
+    # The old 72 h window is still available to a caller that asks for it.
+    assert "dead_bug" not in {r["exercise_id"] for r in
+                              ac.recent_exercises(_st(), "2026-10-04", catalog=CAT, days=3)["exercises"]}
     assert [x["date"] for x in by["copenhagen_plank"]["done"]] == ["2026-10-02", "2026-10-03"]
     first = by["copenhagen_plank"]["done"][0]
     assert (first["completed_sets"], first["prescribed_sets"], first["feedback_label"]) == (3, 3, "easy")
@@ -85,7 +92,7 @@ def test_context_carries_and_renders_the_section():
                                    include_next_week=False)
     assert "recent_exercises" in ctx
     text = ac.render_text(ctx)
-    assert "## Esercizi fatti negli ultimi 3 giorni" in text
+    assert "## Esercizi fatti negli ultimi 7 giorni" in text
     assert "Da non ripetere oggi" in text and "copenhagen_plank (2026-10-02, 2026-10-03)" in text
     assert "copenhagen_plank [core]: 2026-10-02 3/3 serie «easy»; 2026-10-03 1/3 serie" in text
 
