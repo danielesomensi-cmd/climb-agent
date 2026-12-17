@@ -1344,7 +1344,48 @@ def swap_plan(ctx: Optional[Mapping[str, Any]], exercise_id: str) -> Optional[Di
     if not hit:
         return None
     family, _lvl = hit
-    return _ladder_plan(ctx, family)
+    plan = _ladder_plan(ctx, family)
+    if plan is not None:
+        _offer_kept_level(ctx, plan)
+    return plan
+
+
+def _offer_kept_level(ctx: Mapping[str, Any], plan: Dict[str, Any]) -> None:
+    """B426 (D291-05): R11 with the stored level kept, for an engine pick.
+
+    After a gap above the family window the effective entry sits one level
+    below the stored one, so the plan only offers that level and the ones
+    under it. When none of them passes the block filters (the push lunch in
+    performance: ``pushup`` / ``incline_pushup`` are base-phase exercises,
+    the block asks for rings) the resolver kept its pick — the STORED level —
+    at the catalog dose, with no ``bw_ladder`` source. Its feedback then fell
+    in ``fixed_dose`` (catalog 3x8 against the re-entry dose 3x5), so
+    ``last_session_date`` never moved and the family stayed frozen for good:
+    ``push_horizontal``, last session 2026-08-03, still frozen on 2026-12-14.
+
+    The stored level is now offered LAST, after the R11 levels (a block that
+    can take the lower level still gets it), with the same rule the custom
+    rows and the feedback already use (:func:`reentry_at_stored_level`):
+    the same level restarted at the bottom of its band. The row then carries
+    the ladder dose, its feedback is an ``engine`` row and the ladder moves
+    again. No re-entry, a stored level already in the plan, or a seed above
+    the R12 ceiling → the plan is unchanged (bit for bit)."""
+    entry = ctx["entries"].get(plan["family"])
+    fam = plan["fam"]
+    if entry is None:
+        return
+    kept = reentry_at_stored_level(entry, fam, ctx["date"])
+    if kept is None:
+        return
+    stored = int(entry["level_idx"])
+    if stored in plan["order"]:
+        return
+    if (entry.get("source") not in MANUAL_SOURCES
+            and stored > auto_ceiling(fam, ctx["lower_back_zone"])):
+        return
+    plan["order"].append(stored)
+    plan["candidates"].append(_levels(fam)[stored]["exercise_id"])
+    plan["kept"] = {"level_idx": stored, "entry": kept}
 
 
 def pin_plan(ctx: Optional[Mapping[str, Any]], family: str, *,
@@ -1389,8 +1430,13 @@ def _ladder_plan(ctx: Mapping[str, Any], family: str, *, level_offset: int = 0,
 def stage_prescription(ctx: Mapping[str, Any], plan: Mapping[str, Any], level_idx: int,
                        merged: Dict[str, Any]) -> Dict[str, Any]:
     """Write the ladder dose into an instance prescription (in place) and
-    return the audit block for ``suggested.bw_ladder``."""
+    return the audit block for ``suggested.bw_ladder``. B426: the stored
+    level a re-entry plan offers last (``plan["kept"]``) is dosed from its
+    own kept entry (bottom of its band), like a custom row at that level."""
     eff, fam = plan["entry"], plan["fam"]
+    kept = plan.get("kept")
+    if kept is not None and int(level_idx) == int(kept["level_idx"]):
+        eff = kept["entry"]
     own = int(level_idx) == int(eff["level_idx"])
     dose = dose_for(eff, fam, phase=ctx["phase"], level_idx=None if own else level_idx)
     for k in ("sets_range", "reps_range", "work_seconds_range", "hold_seconds", "duration_seconds"):
@@ -1410,6 +1456,8 @@ def stage_prescription(ctx: Mapping[str, Any], plan: Mapping[str, Any], level_id
     merged["source"] = "bw_ladder"
     ctx["used_families"].add(plan["family"])
     info = ladder_info(eff, fam, dose, row_level=level_idx, lower_back_zone=ctx["lower_back_zone"])
+    if kept is not None and eff is kept["entry"]:
+        info["reentry"] = dict(eff["reentry"])
     return {"ladder": info, "dose": {k: dose[k] for k in ("sets", "reps", "work_seconds", "rest_s",
                                                          "tempo_ecc_s", "added_kg", "frozen", "summary")},
             "measure": measure_for_axis(dose["axis"]) if own else None}
