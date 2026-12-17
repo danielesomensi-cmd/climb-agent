@@ -299,11 +299,17 @@ class TestCrossSession(unittest.TestCase):
         self.assertIn("cooldown_forearm_wrist_stretch", ex_ids)
 
     def test_antagonist_in_all_gym_sessions(self):
-        """For each of the 4 evening sessions, pushup appears in resolved exercises."""
+        """For each of the 4 evening sessions, the antagonist block resolves to a
+        push-up variant (C290: A/B among pushup / ring_pushup / pike_pushup, no
+        longer a fixed pushup)."""
+        catalog = {e["id"]: e for e in _load_exercises()}
         for sid in GYM_EVENING_SESSIONS:
             result = _resolve(sid, _make_user_state(self.base_us, "gym", "blocx"))
-            ex_ids = {e["exercise_id"] for e in result["resolved_session"]["exercise_instances"]}
-            self.assertIn("pushup", ex_ids, f"{sid}: missing pushup in resolved exercises")
+            push = [e["exercise_id"] for e in result["resolved_session"]["exercise_instances"]
+                    if (e.get("source") or {}).get("block_id") == "antagonist_push"]
+            self.assertEqual(len(push), 1, f"{sid}: antagonist push block missing")
+            pattern = catalog[push[0]]["pattern"]
+            self.assertIn("push_up", pattern if isinstance(pattern, list) else [pattern], f"{sid}: {push[0]}")
 
     def test_all_exercise_refs_exist(self):
         """Load all sessions + templates, extract every exercise_id reference, verify each exists."""

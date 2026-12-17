@@ -64,9 +64,9 @@ LOADED_PINS = {
     # chain's fallback keeps the same dose (test_b414_legs_lunch_squat.py).
     "legs_maintenance_lunch": [("squat_main", "back_squat", 5, 6, 120),
                                ("hinge", "romanian_deadlift", 4, 6, 120),
-                               # B413 (D4): 90 → 60 s — each leg rests while the other
-                               # works; the ladder core keeps the lunch within 55'.
-                               ("single_leg", "bulgarian_split_squat", 3, 8, 60)],
+                               # B413 (D4): the single-leg block (3x8, 60 s) is no longer a
+                               # pin since C290 — see test_single_leg_rotates_per_phase.
+                               ],
     "upper_push_arms_lunch": [("chest_press", "bench_press", 5, 6, 120),  # C286
                               ("chest_fly", "dumbbell_fly", 4, 12, 75),
                               ("biceps", "bicep_curl", 4, 8, 75)],
@@ -160,6 +160,25 @@ class TestDose:
     def test_intent_says_rir_and_deload(self, sid):
         notes = _session(sid)["intent"]["notes"]
         assert "RIR 1-2" in notes and "deload" in notes
+
+    def test_single_leg_rotates_per_phase(self, catalog):
+        """C290 (D291-09): one single-leg lift per phase — Bulgarian split squat
+        in strength & power, performance and deload, reverse lunge in base and
+        power endurance — same dose (B413 D4: 60 s, each leg rests while the
+        other works), loads from working_loads."""
+        m = _module("legs_maintenance_lunch", "single_leg")
+        prim = m["selection"]["primary"]
+        assert "exercise_id" not in prim and m["rotation"] == "phase_anchor"
+        firsts = {ph: lists["tested"][0] for ph, lists in m["anchor_priority_by_phase"].items()}
+        assert firsts == {"base": "reverse_lunge", "strength_power": "bulgarian_split_squat",
+                          "power_endurance": "reverse_lunge", "performance": "bulgarian_split_squat",
+                          "deload": "bulgarian_split_squat"}
+        for lists in m["anchor_priority_by_phase"].values():
+            for eid in lists["tested"]:
+                assert catalog[eid]["load_model"] == "external_load", eid
+        ov = prim["prescription_overrides"]
+        assert (ov["sets"], ov["reps"], ov["rest_between_sets_seconds"]) == (3, 8, 60)
+        assert "RIR 1-2" in ov["notes"]
 
     def test_biceps_are_kept_and_progress_by_load(self, catalog):
         prim = _module("upper_push_arms_lunch", "biceps")["selection"]["primary"]
@@ -303,7 +322,8 @@ class TestTestedAthlete:
     def test_without_rings_the_push_block_is_still_a_push(self, catalog):
         r = _resolve("upper_push_arms_lunch", _untested_state(EQUIPMENT_SETS["c274_work"], "2026-10-16"), "base")
         push = _by_block(r)["push_bodyweight"]
-        assert catalog[push["exercise_id"]]["pattern"] == "push"
+        pattern = catalog[push["exercise_id"]]["pattern"]
+        assert "push" in (pattern if isinstance(pattern, list) else [pattern])  # C290: push_up tag
         assert push["exercise_id"] not in {"bench_press", "dumbbell_bench_press", "dip", "weighted_dip"}
 
     @pytest.mark.parametrize("sid", STRENGTH_LUNCH)

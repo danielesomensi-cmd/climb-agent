@@ -1654,7 +1654,10 @@
       "domain": [
         "strength_general"
       ],
-      "pattern": "push",
+      "pattern": [
+        "push",
+        "push_up"
+      ],
       "intensity_level": "medium",
       "fatigue_cost": 4,
       "recency_group": "pushup_variants",
@@ -1707,7 +1710,10 @@
         "strength_general",
         "handstand_skill"
       ],
-      "pattern": "push",
+      "pattern": [
+        "push",
+        "push_up"
+      ],
       "intensity_level": "medium",
       "fatigue_cost": 4,
       "recency_group": "pushup_variants",
@@ -3546,7 +3552,10 @@
       "domain": [
         "strength_general"
       ],
-      "pattern": "push",
+      "pattern": [
+        "push",
+        "push_up"
+      ],
       "intensity_level": "medium",
       "fatigue_cost": 5,
       "recency_group": "pushup_variants",
@@ -11675,7 +11684,10 @@
       "domain": [
         "strength_general"
       ],
-      "pattern": "push",
+      "pattern": [
+        "push",
+        "elbow_extension"
+      ],
       "intensity_level": "low",
       "fatigue_cost": 3,
       "recency_group": "push_tricep",
@@ -13981,7 +13993,10 @@
       "domain": [
         "strength_general"
       ],
-      "pattern": "push",
+      "pattern": [
+        "push",
+        "elbow_extension"
+      ],
       "intensity_level": "low",
       "fatigue_cost": 3,
       "recency_group": "push_tricep",
@@ -14038,7 +14053,10 @@
       "domain": [
         "strength_general"
       ],
-      "pattern": "push",
+      "pattern": [
+        "push",
+        "elbow_extension"
+      ],
       "intensity_level": "low",
       "fatigue_cost": 2,
       "recency_group": "push_tricep",
@@ -17065,7 +17083,10 @@
       "domain": [
         "strength_general"
       ],
-      "pattern": "push",
+      "pattern": [
+        "push",
+        "push_up"
+      ],
       "intensity_level": "high",
       "fatigue_cost": 5,
       "recency_group": "push_horizontal",
@@ -17176,7 +17197,10 @@
         "strength_general",
         "handstand_skill"
       ],
-      "pattern": "push",
+      "pattern": [
+        "push",
+        "push_up"
+      ],
       "intensity_level": "high",
       "fatigue_cost": 5,
       "recency_group": "push_vertical",

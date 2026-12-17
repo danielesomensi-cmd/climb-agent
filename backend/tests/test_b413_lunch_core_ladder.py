@@ -217,16 +217,39 @@ PRE_B413_LEGS_DIGESTS = {
 }
 
 
+#: The legs lunch's single-leg block before C290 (pinned Bulgarian split squat).
+PRE_C290_SINGLE_LEG = {
+    "block_id": "single_leg", "required": False, "priority": 85, "module_role": "secondary",
+    "notes": ("Single-leg strength: Bulgarian split squat, the same movement every time so the load can "
+              "progress from feedback (load per dumbbell). Hip and knee control on one leg, the high-step "
+              "position of climbing."),
+    "selection": {"primary": {
+        "exercise_id": "bulgarian_split_squat",
+        "prescription_overrides": {
+            "sets": 3, "deload_sets": 2, "reps": 8, "rest_between_sets_seconds": 60,
+            "notes": ("3 x 8 per leg at RIR 1-2, rear foot on a bench, a dumbbell in each hand (load per "
+                      "dumbbell). Right leg, then left: each leg rests while the other works, so 60 s between "
+                      "sets is enough. Front knee tracks over the toes, 2-3 s down. If every set felt like RIR 3 "
+                      "or more, log it as easy and the load goes up.")},
+        "filters": {"role": ["accessory"], "domain": ["strength_general"], "pattern": ["lunge"],
+                    "intensity_max": "medium"}}},
+}
+
+
 def test_c272_legs_lunch_differs_from_main_only_by_the_split_squat_rest(tmp_path, monkeypatch):
     """Review B413: with only the Bulgarian split squat rest put back to 90 s,
     the c272 legs lunch (untested, intermediate, advanced; both slots; ladder
     stage off, as the c272 golden runs) is the pre-B413 output bit for bit —
     the rest is the one change; ladder_pin and the widened filters move
-    nothing without the ladder. C289 replaced the A/B core block: put back too."""
+    nothing without the ladder. C289 replaced the A/B core block: put back too.
+    C290 turned the single-leg pin into a per-phase rotation: the pre-C290
+    block (pinned Bulgarian split squat) is put back as well."""
     monkeypatch.setattr(bp, "build_resolve_context", lambda *a, **k: None)
     doc = json.loads((SESSIONS / f"{LEGS}.json").read_text(encoding="utf-8"))
     hits = 0
     doc["version"] = "1.3"
+    doc["modules"] = [copy.deepcopy(PRE_C290_SINGLE_LEG) if m["block_id"] == "single_leg" else m
+                      for m in doc["modules"]]
     doc["modules"] = [{
         "block_id": "core_rotation", "required": False, "priority": 75, "module_role": "accessory",
         "rotation": "ab", "ab_pool": ["copenhagen_plank", "l_sit_bars"],

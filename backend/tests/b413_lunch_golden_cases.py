@@ -111,6 +111,18 @@ C289 (Copenhagen in one lunch a week) changed 20 keys: ``legs_maintenance_lunch`
 and ``treadmill_hiit_4x4`` × ``advanced`` / ``intermediate`` × the two C272 slots
 (8) and × ``daniele`` × the six slots (12). The legs A/B core block is the cable
 woodchop, the HIIT lateral block the Pallof press; every other key identical.
+
+C290 (D291-10 / D291-09) changed 90 keys; same block-by-block check as in the
+C272 golden (stripped output against a ``git archive`` of the B426 tree): only
+the ``antagonist_push``, ``triceps``, ``biceps`` and ``single_leg`` instances
+move. ``advanced`` / ``intermediate``: the antagonist push-up is an A/B pick on
+pattern ``push_up`` (``pike_pushup`` on 28 keys), the lunches as in the C272
+golden. ``daniele``: the per-phase tables — push lunch triceps overhead
+extension (base, PE) / skull crusher (S&P); arms lunch skull crusher + reverse
+curl (base, PE) / cable pushdown (S&P); legs reverse lunge (base, PE). In
+performance and deload the ids are the pre-C290 ones (Daniele's phase in
+progress keeps its lifts): those keys move only by ``session_version`` /
+``picked_by``.
 """
 
 from __future__ import annotations

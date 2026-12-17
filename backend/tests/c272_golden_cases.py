@@ -194,6 +194,25 @@ C289 (Copenhagen in one lunch a week) changed the 12 keys of
 ``legs_maintenance_lunch`` and ``treadmill_hiit_4x4`` (3 profiles × 2 dates each):
 their core block is now a pin (cable woodchop, Pallof press). Every other key and
 ``other_engines`` identical, computed with the ladder stage off.
+
+C290 (D291-10 / D291-09) changed 108 keys, ``other_engines`` identical.
+Diffed against the stripped output of a ``git archive`` of the B426 tree
+(ladder stage off and on), block by block: every instance outside the blocks
+``antagonist_push`` / ``triceps`` / ``biceps`` / ``single_leg`` is identical,
+in the same relative order. (1) The 15 evening sessions that carry
+``antagonist_prehab`` × 3 profiles × 2 slots: the push-up pin became an A/B
+rotation on pattern ``push_up`` (90 keys); 43 pick ``pike_pushup`` instead of
+``pushup`` (no rings in these profiles' gyms), the others keep ``pushup`` and
+change only ``source.picked_by`` (pin → P0). (2) ``upper_push_arms_lunch`` × 6:
+the triceps block filters on ``elbow_extension`` — the free pick at a gym
+without a cable machine was ``incline_pushup`` (a push accessory), now a real
+triceps exercise (skull crusher / overhead extension). (3)
+``arms_shoulders_handstand_lunch`` × 6 and ``legs_maintenance_lunch`` × 6:
+triceps, curl and single-leg are per-phase anchors for the two tested
+profiles (S&P 10-07: the pre-C290 ids, ``picked_by`` only; PE 10-21: skull
+crusher + reverse curl, reverse lunge) and a free P0 pick in the same pools
+for the untested one. ``session_version`` and ``session_load_score`` move
+with them.
 """
 
 from __future__ import annotations

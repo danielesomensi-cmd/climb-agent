@@ -1,6 +1,6 @@
 {
  "no_tests_onboarding_baselines|2026-10-05|limit_boulder_gym": {
-  "digest": "96ffcf7a476ef5650d1a9729a2db9a3538079e22cd358b2d407cd3aa06fc45a2",
+  "digest": "f3c9f141df23e59ef8d37990c8a82ab20daa0e27b1d36cca3926c97bb1f2f27a",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -11,7 +11,7 @@
    "system_board_limit",
    "weighted_chinup",
    "side_plank",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "wall_slide",
    "cooldown_forearm_wrist_stretch",
@@ -20,7 +20,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-06|pulling_strength_gym": {
-  "digest": "f8022fade2ae29e1bdf5466a225f834229d8965671ed3ccd4063e46034afecfb",
+  "digest": "62ae594e32bfc7b44ef203ff271adc2348f2abbb37c894c5a40ca773fb4104e0",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -29,7 +29,7 @@
    "l_sit_pullup",
    "weighted_chinup",
    "side_plank",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -37,7 +37,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-07|power_contact_gym": {
-  "digest": "8d04729a17b0446987ebf13c8472571e9a0e7767c9cd38ec502bd28f0fb80735",
+  "digest": "11d76cc748eb14efaf16ba2d545c596a145db6bedbe384972e77de22bf58059d",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -48,7 +48,7 @@
    "campus_switches",
    "system_board_limit",
    "side_plank",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "wall_slide",
    "cooldown_forearm_wrist_stretch",
@@ -57,7 +57,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-09|strength_long": {
-  "digest": "ccf165d4eb67a77f40b495104f2ab5e1a7b64426520d00a8a6c4db3909976bc7",
+  "digest": "097fd9a35dcdca6203db9a2a129fe3cea8ae50effd3f86aa4b891fc4182a513d",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -67,8 +67,8 @@
    "max_hang_10s",
    "weighted_chinup",
    "side_plank",
+   "pike_pushup",
    "pronator_terres_isometric_hold",
-   "pushup",
    "scapular_pullup",
    "wall_slide",
    "cooldown_forearm_wrist_stretch",
@@ -107,7 +107,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-15|limit_boulder_gym": {
-  "digest": "b5e17db9f43575f18cf298ddebd5f1ca259fdc16cc210f3e2b980576ec3170e1",
+  "digest": "2d3ce4f4ed1ac08286e93265e9c5877b44e089d1f64b6d9c5e84c7b26ada8b9f",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -118,7 +118,7 @@
    "spray_wall_limit",
    "typewriter_pullup",
    "core_l_sit",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "wall_slide",
    "cooldown_forearm_wrist_stretch",
@@ -127,7 +127,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-17|boulder_circuit_gym": {
-  "digest": "d7c50a29b76526908fa635420d5144636a5be812c2dc5238e601c77d032948ab",
+  "digest": "48466eeaef8412ccc2a728b24a03f5ac03cc12a0f08a8205a2179e06ed07f04d",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -137,7 +137,7 @@
    "typewriter_pullup",
    "arc_training",
    "core_l_sit",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "wall_slide",
    "cooldown_forearm_wrist_stretch",
@@ -161,7 +161,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-22|power_endurance_gym": {
-  "digest": "e85512ba0e63364c3921b2911c1858da2fc7700d33ecb48af8ebbb65a74d9f18",
+  "digest": "16b74b560a1c843cc6e8992e803e86d19dc873ec95fcf9fa9c2e4e87c0831c56",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -181,7 +181,7 @@
   ]
  },
  "no_tests_onboarding_baselines|2026-10-24|strength_long": {
-  "digest": "84726ed9ad8093c04250cbbdf1bdb3c69fb1d0518f448fba8fce3ac2c575d46a",
+  "digest": "a92df427e9272d0b125035576cb0501d52229ab2402c8515963571fde5f91598",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",

@@ -69,7 +69,7 @@ class TestCatalog:
 
     def test_the_block_is_a_chain_back_squat_then_goblet(self):
         doc = json.loads(SESSION.read_text(encoding="utf-8"))
-        assert doc["version"] == "1.4"
+        assert doc["version"] == "1.5"  # C290: single-leg block per phase
         prim = next(m for m in doc["modules"] if m.get("block_id") == "squat_main")["selection"]["primary"]
         assert (prim["exercise_id"], prim["fallback_exercise_ids"]) == ("back_squat", ["goblet_squat"])
         assert "pin_exhausted" not in prim and "pin_strict" not in prim  # exhausted = P0 squat

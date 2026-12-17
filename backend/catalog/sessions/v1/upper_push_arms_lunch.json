@@ -1,7 +1,7 @@
 {
   "id": "upper_push_arms_lunch",
   "name": "Upper Push + Arms (Lunch)",
-  "version": "1.5",
+  "version": "1.6",
   "supplementary": true,
   "intent": {
     "primary_goal": "strength_general",
@@ -9,7 +9,7 @@
       "joint_health",
       "core"
     ],
-    "notes": "Lunch-break antagonist strength at a weights gym, about 55 min: bench press 5x6, a dumbbell fly 4x12, a ring push-up that follows your bodyweight ladder, triceps 4x10 and a biceps curl 4x8, all at RIR 1-2 (one or two clean reps left in the tank), and two floor core exercises (one rotating, one hollow hold). Loads come from your working loads and move with your feedback. Balances the pull-dominant climbing pattern without touching the fingers. Biceps are elbow-flexor work: keep them away from the 24 h before a heavy pulling session. In a deload week the app already drops one set from every exercise (the ring push-up through its ladder; its substitute without rings, 3 to 2 sets): stop every set at RIR 3."
+    "notes": "Lunch-break antagonist strength at a weights gym, about 55 min: bench press 5x6, a dumbbell fly 4x12, a ring push-up that follows your bodyweight ladder, triceps 4x10 (the exercise changes with the training phase and stays the same within it) and a biceps curl 4x8, all at RIR 1-2 (one or two clean reps left in the tank), and two floor core exercises (one rotating, one hollow hold). Loads come from your working loads and move with your feedback. Balances the pull-dominant climbing pattern without touching the fingers. Biceps are elbow-flexor work: keep them away from the 24 h before a heavy pulling session. In a deload week the app already drops one set from every exercise (the ring push-up through its ladder; its substitute without rings, 3 to 2 sets): stop every set at RIR 3."
   },
   "compatibility": {
     "slot": [
@@ -160,7 +160,45 @@
       "required": true,
       "priority": 90,
       "module_role": "secondary",
-      "notes": "Triceps isolation on the cable machine (pushdown). The session requires a cable machine, so it is only offered where this block is real triceps work.",
+      "rotation": "phase_anchor",
+      "anchor_priority_by_phase": {
+        "base": {
+          "tested": [
+            "overhead_tricep_extension",
+            "triceps_cable_pushdown",
+            "skullcrusher"
+          ]
+        },
+        "strength_power": {
+          "tested": [
+            "skullcrusher",
+            "triceps_cable_pushdown",
+            "overhead_tricep_extension"
+          ]
+        },
+        "power_endurance": {
+          "tested": [
+            "overhead_tricep_extension",
+            "triceps_cable_pushdown",
+            "skullcrusher"
+          ]
+        },
+        "performance": {
+          "tested": [
+            "triceps_cable_pushdown",
+            "overhead_tricep_extension",
+            "skullcrusher"
+          ]
+        },
+        "deload": {
+          "tested": [
+            "triceps_cable_pushdown",
+            "overhead_tricep_extension",
+            "skullcrusher"
+          ]
+        }
+      },
+      "notes": "Triceps isolation: cable pushdown in performance and deload, overhead dumbbell extension in base and power endurance, skull crusher in strength & power. One exercise per training phase and the same one all phase long, so the load still progresses from feedback; the next phase brings another one (the arms lunch never has the same one in that phase).",
       "selection": {
         "primary": {
           "prescription_overrides": {
@@ -168,7 +206,7 @@
             "deload_sets": 3,
             "reps": 10,
             "rest_between_sets_seconds": 60,
-            "notes": "4 x 10 at RIR 1-2, elbows pinned to your sides. If every set felt like RIR 3 or more, log it as easy and the load goes up."
+            "notes": "4 x 10 at RIR 1-2, elbows still, full range, 2-3 s lowering phase. If every set felt like RIR 3 or more, log it as easy and the load goes up."
           },
           "filters": {
             "role": [
@@ -178,10 +216,7 @@
               "strength_general"
             ],
             "pattern": [
-              "push"
-            ],
-            "equipment": [
-              "cable_machine"
+              "elbow_extension"
             ],
             "intensity_max": "low"
           }

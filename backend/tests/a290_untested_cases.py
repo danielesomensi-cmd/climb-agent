@@ -119,6 +119,13 @@ C288 added ``l_sit_bars`` (equipment ``parallel_bars``). The digests were
 regenerated after diffing the raw resolver output (``p0_trace`` /
 ``filter_trace`` stripped) against origin/main @ e91dca5: zero differences —
 only the catalog candidate counts moved.
+
+C290 (D291-10) changed 8 digests, the 8 sessions that carry
+``antagonist_prehab``: the block is no longer a ``pushup`` pin but a pick on
+pattern ``push_up`` (A/B for tested athletes; for these untested ones the free
+P0 pick) with a new note — 6 keys pick ``pike_pushup``, 2 keep ``pushup``
+(note and ``picked_by`` only). Diffed block by block against the B426 tree:
+no other block moved.
 """
 
 from __future__ import annotations

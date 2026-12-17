@@ -79,8 +79,12 @@ EXPECTED = {
     # golden diff.
     # B414 (GOBLET): this gym has a barbell, so the squat pin chain takes
     # back_squat (goblet_squat only without one); the id sort puts it first.
+    # C290 (D291-09): the single-leg block rotates per phase (phase_anchor);
+    # this athlete has no tested baseline, so P0 picks freely between the
+    # two lunges of the pool — the reverse lunge here (by id it sorts after
+    # the calf raise).
     "legs_maintenance_lunch": ["general_pulse_raise", "cable_woodchop", "core_hollow_hold", "back_squat",  # C289
-                               "bulgarian_split_squat", "edge_calf_raise_bigtoe", "romanian_deadlift",
+                               "edge_calf_raise_bigtoe", "reverse_lunge", "romanian_deadlift",
                                "toe_flexor_isometric"],
 }
 

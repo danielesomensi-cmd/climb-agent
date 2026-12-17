@@ -20,6 +20,13 @@ What is pinned here:
    (the A300 identity digests stay the other guard of that);
 4. placement — five lunches with the five families get five different
    families, in rotation order when no rule is in the way.
+
+C290 (D291-09, 2026-12-17): the triceps and biceps blocks are no longer pinned
+— they are ``phase_anchor`` blocks, one exercise per training phase (the same
+all phase long, so the load still progresses), never the push lunch's in that
+phase. Performance and deload keep the pre-C290 exercises (overhead extension,
+hammer curl), so ``EXPECTED`` / ``DANIELE_EXPECTED`` still hold there for a
+tested athlete; an untested athlete gets a free pick in the same pools.
 """
 
 from __future__ import annotations
@@ -80,8 +87,22 @@ LOADED = {
     # C279 (2026-10-30): 4 sets each to fill a 55' lunch, still one less in deload.
     "shoulder_press": ("overhead_press", 4, 3),
     "lateral_delts": ("lateral_raise", 4, 3),
-    "triceps": ("overhead_tricep_extension", 4, 3),
-    "biceps": ("hammer_curl", 4, 3),
+    # C290: the arm lifts rotate per phase (ARM_BY_PHASE), no pin.
+    "triceps": (None, 4, 3),
+    "biceps": (None, 4, 3),
+}
+#: C290 — block → pool of the per-phase rotation.
+ARM_POOLS = {
+    "triceps": {"triceps_cable_pushdown", "overhead_tricep_extension", "skullcrusher"},
+    "biceps": {"hammer_curl", "reverse_barbell_curl", "bicep_curl"},
+}
+#: C290 — what a tested athlete gets at the Work gym, phase by phase.
+ARM_BY_PHASE = {
+    "base": {"triceps": "skullcrusher", "biceps": "reverse_barbell_curl"},
+    "strength_power": {"triceps": "triceps_cable_pushdown", "biceps": "hammer_curl"},
+    "power_endurance": {"triceps": "skullcrusher", "biceps": "reverse_barbell_curl"},
+    "performance": {"triceps": "overhead_tricep_extension", "biceps": "hammer_curl"},
+    "deload": {"triceps": "overhead_tricep_extension", "biceps": "hammer_curl"},
 }
 DUMBBELL_BLOCKS = ("shoulder_press", "lateral_delts", "triceps", "biceps")
 
@@ -162,8 +183,19 @@ class TestCatalog:
     def test_loaded_lifts_are_external_load_and_say_per_dumbbell(self, catalog):
         for block_id, (eid, sets, deload) in LOADED.items():
             prim = _module(block_id)["selection"]["primary"]
-            assert prim["exercise_id"] == eid
-            assert catalog[eid]["load_model"] == "external_load", eid
+            if eid is None:  # C290: per-phase rotation, every candidate loaded
+                assert "exercise_id" not in prim, block_id
+                assert _module(block_id)["rotation"] == "phase_anchor", block_id
+                by_phase = _module(block_id)["anchor_priority_by_phase"]
+                assert set(by_phase) == set(PHASES), block_id
+                for phase, lists in by_phase.items():
+                    assert set(lists["tested"]) == ARM_POOLS[block_id], (block_id, phase)
+                    assert lists["tested"][0] == ARM_BY_PHASE[phase][block_id], (block_id, phase)
+                for pid in ARM_POOLS[block_id]:
+                    assert catalog[pid]["load_model"] == "external_load", pid
+            else:
+                assert prim["exercise_id"] == eid
+                assert catalog[eid]["load_model"] == "external_load", eid
             ov = prim["prescription_overrides"]
             assert (ov["sets"], ov["deload_sets"]) == (sets, deload), block_id
             assert "RIR 1-2" in ov["notes"], block_id
@@ -176,7 +208,7 @@ class TestCatalog:
         """D287 + B417: the handstand moves from right after the warm-up to the
         end (``order: last``) and the press stays first (``after_warmup``);
         the floor core and the arm lifts declare nothing."""
-        assert _session()["version"] == "1.3"
+        assert _session()["version"] == "1.4"  # C290: per-phase arm lifts
         declared = {m["block_id"]: m["order"] for m in _session()["modules"] if m.get("order")}
         assert declared == {PRESS_BLOCK: "after_warmup", "handstand_balance": "last", "handstand_hold": "last"}
         for block_id in ARM_BLOCKS + CORE_BLOCKS:
@@ -213,9 +245,17 @@ class TestCatalog:
 class TestResolution:
     @pytest.mark.parametrize("phase", PHASES)
     def test_resolves_to_the_intended_exercises(self, phase):
+        """Untested athlete (no baseline): the fixed rows are EXPECTED's, the
+        arm lifts a free pick in their C290 pool."""
         r = _resolve(phase)
         assert r["resolution_status"] == "success"
-        assert _ids(r) == EXPECTED
+        arms = {i["source"]["block_id"]: i["exercise_id"] for i in _insts(r)
+                if i["source"]["block_id"] in ARM_POOLS}
+        assert set(arms) == set(ARM_POOLS)
+        for block_id, eid in arms.items():
+            assert eid in ARM_POOLS[block_id], (phase, block_id, eid)
+        fixed = [x for x in EXPECTED if x not in ("hammer_curl", "overhead_tricep_extension")]
+        assert [x for x in _ids(r) if x not in arms.values()] == fixed
         blocks = {b.get("block_id"): b for b in r["resolved_session"]["blocks"]}
         for m in _session()["modules"]:
             if m.get("required"):
@@ -223,10 +263,16 @@ class TestResolution:
 
     @pytest.mark.parametrize("equipment", [["dumbbell"], ["dumbbell", "cable_machine", "bench"]],
                              ids=["dumbbell_only", "dumbbell_cable_bench"])
-    def test_needs_only_dumbbells(self, equipment):
+    def test_needs_only_dumbbells(self, equipment, catalog):
         r = _resolve("base", equipment)
         assert r["resolution_status"] == "success"
-        assert _ids(r) == EXPECTED
+        assert len(_ids(r)) == len(EXPECTED)
+        for inst in _insts(r):
+            if inst["source"]["block_id"] in ARM_POOLS:
+                eid = inst["exercise_id"]
+                assert eid in ARM_POOLS[inst["source"]["block_id"]], eid
+                # "weight" is implied by dumbbells (equipment_utils).
+                assert set(catalog[eid].get("equipment_required") or []) <= set(equipment) | {"weight"}, eid
 
     @pytest.mark.parametrize("phase", PHASES)
     def test_fits_the_lunch_budget(self, phase, catalog):
@@ -276,7 +322,12 @@ class TestResolution:
             user_state_override=lg.daniele_state(date), write_output=False, phase=phase,
         )
         assert r["resolution_status"] == "success"
-        assert _ids(r) == DANIELE_EXPECTED
+        if phase in ("performance", "deload"):  # C290: the pre-C290 arm lifts
+            assert _ids(r) == DANIELE_EXPECTED
+        arms = {i["source"]["block_id"]: i["exercise_id"] for i in _insts(r)
+                if i["source"]["block_id"] in ARM_POOLS}
+        assert arms == ARM_BY_PHASE[phase]
+        assert len(_ids(r)) == len(DANIELE_EXPECTED)
         assert [i["source"]["block_id"] for i in _insts(r)[-2:]] == list(HANDSTAND_BLOCKS)
 
     @pytest.mark.parametrize("lateral", range(4))

@@ -276,6 +276,7 @@ Allowed `pattern` values:
 - `pull_vertical`
 - `pull_horizontal`
 - `push`
+- `push_up` *(C290, always listed after `push`: the push-up shapes the antagonist block selects — `pushup`, `ring_pushup`, `ring_pushup_rto`, `pike_pushup`, `elevated_pike_pushup`. Not on the incline push-up (a regression, too easy as the antagonist of an athlete without a ladder) nor on the handstand push-up (high intensity, elbows): a template block has no equipment or load filter, and this tag keeps it on unloaded push-ups for every athlete)*
 - `hinge`
 - `squat`
 - `lunge` *(unilateral lunge patterns: reverse lunge, forward lunge, split stance)*
@@ -303,6 +304,7 @@ Allowed `pattern` values:
 - `flexibility_active` *(active mobility, CARs, dynamic flow)*
 - `locomotion` *(cardio/locomotion patterns: jump rope, bear crawl, running)*
 - `elbow_flexion` *(bicep curl / elbow flexion isolation)*
+- `elbow_extension` *(C290, always listed after `push`: triceps isolation — `triceps_cable_pushdown`, `overhead_tricep_extension`, `skullcrusher`; the triceps blocks of the push and arms lunches select on it)*
 - `shoulder_isolation` *(lateral raise / medial deltoid isolation)*
 - `hip_isolation` *(hip abduction/adduction isolation work)*
 
@@ -1038,7 +1040,7 @@ Verify with: `python _archive/scripts/audit_templates.py`
 
 Sessions live in `backend/catalog/sessions/v1/`. Each produces a full resolved session.
 
-- `arms_shoulders_handstand_lunch` *(strength_general, gym — A318 lunch, family `arms_shoulders`: overhead press right after the warm-up, then floor core, lateral raise, overhead triceps extension and hammer curl, and the handstand pair at the end (toe pulls, then the wall hold — B417 `order: last`); RIR 1-2, dumbbell loads per dumbbell; B413: floor core = side plank + hollow, or the tested athlete's ladder levels via `ladder_pin` — lateral, L-sit → rollout)*
+- `arms_shoulders_handstand_lunch` *(strength_general, gym — A318 lunch, family `arms_shoulders`: overhead press right after the warm-up, then floor core, lateral raise, triceps and curl (C290: both `phase_anchor` per phase, see `upper_push_arms_lunch`), and the handstand pair at the end (toe pulls, then the wall hold — B417 `order: last`); RIR 1-2, dumbbell loads per dumbbell; B413: floor core = side plank + hollow, or the tested athlete's ladder levels via `ladder_pin` — lateral, L-sit → rollout)*
 - `boulder_circuit_gym` *(volume_climbing, gym — C286: one technique drill right after the warm-up, `sticky_feet`, with one measurable target; C287: the main block picks aerobic drills only — ARC, pyramid, 1-on-1-off, long threshold — and the session is not a power-endurance key session)*
 - `complementary_conditioning` *(strength_general, home)*
 - `core_training` *(core, home)*
@@ -1054,7 +1056,7 @@ Sessions live in `backend/catalog/sessions/v1/`. Each produces a full resolved s
 - `flexibility_full` *(flexibility, home)*
 - `handstand_practice` *(handstand_skill, home)*
 - `heavy_conditioning_gym` *(strength_general, gym)*
-- `legs_maintenance_lunch` *(strength_general, gym — C274 lunch: goblet squat, RDL, foot-strength block; C275: strength dose 4×6 / 3×6 at RIR 1-2 + A/B core block; B413: hollow block on the rollout ladder via `ladder_pin`, Bulgarian split squat rest 60 s; B414: `squat_main` is the pin chain back_squat → goblet_squat — back squat (`equipment_required: [barbell]`) where there is a barbell, goblet squat with dumbbells only, same dose 5×6, 4 sets in deload; C289: `core_rotation` is no longer an A/B block — pin chain `cable_woodchop` → `pallof_press`, 3×8 per side, `pin_exhausted: skip`)*
+- `legs_maintenance_lunch` *(strength_general, gym — C274 lunch: goblet squat, RDL, foot-strength block; C275: strength dose 4×6 / 3×6 at RIR 1-2 + A/B core block; B413: hollow block on the rollout ladder via `ladder_pin`, Bulgarian split squat rest 60 s; B414: `squat_main` is the pin chain back_squat → goblet_squat — back squat (`equipment_required: [barbell]`) where there is a barbell, goblet squat with dumbbells only, same dose 5×6, 4 sets in deload; C289: `core_rotation` is no longer an A/B block — pin chain `cable_woodchop` → `pallof_press`, 3×8 per side, `pin_exhausted: skip`; C290 (D291-09): `single_leg` is a `phase_anchor` block — Bulgarian split squat in strength & power, performance and deload, reverse lunge in base and power endurance, `intensity_max: high`)*
 - `lead_tryhard_gym` *(technique_lead, gym — C276: falls 8-10' + 2 lead routes with a declared rule, pinned, needs `gym_routes`, not hard / not finger, in no phase pool)*
 - `legs_strength` *(strength_general, home)*
 - `limit_boulder_gym` *(limit_projecting, gym — C286: finger ramp-up on the hangboard `hang_rampup_progressive` (skipped without a hangboard, `pin_exhausted: skip`) and one technique drill right after the warm-up, `no_readjust_drill`; A333: block `finger_max_maintenance`, `max_hang_7s` 3 × 7 s (180 s rest) at the anchored phase load after the ramp-up, `active_when` power_endurance / performance and a tested finger max, skipped without a hangboard)*
@@ -1079,7 +1081,7 @@ Sessions live in `backend/catalog/sessions/v1/`. Each produces a full resolved s
 - `test_pullup_bw` *(pulling_strength, test)*
 - `test_repeater_7_3` *(finger_strength_endurance, test)*
 - `upper_body_weights` *(strength_general, home)*
-- `upper_push_arms_lunch` *(strength_general, gym — C274 lunch: chest press, triceps, biceps; C275: bench 4×6 (B381: dumbbell bench; C286: barbell `bench_press` again, `fallback_exercise_ids: [dumbbell_bench_press]`), pinned dumbbell curl, optional ring push-up on the push ladder, A/B core block; B413: hollow block on the L-sit ladder via `ladder_pin`)*
+- `upper_push_arms_lunch` *(strength_general, gym — C274 lunch: chest press, triceps, biceps; C275: bench 4×6 (B381: dumbbell bench; C286: barbell `bench_press` again, `fallback_exercise_ids: [dumbbell_bench_press]`), pinned dumbbell curl, optional ring push-up on the push ladder, A/B core block; B413: hollow block on the L-sit ladder via `ladder_pin`; C290 (D291-09): `triceps` is a `phase_anchor` block on pattern `elbow_extension` (no equipment preference — a soft preference runs before the rotation and would pin it), one exercise per phase, never the arms lunch's in that phase — push lunch / arms lunch triceps: base and power endurance overhead extension / skull crusher, strength & power skull crusher / cable pushdown, performance and deload cable pushdown / overhead extension (the pre-C290 exercises, so a phase in progress keeps its lift); the push lunch keeps the pinned `bicep_curl` (the only curl with `stress_tags.fingers: none` — C275 guard), the arms lunch's `biceps` rotates hammer curl (strength & power, performance, deload) / reverse curl (base, power endurance); without a tested baseline P0 picks freely in the same pools)*
 - `yoga_recovery` *(flexibility, home)*
 
 #### Session-level optional fields
@@ -1100,7 +1102,7 @@ Sessions live in `backend/catalog/sessions/v1/`. Each produces a full resolved s
 
 Module templates live in `backend/catalog/templates/v1/`. These are reusable blocks composed into session templates.
 
-- `antagonist_prehab`
+- `antagonist_prehab` *(C290, D291-10: `antagonist_push` is no longer pinned on `pushup` — role accessory, pattern `push_up`, `rotation: ab` with `ab_pool` [pushup, ring_pushup, pike_pushup]: a tested athlete alternates two of them week by week (per session) and the A298 ladder stage doses them at his level; an untested athlete gets a free pick among the `push_up` exercises his equipment allows)*
 - `cooldown_stretch`
 - `core_short`
 - `core_standard`

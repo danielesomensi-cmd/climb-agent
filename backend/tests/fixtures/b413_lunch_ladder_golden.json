@@ -1,6 +1,6 @@
 {
  "advanced|2026-10-07|arms_shoulders_handstand_lunch": {
-  "digest": "335120063badba305abd357dbe7be1736b5cb3dc46ce200f0cc74ace008ed425",
+  "digest": "8fd1e18d19848b1a994a2442fdc664bc70f4907f766053152dd647f35c3a7a81",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -15,7 +15,7 @@
   ]
  },
  "advanced|2026-10-07|boulder_circuit_gym": {
-  "digest": "dbbe8fd52e5d564f9b1b7849f52993a58b25c81d01c411fd87050a9d736badc8",
+  "digest": "7fd0da8ca3693f03694abfe534cec53e1d784a49225274c2fd1cb1b7d6f57e17",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -26,7 +26,7 @@
    "arc_training",
    "core_hollow_hold",
    "band_external_rotation",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -85,14 +85,14 @@
   ]
  },
  "advanced|2026-10-07|easy_climbing_deload": {
-  "digest": "7447ec3702f2583608c31d2fe971c80871a668b54e5199cdc5902c2c52cb9bea",
+  "digest": "3f4eef50c36739daa4201119d7769dcb9e196029094aa96e5cf6b9f6e889908d",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
    "general_pulse_raise",
    "warmup_easy_boulders",
    "flag_practice",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
@@ -101,7 +101,7 @@
   ]
  },
  "advanced|2026-10-07|endurance_aerobic_gym": {
-  "digest": "efd36c808895e0872f692e28c428d6fec354da28a12788c97371e2c3a65213f4",
+  "digest": "60d03514580256c3eebc1dbe516274845bd18d4a688702283c5628d4d23c5639",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -111,7 +111,7 @@
    "arc_training",
    "side_plank",
    "face_pull",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -149,7 +149,7 @@
   ]
  },
  "advanced|2026-10-07|finger_maintenance_gym": {
-  "digest": "cae512ae10143a15c006900b0c587c98c99c9f1ad5cc5c8e1867e885c42caacc",
+  "digest": "8017f2343909f9d154d126a612051aaa7a6e8f6668a26234bb8a94cfdf4d632c",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -223,7 +223,7 @@
   ]
  },
  "advanced|2026-10-07|heavy_conditioning_gym": {
-  "digest": "8e2d019ebc3b011f746c8eee9162822e43031bf680107fe1e4f9a22e62c42144",
+  "digest": "584c5e00ed890bdae9d332c586c2e5f668eff62e311b57d3c3ffc65e76a122f3",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -244,7 +244,7 @@
   ]
  },
  "advanced|2026-10-07|lead_tryhard_gym": {
-  "digest": "492b4754e82aab5c4baf78fa52564f41355b37f7603f11fb75ebaf1a24b7b863",
+  "digest": "f63cbab268d23c12aeaa777de5f81136f7052265f878ac15b82ddf3b582089f4",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -262,7 +262,7 @@
   ]
  },
  "advanced|2026-10-07|legs_maintenance_lunch": {
-  "digest": "a4b8e7957fd9ab7bbba70d18f886bf888acb03ff5e59d6c1136fdffd89a069de",
+  "digest": "faa26422f792ec74017ea268ba8f4f69e9417979fe58226a4a1c0c74da8bb601",
   "exercise_ids": [
    "general_pulse_raise",
    "core_hollow_hold",
@@ -290,7 +290,7 @@
   ]
  },
  "advanced|2026-10-07|limit_boulder_gym": {
-  "digest": "53cd4c0e89c0ca86ec793c2cd33b558fab561239f1f276effef42ca53351b8c9",
+  "digest": "4f5ed15450e7bee8584008856a1087cf9598e1ea6ec33da517f15ad217cbd190",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -326,7 +326,7 @@
   ]
  },
  "advanced|2026-10-07|power_contact_gym": {
-  "digest": "0d53e11bca43ecc5f3c9f75e1e3ec456347640b46281786dd90bfc3817d89d7a",
+  "digest": "d1db5d0294d162be1f74d232f4d1db1162caaff9d4236c08e84c4469af731f1b",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -338,7 +338,7 @@
    "system_board_limit",
    "core_l_sit",
    "dumbbell_external_rotation",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -346,7 +346,7 @@
   ]
  },
  "advanced|2026-10-07|power_endurance_gym": {
-  "digest": "9bad64fe39a72b3acc1c2395395ab48e09ab660505fab453c0ddadec103aea76",
+  "digest": "c8346987b5be0926bccacf4e6d755db395a71a521281870b7b06d05a35f90ec6",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -358,7 +358,7 @@
    "route_intervals",
    "ab_wheel_rollout",
    "dumbbell_external_rotation",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -375,7 +375,7 @@
   ]
  },
  "advanced|2026-10-07|pulling_strength_gym": {
-  "digest": "683b865df7d5ca8505e0c8ee0423402b828f0f1365d7b1b9ff1c24834a7ffcad",
+  "digest": "6db2936629eb8b3afb421080e1a85ebb282ce0c50a47ce6b18515435937a39cb",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -385,7 +385,7 @@
    "weighted_pullup",
    "windshield_wipers",
    "band_pull_apart",
-   "pushup",
+   "pike_pushup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
    "forearm_stretches"
@@ -402,7 +402,7 @@
   ]
  },
  "advanced|2026-10-07|route_endurance_gym": {
-  "digest": "f172aa9a973fc5d96a2855232eb8e39954c48499c7b4e555c9e81e56c3767545",
+  "digest": "0a36d9d88b634c07246c392c08224c299bd70d571559e31f53dd23c2a56aa6dd",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -412,7 +412,7 @@
    "arc_training",
    "route_on_the_minute",
    "core_hollow_hold",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
@@ -421,7 +421,7 @@
   ]
  },
  "advanced|2026-10-07|route_projecting_gym": {
-  "digest": "391542bd5b0e97689bebb8012daeba07e0c6693e5c553b9cd21603a731509324",
+  "digest": "9dc79e6931dcdd881a65d28505776d3deee6ed38a61c34f027cb61cb0b893967",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -440,7 +440,7 @@
   ]
  },
  "advanced|2026-10-07|strength_long": {
-  "digest": "b8fa8d99213d1c03653233ea56b473dac083244b344ca98887a075fef231af0b",
+  "digest": "0055244867ec32818823dfc176486aa210a19ec15ccf66572a4e2f9fbca80190",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -461,7 +461,7 @@
   ]
  },
  "advanced|2026-10-07|technique_focus_gym": {
-  "digest": "614fe29425363c235c162bbfb8db85bec94c06b5a91c126e89a00b165818c2de",
+  "digest": "eb33919fdb3aef7e5619080ee563a069a1a9484435de3c2f2c808a7cac3c352a",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -473,7 +473,7 @@
    "arc_training",
    "windshield_wipers",
    "band_external_rotation",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -499,14 +499,14 @@
   ]
  },
  "advanced|2026-10-07|upper_body_weights": {
-  "digest": "0fbcae3d7789792686dfa4c4ba7c3bc34d3cddd220e76f2cf755c0655e54b784",
+  "digest": "720670db34a0eab467ac1d1497517c59656bebe45f15877ce70c8021b86700b7",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
    "dumbbell_fly",
    "face_pull",
    "handstand_pushup_wall",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -514,7 +514,7 @@
   ]
  },
  "advanced|2026-10-07|upper_push_arms_lunch": {
-  "digest": "3692c107ce58aa983051a0564300fac3017a0bdf9f1cab99e19ea880cdc47124",
+  "digest": "c57e3a1b1903b56e4d7a2b76d7fe86bc1ee3bd742aed1847f2a269af7a4f8a6f",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -523,7 +523,7 @@
    "dumbbell_bench_press",
    "dumbbell_fly",
    "handstand_pushup_wall",
-   "incline_pushup"
+   "skullcrusher"
   ]
  },
  "advanced|2026-10-07|yoga_recovery": {
@@ -533,22 +533,22 @@
   ]
  },
  "advanced|2026-10-21|arms_shoulders_handstand_lunch": {
-  "digest": "6e54d2570f37d49e6ecc1c2d9beb3332a55c6fbb6fe61f96fca64294a1352e25",
+  "digest": "a2bc6628bc07cf6eed583af0fdcf1892c490be793c311ed75a96b2037d63e7d8",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
    "overhead_press",
    "core_hollow_hold",
    "side_plank",
-   "hammer_curl",
    "lateral_raise",
-   "overhead_tricep_extension",
+   "reverse_barbell_curl",
+   "skullcrusher",
    "heel_pulls_chest_to_wall",
    "wall_handstand_hold"
   ]
  },
  "advanced|2026-10-21|boulder_circuit_gym": {
-  "digest": "fe14a2a4ed63027cb7fbba1c602dc876ee0e505e8cf794d28611797eb63f4d4c",
+  "digest": "607a118109d8ea9c6a62d69f12f8d64fc0ad8627c113571da908fc858e7f0c84",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -617,7 +617,7 @@
   ]
  },
  "advanced|2026-10-21|easy_climbing_deload": {
-  "digest": "41786725366ffc0cb4405af724c1a881c4b1b8605b72597d8c01cbd15f9a0b4b",
+  "digest": "ec76f69a14c2687999b3f3d031695efeeba577effe4537f697e559c2a493c5eb",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -632,7 +632,7 @@
   ]
  },
  "advanced|2026-10-21|endurance_aerobic_gym": {
-  "digest": "83fda1de09d21fdcdffc89698da42275e5432ab1e77cc6a91ba97d93ec872818",
+  "digest": "be30346f6dc9704f7433d818beadaf0c753ac8387b5892d0a8dfc7e0fae8c8d1",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -680,7 +680,7 @@
   ]
  },
  "advanced|2026-10-21|finger_maintenance_gym": {
-  "digest": "0fb2e9e5185c206c6f544007b619f0ff840150f6e0f27b920b57af6c9420bd56",
+  "digest": "f094765e51e7b7b45e90e271a48edbc70078e2a47017009d49bf4d0807bd402e",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -754,7 +754,7 @@
   ]
  },
  "advanced|2026-10-21|heavy_conditioning_gym": {
-  "digest": "55378684d04e3e60095e938798a88e764ebd01ea85ba6bff668fc974fa0d2263",
+  "digest": "87bb5f65da0ea5281502de777d2fa537ee6608b6ab5dc69455eb6bba32a2283e",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -775,7 +775,7 @@
   ]
  },
  "advanced|2026-10-21|lead_tryhard_gym": {
-  "digest": "8db8e0ed2f362c21ce066963d7b59bfd7d1dd73c6a2c2988443a00be4374fcf7",
+  "digest": "955bd2f74d3b416e3a8f2b87948476c512804a02effae7a685e94c615eaddba2",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -790,14 +790,14 @@
   ]
  },
  "advanced|2026-10-21|legs_maintenance_lunch": {
-  "digest": "ebc62d98780aca552486f96a9d8f69d6188470bcc812b97281e97b0dfb961878",
+  "digest": "6f86cd43c135c61c2314544b8a9904cdc6b063d4808475af384bf2f23b6d1095",
   "exercise_ids": [
    "general_pulse_raise",
    "core_hollow_hold",
    "pallof_press",
-   "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
    "goblet_squat",
+   "reverse_lunge",
    "romanian_deadlift",
    "toe_flexor_isometric"
   ]
@@ -818,7 +818,7 @@
   ]
  },
  "advanced|2026-10-21|limit_boulder_gym": {
-  "digest": "1b179fbc98c96c1f87dccb87957738dd23762762d4b9bc5f926514a885af7198",
+  "digest": "37d8a03a03baa7c0b172aea1a6e3b9bb97041818b03b5c81c3e72707b6651ec7",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -831,7 +831,7 @@
    "power_pullups_explosive",
    "suitcase_carry",
    "band_external_rotation",
-   "pushup",
+   "pike_pushup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -855,7 +855,7 @@
   ]
  },
  "advanced|2026-10-21|power_contact_gym": {
-  "digest": "358f25763115925eda44a8f0658e6c9c22f344cc8f565e25a6a29902ae4cfaad",
+  "digest": "a06a057e721a8b749392253021345cef57808f90ccfa85b4f16fde95240b0fe0",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -867,7 +867,7 @@
    "rfd_explosive_pulls",
    "pallof_press",
    "dumbbell_external_rotation",
-   "pushup",
+   "pike_pushup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -875,7 +875,7 @@
   ]
  },
  "advanced|2026-10-21|power_endurance_gym": {
-  "digest": "a45bca8f858a2791661a4ced9d895464887810302c0237ae6d26e5f24fd2ebbf",
+  "digest": "a5ddb43aa4b8b100f1b47da84240c7534a7467ca7bd4801c2e1481b6c9b37a8d",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -904,7 +904,7 @@
   ]
  },
  "advanced|2026-10-21|pulling_strength_gym": {
-  "digest": "f3b1c8072ad6108de0a5afbb12b337ab17876cb6e566f4df5b54e9e753439b1b",
+  "digest": "fb976e38a3e706e65eccc115f023c111911a807e31b1aea3018c3535cde3f55e",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -913,7 +913,7 @@
    "power_pullups_explosive",
    "weighted_pullup",
    "hanging_leg_raise",
-   "pushup",
+   "pike_pushup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -931,7 +931,7 @@
   ]
  },
  "advanced|2026-10-21|route_endurance_gym": {
-  "digest": "a3fba03ed8cfa0f20d922cfb9fcdb76552a14b1c23a1a70f9248397da273d268",
+  "digest": "12aaa60d2e04cf5380525e4a6d6b4b3d381c9239b9e028078b5eb6dd6bfc95ad",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -940,7 +940,7 @@
    "hangboard_moving_hangs",
    "core_hollow_hold",
    "dumbbell_external_rotation",
-   "pushup",
+   "pike_pushup",
    "reverse_barbell_curl",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
@@ -949,7 +949,7 @@
   ]
  },
  "advanced|2026-10-21|route_projecting_gym": {
-  "digest": "bd57c359b30ca7f0cab2d7cf216caee63092a735503b80816e72b1830004d2fe",
+  "digest": "5f25e86a82b83e57801c5c3fb07d5aa65a208846e5ffe6a1d575a340351d0974",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -967,7 +967,7 @@
   ]
  },
  "advanced|2026-10-21|strength_long": {
-  "digest": "d019853e4b8206e007d3a17e71019f034e21d2cfd6431ce32071933a06519b02",
+  "digest": "a02b348de619fce4d8e88ffa66f73e7f32dc291fccc2d75c733fab764668ace0",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -987,7 +987,7 @@
   ]
  },
  "advanced|2026-10-21|technique_focus_gym": {
-  "digest": "a9d7dab4ee4d02c3afe7d22017d2fa53a2a36126cb2c1609688cefacdd92dcbf",
+  "digest": "a99c0d7f2a2dd5383be3a1692fe3a7c5d2aeb7f611a40bb486169483721b96bc",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -996,7 +996,7 @@
    "hangboard_moving_hangs",
    "toes_to_bar",
    "face_pull",
-   "pushup",
+   "pike_pushup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -1022,7 +1022,7 @@
   ]
  },
  "advanced|2026-10-21|upper_body_weights": {
-  "digest": "642e0b33369c0f6c36a3f976df38f5a75735ce13e254684010ac9347252d4f57",
+  "digest": "5e96ae80c75e22f01c2a5c08dc64b257a1b6fb64513a200532feb247ba92229d",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -1037,7 +1037,7 @@
   ]
  },
  "advanced|2026-10-21|upper_push_arms_lunch": {
-  "digest": "8ab6b4595b81263ca4f82fcd1b28f055ea7367630b9576a99b159607616c0cd2",
+  "digest": "d1df1889ed86ec882b47e3a75d5e4a2e794b1584ec8b2f8248c1d167a0fc06e2",
   "exercise_ids": [
    "general_pulse_raise",
    "core_hollow_hold",
@@ -1046,7 +1046,7 @@
    "dumbbell_bench_press",
    "dumbbell_fly",
    "handstand_pushup_wall",
-   "incline_pushup"
+   "overhead_tricep_extension"
   ]
  },
  "advanced|2026-10-21|yoga_recovery": {
@@ -1056,29 +1056,29 @@
   ]
  },
  "daniele|2026-10-13|base|arms_shoulders_handstand_lunch": {
-  "digest": "eed437870eaadbafd5a8bbc8a9edcae1172fb8e88b0aa16be50146610f4b4e00",
+  "digest": "2607732c6f9f0537503f9a93d00dc42f99f31fca34dadc34fb9c820abf945acf",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
    "overhead_press",
    "copenhagen_dynamic",
    "core_l_sit",
-   "hammer_curl",
    "lateral_raise",
-   "overhead_tricep_extension",
+   "reverse_barbell_curl",
+   "skullcrusher",
    "heel_pulls_chest_to_wall",
    "wall_handstand_hold"
   ]
  },
  "daniele|2026-10-13|base|legs_maintenance_lunch": {
-  "digest": "c0b95c237f6dd455869665d628f14135b3b336af0ee22b70776d809782d1f425",
+  "digest": "5c0e47b02fca609b19f88be21448d735ac83864392d4c0f290a5d76cac917ceb",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
    "cable_woodchop",
    "back_squat",
-   "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
+   "reverse_lunge",
    "romanian_deadlift",
    "toe_flexor_isometric"
   ]
@@ -1094,7 +1094,7 @@
   ]
  },
  "daniele|2026-10-13|base|upper_push_arms_lunch": {
-  "digest": "8d109cc20533938d63c031c20f399ad4e2e9efda7d15d07436ffcd1824a8d20f",
+  "digest": "d43fce1b6936f93785bb7887e690c36ae3f06874042c63b7adb0e168d5b40fe0",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1102,12 +1102,12 @@
    "bench_press",
    "bicep_curl",
    "dumbbell_fly",
-   "ring_pushup",
-   "triceps_cable_pushdown"
+   "overhead_tricep_extension",
+   "ring_pushup"
   ]
  },
  "daniele|2026-10-13|strength_power|arms_shoulders_handstand_lunch": {
-  "digest": "eed437870eaadbafd5a8bbc8a9edcae1172fb8e88b0aa16be50146610f4b4e00",
+  "digest": "fc70eed41c24171d90d6704a470fd889f8f026df50a8b71a43eca08726fa79d3",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -1116,13 +1116,13 @@
    "core_l_sit",
    "hammer_curl",
    "lateral_raise",
-   "overhead_tricep_extension",
+   "triceps_cable_pushdown",
    "heel_pulls_chest_to_wall",
    "wall_handstand_hold"
   ]
  },
  "daniele|2026-10-13|strength_power|legs_maintenance_lunch": {
-  "digest": "c0b95c237f6dd455869665d628f14135b3b336af0ee22b70776d809782d1f425",
+  "digest": "d2d803403e2301255aca3d066c9115f628a8e7fbeac852d1b855f8a15fa7c086",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1145,7 +1145,7 @@
   ]
  },
  "daniele|2026-10-13|strength_power|upper_push_arms_lunch": {
-  "digest": "8d109cc20533938d63c031c20f399ad4e2e9efda7d15d07436ffcd1824a8d20f",
+  "digest": "30e86968f7eb2c7b97855ea09c34e200fdae76ce32eaf61a53ec7a96cd0f1848",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1154,33 +1154,33 @@
    "bicep_curl",
    "dumbbell_fly",
    "ring_pushup",
-   "triceps_cable_pushdown"
+   "skullcrusher"
   ]
  },
  "daniele|2026-10-27|power_endurance|arms_shoulders_handstand_lunch": {
-  "digest": "eed437870eaadbafd5a8bbc8a9edcae1172fb8e88b0aa16be50146610f4b4e00",
+  "digest": "2607732c6f9f0537503f9a93d00dc42f99f31fca34dadc34fb9c820abf945acf",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
    "overhead_press",
    "copenhagen_dynamic",
    "core_l_sit",
-   "hammer_curl",
    "lateral_raise",
-   "overhead_tricep_extension",
+   "reverse_barbell_curl",
+   "skullcrusher",
    "heel_pulls_chest_to_wall",
    "wall_handstand_hold"
   ]
  },
  "daniele|2026-10-27|power_endurance|legs_maintenance_lunch": {
-  "digest": "c0b95c237f6dd455869665d628f14135b3b336af0ee22b70776d809782d1f425",
+  "digest": "5c0e47b02fca609b19f88be21448d735ac83864392d4c0f290a5d76cac917ceb",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
    "cable_woodchop",
    "back_squat",
-   "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
+   "reverse_lunge",
    "romanian_deadlift",
    "toe_flexor_isometric"
   ]
@@ -1196,7 +1196,7 @@
   ]
  },
  "daniele|2026-10-27|power_endurance|upper_push_arms_lunch": {
-  "digest": "8d109cc20533938d63c031c20f399ad4e2e9efda7d15d07436ffcd1824a8d20f",
+  "digest": "d43fce1b6936f93785bb7887e690c36ae3f06874042c63b7adb0e168d5b40fe0",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1204,12 +1204,12 @@
    "bench_press",
    "bicep_curl",
    "dumbbell_fly",
-   "ring_pushup",
-   "triceps_cable_pushdown"
+   "overhead_tricep_extension",
+   "ring_pushup"
   ]
  },
  "daniele|2026-11-10|performance|arms_shoulders_handstand_lunch": {
-  "digest": "eed437870eaadbafd5a8bbc8a9edcae1172fb8e88b0aa16be50146610f4b4e00",
+  "digest": "0dfe609b5464d2c4285eca8add2dc38fcac8af648da6ad22930743468c63dd3c",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -1224,7 +1224,7 @@
   ]
  },
  "daniele|2026-11-10|performance|legs_maintenance_lunch": {
-  "digest": "c0b95c237f6dd455869665d628f14135b3b336af0ee22b70776d809782d1f425",
+  "digest": "d2d803403e2301255aca3d066c9115f628a8e7fbeac852d1b855f8a15fa7c086",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1247,7 +1247,7 @@
   ]
  },
  "daniele|2026-11-10|performance|upper_push_arms_lunch": {
-  "digest": "8d109cc20533938d63c031c20f399ad4e2e9efda7d15d07436ffcd1824a8d20f",
+  "digest": "3a359b703a1eef06619cca646ba0ad0d6bb786be5e99996bbdf7d210a4784e98",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1260,7 +1260,7 @@
   ]
  },
  "daniele|2026-11-17|performance|arms_shoulders_handstand_lunch": {
-  "digest": "eed437870eaadbafd5a8bbc8a9edcae1172fb8e88b0aa16be50146610f4b4e00",
+  "digest": "0dfe609b5464d2c4285eca8add2dc38fcac8af648da6ad22930743468c63dd3c",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -1275,7 +1275,7 @@
   ]
  },
  "daniele|2026-11-17|performance|legs_maintenance_lunch": {
-  "digest": "c0b95c237f6dd455869665d628f14135b3b336af0ee22b70776d809782d1f425",
+  "digest": "d2d803403e2301255aca3d066c9115f628a8e7fbeac852d1b855f8a15fa7c086",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1298,7 +1298,7 @@
   ]
  },
  "daniele|2026-11-17|performance|upper_push_arms_lunch": {
-  "digest": "d769e82ac14ecc2825cfb09ed78eba59007e17118d364e67a94b21839cad7042",
+  "digest": "96623da534683ef0e17769eb0f4d034c8ae3ccca2df6706a689beaf4c047ddef",
   "exercise_ids": [
    "general_pulse_raise",
    "cable_woodchop",
@@ -1311,7 +1311,7 @@
   ]
  },
  "daniele|2026-12-01|deload|arms_shoulders_handstand_lunch": {
-  "digest": "1d2270647cc42b77b7896580efba1be759ef70fadafa684b99b1d1644e5635df",
+  "digest": "d9d8470eabde784da0290c0e948f15e6ff785b2125c0bde0494850126e6e9030",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -1326,7 +1326,7 @@
   ]
  },
  "daniele|2026-12-01|deload|legs_maintenance_lunch": {
-  "digest": "ee9743bc6acb0d98a4407e8d28b43ffb817c645cf2861dcd195315e501ac8294",
+  "digest": "41f181d22be73d21bb03e2e6eb260809f74df393434654b3061a517142b6a7df",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1349,7 +1349,7 @@
   ]
  },
  "daniele|2026-12-01|deload|upper_push_arms_lunch": {
-  "digest": "cb1a02aeae2fcc54a44843f599eb63e881b54c240eb0c82050df462ad5426260",
+  "digest": "5c024a178f3ad15a4f5c08169e927e22501ad2752b9614eee03f01710c0fff59",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1362,7 +1362,7 @@
   ]
  },
  "intermediate|2026-10-07|arms_shoulders_handstand_lunch": {
-  "digest": "70d57edeb56899d79fba4ab06c05dc03dde448478a69278986d960703eccaaea",
+  "digest": "9555c8b3594a88b8b2f6ce1957210ea65d3d617608a8b377b6871d1fc46e5006",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
@@ -1377,7 +1377,7 @@
   ]
  },
  "intermediate|2026-10-07|boulder_circuit_gym": {
-  "digest": "cf45ca46f53ad0b3bb305943f1e94681575c96569a1fc7bcc70fac1d556ccb6c",
+  "digest": "5924f91597e725b4d2bb5ee15006b02500e92985cf960373672e81ef2723b9c1",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -1388,7 +1388,7 @@
    "arc_training",
    "core_hollow_hold",
    "band_external_rotation",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -1447,14 +1447,14 @@
   ]
  },
  "intermediate|2026-10-07|easy_climbing_deload": {
-  "digest": "96f53232ba3112bf07d95a90885a50c6f10d312daff45624d4b777df91bbf069",
+  "digest": "0cbd540f8d3b4aa236d189e4ac7d6540e17c62588320a3d1beacbb3072ffa666",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
    "general_pulse_raise",
    "warmup_easy_boulders",
    "flag_practice",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
@@ -1463,7 +1463,7 @@
   ]
  },
  "intermediate|2026-10-07|endurance_aerobic_gym": {
-  "digest": "5a18d3eb768eef7f01f502ffadab67d0078ba627cc027c12d12f9da6081f4c5e",
+  "digest": "d0095cafd394b7ec2575a2f195a5c831c85e3ab503b55a5929fcaef8f616a97f",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -1473,7 +1473,7 @@
    "arc_training",
    "side_plank",
    "face_pull",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -1511,7 +1511,7 @@
   ]
  },
  "intermediate|2026-10-07|finger_maintenance_gym": {
-  "digest": "25de063ccec440c97a8327ee9d2ad91405f358ae0be8216e1fec04cf76281828",
+  "digest": "e0a96fe0063e24e1a268b3b4aca98b220e81d484c8d6dffa7a760b182e4a59a8",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -1585,7 +1585,7 @@
   ]
  },
  "intermediate|2026-10-07|heavy_conditioning_gym": {
-  "digest": "f2b04258322787524568cbcb27f529b03be0ff18ce8b76d4d52d663b2a867662",
+  "digest": "1c62173b409e41717b25b26abde78a655b23b55013c09ec38d1db33ede2970c1",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -1606,7 +1606,7 @@
   ]
  },
  "intermediate|2026-10-07|lead_tryhard_gym": {
-  "digest": "492b4754e82aab5c4baf78fa52564f41355b37f7603f11fb75ebaf1a24b7b863",
+  "digest": "f63cbab268d23c12aeaa777de5f81136f7052265f878ac15b82ddf3b582089f4",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -1624,7 +1624,7 @@
   ]
  },
  "intermediate|2026-10-07|legs_maintenance_lunch": {
-  "digest": "0e187a35013291ca91ab6c1d443d9c13119e56b4030e92f37659574f5ee853e8",
+  "digest": "f2fcfb786f59f9ddb22d946e1a42ec4b26ae266db08007dfa5a6713141e983f2",
   "exercise_ids": [
    "general_pulse_raise",
    "core_hollow_hold",
@@ -1652,7 +1652,7 @@
   ]
  },
  "intermediate|2026-10-07|limit_boulder_gym": {
-  "digest": "3b0d390df58939ea33cf251024caf6aaa44e0254723a16dea2da2871843a4af9",
+  "digest": "4d246399c9bf71f529b6fd835c6473cdc4301427e2b13487957ac09d350e1caa",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -1688,7 +1688,7 @@
   ]
  },
  "intermediate|2026-10-07|power_contact_gym": {
-  "digest": "d4734296c1f9fd402ed4cba8a5f29aab75ad381969a501ef397b47875e4f35f5",
+  "digest": "e4c755f9963c44c3caae749859c7dffce3d58c2c2c4531f964c6e5e8824826d3",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -1700,7 +1700,7 @@
    "spray_wall_limit",
    "core_l_sit",
    "dumbbell_external_rotation",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -1708,7 +1708,7 @@
   ]
  },
  "intermediate|2026-10-07|power_endurance_gym": {
-  "digest": "e5171de0a6648168f680d750b3f4be1b7215c49954692b9ab94b6ec4bc528006",
+  "digest": "ae44899cbd0d05870c0b083678a31660a8b088277ea5733960f7f293f0dbee97",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -1720,7 +1720,7 @@
    "route_intervals",
    "plank_shoulder_tap",
    "dumbbell_external_rotation",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -1737,7 +1737,7 @@
   ]
  },
  "intermediate|2026-10-07|pulling_strength_gym": {
-  "digest": "4a8bb9f2baecdb91b38f0c902c6952c3ee69c05a3e38dd049c58ab0eb9ce9e8e",
+  "digest": "e3ed1d17cf1a99673479af7927e8c9a658e3e0d6f4c9a7c000903223030bceab",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -1747,7 +1747,7 @@
    "pullup",
    "windshield_wipers",
    "band_pull_apart",
-   "pushup",
+   "pike_pushup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
    "forearm_stretches"
@@ -1764,7 +1764,7 @@
   ]
  },
  "intermediate|2026-10-07|route_endurance_gym": {
-  "digest": "399ea43df5bdb4de6c892594adaa6d9009c6ebe0bdbc32cb91b33fef21bc4870",
+  "digest": "0f3f77998f42ec5177a8a690a14ce7c7d5ce568d95e0b3fb1180b2fbc1f8e40b",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -1774,7 +1774,7 @@
    "arc_training",
    "route_on_the_minute",
    "plank",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
@@ -1783,7 +1783,7 @@
   ]
  },
  "intermediate|2026-10-07|route_projecting_gym": {
-  "digest": "391542bd5b0e97689bebb8012daeba07e0c6693e5c553b9cd21603a731509324",
+  "digest": "9dc79e6931dcdd881a65d28505776d3deee6ed38a61c34f027cb61cb0b893967",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -1802,7 +1802,7 @@
   ]
  },
  "intermediate|2026-10-07|strength_long": {
-  "digest": "dcedc713407625b4af33d8857f371017235c48411539f5b0e6cc1b2137506a93",
+  "digest": "b37e2467450428341a78075eb40e6d6fbcd268c90ef4fe1dba511fe9f9a7b841",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -1823,7 +1823,7 @@
   ]
  },
  "intermediate|2026-10-07|technique_focus_gym": {
-  "digest": "4fc2e0ec1db49210cf0e4270ac7d9e29b6af51b21b48151573e4909b94ed87d3",
+  "digest": "245109d887d61fdb05159269a733892b6a2515538953da01a498cd2fd174f23d",
   "exercise_ids": [
    "active_hip_mobility",
    "dynamic_mobility_flow",
@@ -1835,7 +1835,7 @@
    "arc_training",
    "plank_shoulder_tap",
    "band_external_rotation",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -1861,14 +1861,14 @@
   ]
  },
  "intermediate|2026-10-07|upper_body_weights": {
-  "digest": "fed5410a0c7b65629b58abc40184760c7c738aaf11426522f62184cc6ce7e9e8",
+  "digest": "2d7690b7f62d42695ee05399fd7b626bea6623d9db73f271c02a7ca662e3fae8",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
    "dumbbell_fly",
    "face_pull",
    "handstand_pushup_wall",
-   "pushup",
+   "pike_pushup",
    "scapular_pullup",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -1876,7 +1876,7 @@
   ]
  },
  "intermediate|2026-10-07|upper_push_arms_lunch": {
-  "digest": "a9f7d53b1ee013233c7fbd4c3beebf796900ca374ce6c72a6fccb8bca7d41e96",
+  "digest": "8d3d2fd32872ee70a8d4f1850febf9900eb4bc492c63fcc5c67a6a5116f4948b",
   "exercise_ids": [
    "general_pulse_raise",
    "ab_wheel_rollout",
@@ -1885,7 +1885,7 @@
    "dumbbell_bench_press",
    "dumbbell_fly",
    "handstand_pushup_wall",
-   "incline_pushup"
+   "skullcrusher"
   ]
  },
  "intermediate|2026-10-07|yoga_recovery": {
@@ -1895,22 +1895,22 @@
   ]
  },
  "intermediate|2026-10-21|arms_shoulders_handstand_lunch": {
-  "digest": "75916f7095547db8e29259c11df97e41995d2df554d66df50c622b039423966c",
+  "digest": "5dde7c4ecaa1f3e2dd8d2fd475a0703e8447d7b3090021e7bc33dd386b8c1831",
   "exercise_ids": [
    "general_pulse_raise",
    "mobility_thoracic_shoulders_flow",
    "overhead_press",
    "core_hollow_hold",
    "side_plank",
-   "hammer_curl",
    "lateral_raise",
-   "overhead_tricep_extension",
+   "reverse_barbell_curl",
+   "skullcrusher",
    "heel_pulls_chest_to_wall",
    "wall_handstand_hold"
   ]
  },
  "intermediate|2026-10-21|boulder_circuit_gym": {
-  "digest": "14a99a428406fa3a2bb3054dc71333996a566ac41be463ac6434cf294d5a2a54",
+  "digest": "fe17b1c31fd4a363d1b18447823372bb74f49ee12d48d4ba710675a1e9bee3fe",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -1979,7 +1979,7 @@
   ]
  },
  "intermediate|2026-10-21|easy_climbing_deload": {
-  "digest": "41786725366ffc0cb4405af724c1a881c4b1b8605b72597d8c01cbd15f9a0b4b",
+  "digest": "ec76f69a14c2687999b3f3d031695efeeba577effe4537f697e559c2a493c5eb",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -1994,7 +1994,7 @@
   ]
  },
  "intermediate|2026-10-21|endurance_aerobic_gym": {
-  "digest": "2706ebfee741a5cc6b3c3c57df8062e07bde59e3b658ef9b1d85cc3c1fe8a6d4",
+  "digest": "ff9829269adf24da644eddd3a62f772cfc74a14c79b743c0b6363a495fff5f20",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -2042,7 +2042,7 @@
   ]
  },
  "intermediate|2026-10-21|finger_maintenance_gym": {
-  "digest": "2b786223de5a5077cb4ce17ada6b03303c5ff1a97869f926c9fdd73a6621e124",
+  "digest": "9a9210ab083d449d96008946440b24fb9e57d2a7301328a058cf2767e4296216",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -2116,7 +2116,7 @@
   ]
  },
  "intermediate|2026-10-21|heavy_conditioning_gym": {
-  "digest": "5f63a5379abe3f1d20943d18478f5c350b9a244074eec9ee7cc7a37878e19322",
+  "digest": "6a550912fbdaaa437f0a9809e59df6bbf85344c680e2e71e33f7a4cb556f4120",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -2137,7 +2137,7 @@
   ]
  },
  "intermediate|2026-10-21|lead_tryhard_gym": {
-  "digest": "8db8e0ed2f362c21ce066963d7b59bfd7d1dd73c6a2c2988443a00be4374fcf7",
+  "digest": "955bd2f74d3b416e3a8f2b87948476c512804a02effae7a685e94c615eaddba2",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -2152,14 +2152,14 @@
   ]
  },
  "intermediate|2026-10-21|legs_maintenance_lunch": {
-  "digest": "da39f6e14f193fec900307efa5187df1eae006627a4559849380d99c5f27eeb3",
+  "digest": "c4dadd7329cc3104bc0d8468f5c8deaec06c33b0d67f68d8e84655b64d835eb8",
   "exercise_ids": [
    "general_pulse_raise",
    "core_hollow_hold",
    "pallof_press",
-   "bulgarian_split_squat",
    "edge_calf_raise_bigtoe",
    "goblet_squat",
+   "reverse_lunge",
    "romanian_deadlift",
    "toe_flexor_isometric"
   ]
@@ -2180,7 +2180,7 @@
   ]
  },
  "intermediate|2026-10-21|limit_boulder_gym": {
-  "digest": "e8fd90c9c7090b87e37f463ab669b2c404e091940a0a7d1e0e19b0154f5ba2fb",
+  "digest": "72303fa584d99a0be48ba0d30d4c6ac1ace2ed495f98f583d0aa558c78c37baf",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -2193,7 +2193,7 @@
    "power_pullups_explosive",
    "suitcase_carry",
    "band_external_rotation",
-   "pushup",
+   "pike_pushup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -2217,7 +2217,7 @@
   ]
  },
  "intermediate|2026-10-21|power_contact_gym": {
-  "digest": "358f25763115925eda44a8f0658e6c9c22f344cc8f565e25a6a29902ae4cfaad",
+  "digest": "a06a057e721a8b749392253021345cef57808f90ccfa85b4f16fde95240b0fe0",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -2229,7 +2229,7 @@
    "rfd_explosive_pulls",
    "pallof_press",
    "dumbbell_external_rotation",
-   "pushup",
+   "pike_pushup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -2237,7 +2237,7 @@
   ]
  },
  "intermediate|2026-10-21|power_endurance_gym": {
-  "digest": "4deb828ea8c9ac1e5fc5fb70842f9bc3e55cbe267deba50d72680e6dbe17cf05",
+  "digest": "7849e6c37ef877686e63eaf8113dc5ce0dcbeaf974ad65cc48b64609aa5f80d7",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -2266,7 +2266,7 @@
   ]
  },
  "intermediate|2026-10-21|pulling_strength_gym": {
-  "digest": "7c9904c289251cb8bcd68c72d480c3c2a3540f5f20df3fc9f6bb6344068eea51",
+  "digest": "7f11ed3832cc9000938c11fcffcd6237246f2f635b3321a5d24e141f060f75d6",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -2275,7 +2275,7 @@
    "power_pullups_explosive",
    "pullup",
    "hanging_leg_raise",
-   "pushup",
+   "pike_pushup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -2293,7 +2293,7 @@
   ]
  },
  "intermediate|2026-10-21|route_endurance_gym": {
-  "digest": "5c3bc5e51217ea40b239d09e05a717718d918ef21901418ba475c0774864b802",
+  "digest": "4e9259b85e0b3c3255d39d343111064974131fa906eb2a4d9affc84d074b5f8e",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -2302,7 +2302,7 @@
    "hangboard_moving_hangs",
    "core_hollow_hold",
    "dumbbell_external_rotation",
-   "pushup",
+   "pike_pushup",
    "reverse_barbell_curl",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
@@ -2311,7 +2311,7 @@
   ]
  },
  "intermediate|2026-10-21|route_projecting_gym": {
-  "digest": "8e05d7ea6015464a775623945a074e22a936c4616f3128c9ea4946b33d1d4f67",
+  "digest": "d4ec66c7741da15759a72ab90305d8d1c121349a4dec1a3c13f3d88981b50757",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -2329,7 +2329,7 @@
   ]
  },
  "intermediate|2026-10-21|strength_long": {
-  "digest": "e8fe1300985a88827d952209db8223a3b88d69b6947584ecfb43a7f3f95e8e7a",
+  "digest": "b0653624ebfd5a99912f7678077cc9bc01b2dec59e655400680b5e7d6c3bed36",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -2349,7 +2349,7 @@
   ]
  },
  "intermediate|2026-10-21|technique_focus_gym": {
-  "digest": "1d3b9dea4ce1255ed5f3c8796f8841a87f78251436c7a58581f204f44ffe0ef6",
+  "digest": "f80fc699d8cd40c9bf08533bf1f36a6f1b4cb80a465aa6b24e777e7936204a9c",
   "exercise_ids": [
    "active_hip_mobility",
    "bear_crawl",
@@ -2358,7 +2358,7 @@
    "hangboard_moving_hangs",
    "toes_to_bar",
    "face_pull",
-   "pushup",
+   "pike_pushup",
    "shoulder_car",
    "cooldown_forearm_wrist_stretch",
    "cooldown_hip_pigeon",
@@ -2384,7 +2384,7 @@
   ]
  },
  "intermediate|2026-10-21|upper_body_weights": {
-  "digest": "2facf7ec6ddcd612faabc366ce6609189c5abb5849c9ea23a36a6850774599ac",
+  "digest": "207402dac2cdeba689eeeefc883c790db2aff0fc655fa48cb35f6ae30a0bb854",
   "exercise_ids": [
    "dynamic_mobility_flow",
    "general_pulse_raise",
@@ -2399,7 +2399,7 @@
   ]
  },
  "intermediate|2026-10-21|upper_push_arms_lunch": {
-  "digest": "f8784e2afd10d96038b64f1660261fec583e8241ac9d72498a03a3ceab515b41",
+  "digest": "be52886d5b96f7a0db87288e41eec178fd5d82838bfbb5ef6592e3f179ef77eb",
   "exercise_ids": [
    "general_pulse_raise",
    "core_hollow_hold",
@@ -2408,7 +2408,7 @@
    "dumbbell_bench_press",
    "dumbbell_fly",
    "handstand_pushup_wall",
-   "incline_pushup"
+   "overhead_tricep_extension"
   ]
  },
  "intermediate|2026-10-21|yoga_recovery": {
