@@ -123,6 +123,16 @@ curl (base, PE) / cable pushdown (S&P); legs reverse lunge (base, PE). In
 performance and deload the ids are the pre-C290 ones (Daniele's phase in
 progress keeps its lifts): those keys move only by ``session_version`` /
 ``picked_by``.
+
+A339 (D291-11, the core A/B block on three exercises) changed 36 keys: the
+same as in the C272 golden — the 18 sessions with ``core_standard`` /
+``core_short`` × ``advanced`` / ``intermediate`` on the 10-07 slot (week 2:
+slot A → C). With the ladder stage on, the new pick is dosed at the profile's
+level when it has a family (``strength_long`` front lever one-leg → suitcase
+carry; ``intermediate`` ``finger_endurance_short`` plank → front lever
+one-leg). Same block-by-block check (ladder on): only the core instance and
+``session_load_score`` (27 keys) move. The ``daniele`` lunches have no such block
+(their core is ``ladder_pin`` or a two-exercise ``ab_pool``): unchanged.
 """
 
 from __future__ import annotations

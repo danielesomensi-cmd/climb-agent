@@ -330,7 +330,7 @@
    ]
   },
   "advanced|2026-10-07|boulder_circuit_gym": {
-   "digest": "5c3b225d5973d77b23a4d8311918d02a013548cd5c402893be85432bd88bc17d",
+   "digest": "0abffcddb4eb47fcc75354230760d621d11cfa2e711e6ce81caa7f1b8981498a",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -339,7 +339,7 @@
     "sticky_feet",
     "archer_pullup",
     "arc_training",
-    "core_hollow_hold",
+    "v_up",
     "band_external_rotation",
     "pike_pushup",
     "scapular_pullup",
@@ -349,12 +349,12 @@
    ]
   },
   "advanced|2026-10-07|complementary_conditioning": {
-   "digest": "3bc6a5fc56c38713c2787cc62444937409fdfb8ecdd2d28e1546203a443d8b33",
+   "digest": "6d85946c450f1605d5af4f3aa183612690e6ef6df660878ab61d58eaf29c51a0",
    "exercise_ids": [
     "bear_crawl",
     "dynamic_mobility_flow",
     "general_pulse_raise",
-    "copenhagen_plank",
+    "toes_to_bar",
     "hip_90_90_switch",
     "scapular_pullup",
     "cooldown_forearm_wrist_stretch",
@@ -416,7 +416,7 @@
    ]
   },
   "advanced|2026-10-07|endurance_aerobic_gym": {
-   "digest": "60d03514580256c3eebc1dbe516274845bd18d4a688702283c5628d4d23c5639",
+   "digest": "81f14d77b0fe90850091d6fa49f8b9b610fcc5865887673b1479000f9d9f3c56",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -424,7 +424,7 @@
     "warmup_easy_boulders",
     "long_interval_repeaters",
     "arc_training",
-    "side_plank",
+    "toes_to_bar",
     "face_pull",
     "pike_pushup",
     "scapular_pullup",
@@ -434,13 +434,13 @@
    ]
   },
   "advanced|2026-10-07|finger_aerobic_base": {
-   "digest": "c38e324bfa7641a5a55f0d461fac1d5c181284dfe861c86b82f5646d3162553b",
+   "digest": "73f86fefe6d18b84c96586b3de8b54fad357b62e8e4d286432e8bc0179e3c810",
    "exercise_ids": [
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
     "bar_dead_hang",
-    "core_hollow_hold",
+    "ab_wheel_rollout",
     "pronator_terres_isometric_hold",
     "scapular_pullup",
     "cooldown_forearm_wrist_stretch",
@@ -449,13 +449,13 @@
    ]
   },
   "advanced|2026-10-07|finger_endurance_short": {
-   "digest": "fcb2df59f8b55db33c57b3adb8d4efcdc64e41da9e951cd7cf60667d91ef0fa4",
+   "digest": "8ec225bec3db5cedbe5186423b8d187af9159fd06caa2f3b99961b6c049cc807",
    "exercise_ids": [
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
-    "kneeling_superman",
     "density_hangs",
+    "windshield_wipers",
     "pronator_terres_isometric_hold",
     "scapular_pullup",
     "cooldown_forearm_wrist_stretch",
@@ -464,16 +464,16 @@
    ]
   },
   "advanced|2026-10-07|finger_maintenance_gym": {
-   "digest": "8017f2343909f9d154d126a612051aaa7a6e8f6668a26234bb8a94cfdf4d632c",
+   "digest": "a325ceabd21c3d84a4e1ede42187f0a9469d0b223f6529816e695d6ea4152f7b",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
-    "kneeling_superman",
     "warmup_easy_boulders",
     "density_hangs",
     "easy_route_laps",
+    "hanging_leg_raise",
     "band_pull_apart",
     "pronator_terres_isometric_hold",
     "pushup",
@@ -485,13 +485,13 @@
    ]
   },
   "advanced|2026-10-07|finger_maintenance_home": {
-   "digest": "f8e3b20dbe8d6391052b2770c71fafd9c6f5353b8e6516d33790817c88f6c317",
+   "digest": "72030bcd6b1e23774aa2bdf87afb68d81e9262393a113b2ff1fcdca481852022",
    "exercise_ids": [
     "finger_recruitment_pulls",
     "hang_rampup_progressive",
     "power_pullups_explosive",
     "density_hangs",
-    "core_hollow_hold",
+    "weighted_plank",
     "pronator_terres_isometric_hold",
     "reverse_wrist_curl",
     "cooldown_forearm_wrist_stretch",
@@ -500,13 +500,13 @@
    ]
   },
   "advanced|2026-10-07|finger_strength_home": {
-   "digest": "d66bbb0690c6dce9be81fc2e1c400f4e8e13432fe218585dfec23d43552dcdf0",
+   "digest": "c98f927ecdfd0aad9c8e44c14c210b957b29fc916f36fcf769fef4a53fdc8e6b",
    "exercise_ids": [
     "finger_recruitment_pulls",
     "hang_rampup_progressive",
     "max_hang_7s",
     "weighted_pullup",
-    "side_plank",
+    "weighted_plank",
     "pronator_terres_isometric_hold",
     "reverse_wrist_curl",
     "cooldown_forearm_wrist_stretch",
@@ -538,14 +538,14 @@
    ]
   },
   "advanced|2026-10-07|heavy_conditioning_gym": {
-   "digest": "584c5e00ed890bdae9d332c586c2e5f668eff62e311b57d3c3ffc65e76a122f3",
+   "digest": "024f7e5bf3ff0496fbb3b3d38370c3d1f046a63782642e57f7feb1659de99b7f",
    "exercise_ids": [
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
     "inverted_row",
-    "copenhagen_plank",
     "hanging_leg_raise",
+    "weighted_plank",
     "bicep_curl",
     "dip",
     "dumbbell_external_rotation",
@@ -605,7 +605,7 @@
    ]
   },
   "advanced|2026-10-07|limit_boulder_gym": {
-   "digest": "8f5291d3016a3cfa05b544079eca65d13ceb7238ad7ae5908ea9ab1e8250a3ae",
+   "digest": "af32baf4e2f58b7edfc2dab2d5fccab89208f042651774330d8718363439420e",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -615,22 +615,22 @@
     "no_readjust_drill",
     "limit_bouldering",
     "archer_pullup",
-    "suitcase_carry",
     "face_pull",
     "pushup",
     "scapular_pullup",
+    "turkish_getup",
     "cooldown_forearm_wrist_stretch",
     "cooldown_hip_pigeon",
     "forearm_stretches"
    ]
   },
   "advanced|2026-10-07|lower_body_gym": {
-   "digest": "face13718629f4486fb65a460bad334d3f9ca2bca5080a91af572a63f2a60e9a",
+   "digest": "4260c941083fde788db9617f12b619439abbdce7c3446ffbf7861ec3c2a4fbc0",
    "exercise_ids": [
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
-    "front_lever_one_leg",
+    "v_up",
     "glute_bridge",
     "reverse_lunge",
     "single_leg_calf_raise",
@@ -641,7 +641,7 @@
    ]
   },
   "advanced|2026-10-07|power_contact_gym": {
-   "digest": "912a04419fa99874d3176dca30c6499d3bb170ceab136e3bbcdf64899e097f42",
+   "digest": "9b02ee234a51c93e3c25ff2026073fd8558302a95a9a5fa8b8b85633a9c878bc",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -651,17 +651,17 @@
     "tech_hard_target",
     "campus_max_ladders",
     "system_board_limit",
-    "core_l_sit",
     "dumbbell_external_rotation",
     "pike_pushup",
     "scapular_pullup",
+    "turkish_getup",
     "cooldown_forearm_wrist_stretch",
     "cooldown_hip_pigeon",
     "forearm_stretches"
    ]
   },
   "advanced|2026-10-07|power_endurance_gym": {
-   "digest": "c8346987b5be0926bccacf4e6d755db395a71a521281870b7b06d05a35f90ec6",
+   "digest": "9347c441d18572a6e6bba55e3b4c8edec7e1cf4fa410ea86a8122c27a39d8e10",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -671,7 +671,7 @@
     "power_pullups_explosive",
     "hangboard_moving_hangs",
     "route_intervals",
-    "ab_wheel_rollout",
+    "core_l_sit",
     "dumbbell_external_rotation",
     "pike_pushup",
     "scapular_pullup",
@@ -690,7 +690,7 @@
    ]
   },
   "advanced|2026-10-07|pulling_strength_gym": {
-   "digest": "6db2936629eb8b3afb421080e1a85ebb282ce0c50a47ce6b18515435937a39cb",
+   "digest": "abb6fd13652f48da714b74f2e32b9f96313b37d449c3e7453f3b999a98c79b70",
    "exercise_ids": [
     "dynamic_mobility_flow",
     "general_pulse_raise",
@@ -698,7 +698,7 @@
     "l_sit_pullup",
     "pullup",
     "weighted_pullup",
-    "windshield_wipers",
+    "pallof_press",
     "band_pull_apart",
     "pike_pushup",
     "cooldown_forearm_wrist_stretch",
@@ -717,7 +717,7 @@
    ]
   },
   "advanced|2026-10-07|route_endurance_gym": {
-   "digest": "740e884bf864b760c00acedf83a1f2f732b2e2c5430fd8b461c1af4901d64a0b",
+   "digest": "6ff83cf214539ea7cad49fac7f08edf17d0cf319bd4057a9ade492318e78f7dd",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -726,7 +726,7 @@
     "lead_precision_feet_above_bolt",
     "arc_training",
     "route_on_the_minute",
-    "core_hollow_hold",
+    "suitcase_carry",
     "pike_pushup",
     "scapular_pullup",
     "shoulder_car",
@@ -736,7 +736,7 @@
    ]
   },
   "advanced|2026-10-07|route_projecting_gym": {
-   "digest": "9dc79e6931dcdd881a65d28505776d3deee6ed38a61c34f027cb61cb0b893967",
+   "digest": "8fa5b4967fcd3afd0fe4182a5e1a8daac038e93427ec3ce76cefd3615bf94d70",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -745,7 +745,7 @@
     "fall_practice",
     "route_redpoint_attempt",
     "route_redpoint_attempt",
-    "core_l_sit",
+    "windshield_wipers",
     "dumbbell_external_rotation",
     "pushup",
     "scapular_pullup",
@@ -755,7 +755,7 @@
    ]
   },
   "advanced|2026-10-07|strength_long": {
-   "digest": "e949e05921574ffae349a8049ee871ad99e442f428e3fa0d79fae6b8a7b452f1",
+   "digest": "27a5ca558bb605974cccafda9505361238fdc45b5f4a8f53c6e1a8e79cfe4145",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -765,7 +765,7 @@
     "max_hang_7s",
     "weighted_pullup",
     "fall_practice",
-    "front_lever_straddle",
+    "suitcase_carry",
     "face_pull",
     "pronator_terres_isometric_hold",
     "pushup",
@@ -776,7 +776,7 @@
    ]
   },
   "advanced|2026-10-07|technique_focus_gym": {
-   "digest": "eb33919fdb3aef7e5619080ee563a069a1a9484435de3c2f2c808a7cac3c352a",
+   "digest": "6b7c83279b84646663c7022187a6e5406ec23beccdae351700fc583767b9e772",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -786,7 +786,7 @@
     "tech_throwing_the_shoe",
     "tech_trust_the_eyes",
     "arc_training",
-    "windshield_wipers",
+    "weighted_plank",
     "band_external_rotation",
     "pike_pushup",
     "scapular_pullup",
@@ -1386,7 +1386,7 @@
    ]
   },
   "intermediate|2026-10-07|boulder_circuit_gym": {
-   "digest": "c40c3572a9d14fe64ab9618bcaadae0d7e68d13f0979c6ca2b5569aa0cf1d7c1",
+   "digest": "86a9f3ca173372c8af04e6c1748cc5c128da9016efb09433c95fed08a4626c58",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -1395,7 +1395,7 @@
     "sticky_feet",
     "archer_pullup",
     "arc_training",
-    "core_hollow_hold",
+    "v_up",
     "band_external_rotation",
     "pike_pushup",
     "scapular_pullup",
@@ -1405,12 +1405,12 @@
    ]
   },
   "intermediate|2026-10-07|complementary_conditioning": {
-   "digest": "3bc6a5fc56c38713c2787cc62444937409fdfb8ecdd2d28e1546203a443d8b33",
+   "digest": "6d85946c450f1605d5af4f3aa183612690e6ef6df660878ab61d58eaf29c51a0",
    "exercise_ids": [
     "bear_crawl",
     "dynamic_mobility_flow",
     "general_pulse_raise",
-    "copenhagen_plank",
+    "toes_to_bar",
     "hip_90_90_switch",
     "scapular_pullup",
     "cooldown_forearm_wrist_stretch",
@@ -1472,7 +1472,7 @@
    ]
   },
   "intermediate|2026-10-07|endurance_aerobic_gym": {
-   "digest": "d0095cafd394b7ec2575a2f195a5c831c85e3ab503b55a5929fcaef8f616a97f",
+   "digest": "8e604b53e60b34714aa40cb05a875578c7a84e8284d907617c53ac833a0c59a6",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -1480,7 +1480,7 @@
     "warmup_easy_boulders",
     "long_interval_repeaters",
     "arc_training",
-    "side_plank",
+    "toes_to_bar",
     "face_pull",
     "pike_pushup",
     "scapular_pullup",
@@ -1490,13 +1490,13 @@
    ]
   },
   "intermediate|2026-10-07|finger_aerobic_base": {
-   "digest": "c38e324bfa7641a5a55f0d461fac1d5c181284dfe861c86b82f5646d3162553b",
+   "digest": "73f86fefe6d18b84c96586b3de8b54fad357b62e8e4d286432e8bc0179e3c810",
    "exercise_ids": [
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
     "bar_dead_hang",
-    "core_hollow_hold",
+    "ab_wheel_rollout",
     "pronator_terres_isometric_hold",
     "scapular_pullup",
     "cooldown_forearm_wrist_stretch",
@@ -1505,13 +1505,13 @@
    ]
   },
   "intermediate|2026-10-07|finger_endurance_short": {
-   "digest": "59ee5279f36e93780f64476121b995f58f39f064e7c9e0c19540325a84177132",
+   "digest": "8a61df032e1632794b6ce5bba8d88b40ec8453120e7a801cf44d7c03396fc914",
    "exercise_ids": [
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
     "density_hangs",
-    "plank",
+    "front_lever_straddle",
     "pronator_terres_isometric_hold",
     "scapular_pullup",
     "cooldown_forearm_wrist_stretch",
@@ -1520,16 +1520,16 @@
    ]
   },
   "intermediate|2026-10-07|finger_maintenance_gym": {
-   "digest": "e0a96fe0063e24e1a268b3b4aca98b220e81d484c8d6dffa7a760b182e4a59a8",
+   "digest": "12decadf9e4e87cf68b879cd4caf26efce99e6f7066294197ae228a215900a5e",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
-    "kneeling_superman",
     "warmup_easy_boulders",
     "density_hangs",
     "easy_route_laps",
+    "hanging_leg_raise",
     "band_pull_apart",
     "pronator_terres_isometric_hold",
     "pushup",
@@ -1541,13 +1541,13 @@
    ]
   },
   "intermediate|2026-10-07|finger_maintenance_home": {
-   "digest": "41b50ffc274f9f627737dbee3d8b594891afedffccfca54eb106d05e1980e59f",
+   "digest": "28bf8114d7214564ba8308eeebf63062fcdeaa874ab26debe3c9115009c6391c",
    "exercise_ids": [
     "finger_recruitment_pulls",
     "hang_rampup_progressive",
     "power_pullups_explosive",
     "density_hangs",
-    "core_hollow_hold",
+    "plank_shoulder_tap",
     "pronator_terres_isometric_hold",
     "reverse_wrist_curl",
     "cooldown_forearm_wrist_stretch",
@@ -1556,13 +1556,13 @@
    ]
   },
   "intermediate|2026-10-07|finger_strength_home": {
-   "digest": "e9091ae6fdb9deed66f8d11ceb7ad99870da99641e797a8580c769d5532225de",
+   "digest": "2c1e122750e918f904de7b74fc6d128a5b21fe3ef3c027909f86218562bec1e9",
    "exercise_ids": [
+    "dead_bug",
     "finger_recruitment_pulls",
     "hang_rampup_progressive",
     "horst_7_53",
     "pullup",
-    "plank",
     "pronator_terres_isometric_hold",
     "reverse_wrist_curl",
     "cooldown_forearm_wrist_stretch",
@@ -1594,14 +1594,14 @@
    ]
   },
   "intermediate|2026-10-07|heavy_conditioning_gym": {
-   "digest": "1c62173b409e41717b25b26abde78a655b23b55013c09ec38d1db33ede2970c1",
+   "digest": "240f6eb27b90ae9c26ebd9c07fadac3dd042af34b099a5abe4227b51fd35a002",
    "exercise_ids": [
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
     "inverted_row",
-    "copenhagen_plank",
     "hanging_leg_raise",
+    "weighted_plank",
     "bicep_curl",
     "dip",
     "dumbbell_external_rotation",
@@ -1661,7 +1661,7 @@
    ]
   },
   "intermediate|2026-10-07|limit_boulder_gym": {
-   "digest": "986b5bd178f9dc25bd8f69c45907c0d1da8bd5a6e3b878f76e3860e7b5853e72",
+   "digest": "9417c8a22bc434dbda02a8620e437566d90216e04bdd29921fdfc396409c617c",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -1671,22 +1671,22 @@
     "no_readjust_drill",
     "limit_bouldering",
     "archer_pullup",
-    "suitcase_carry",
     "face_pull",
     "pushup",
     "scapular_pullup",
+    "turkish_getup",
     "cooldown_forearm_wrist_stretch",
     "cooldown_hip_pigeon",
     "forearm_stretches"
    ]
   },
   "intermediate|2026-10-07|lower_body_gym": {
-   "digest": "9660d4e3a7bc7c577c468d16015847a6615a6e206240f9f3ec024128e621a1f3",
+   "digest": "470c91c922ebec0b12733cc1a3c6bb2998ccd9d059be4bad6db6e6e95c2bc423",
    "exercise_ids": [
     "dynamic_mobility_flow",
     "general_pulse_raise",
     "hang_rampup_progressive",
-    "front_lever_one_leg",
+    "v_up",
     "glute_bridge",
     "reverse_lunge",
     "single_leg_calf_raise",
@@ -1697,7 +1697,7 @@
    ]
   },
   "intermediate|2026-10-07|power_contact_gym": {
-   "digest": "d6e84baaf2f53b186759e995ec077c1c36b7cfb416c5c54c787f916ff0a47f64",
+   "digest": "c63778ae69c352dde40e2483a2989cf172a8c8c663a2be77be43abdb4012e63c",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -1707,27 +1707,27 @@
     "tech_hard_target",
     "campus_laddering_feet_on",
     "spray_wall_limit",
-    "core_l_sit",
     "dumbbell_external_rotation",
     "pike_pushup",
     "scapular_pullup",
+    "turkish_getup",
     "cooldown_forearm_wrist_stretch",
     "cooldown_hip_pigeon",
     "forearm_stretches"
    ]
   },
   "intermediate|2026-10-07|power_endurance_gym": {
-   "digest": "ae44899cbd0d05870c0b083678a31660a8b088277ea5733960f7f293f0dbee97",
+   "digest": "009150e416324352bd391210902ed189f971b09804d248bccde1c1fd7469936d",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
     "general_pulse_raise",
+    "kneeling_superman",
     "warmup_easy_boulders",
     "tap_and_place",
     "power_pullups_explosive",
     "hangboard_moving_hangs",
     "route_intervals",
-    "plank_shoulder_tap",
     "dumbbell_external_rotation",
     "pike_pushup",
     "scapular_pullup",
@@ -1746,7 +1746,7 @@
    ]
   },
   "intermediate|2026-10-07|pulling_strength_gym": {
-   "digest": "e3ed1d17cf1a99673479af7927e8c9a658e3e0d6f4c9a7c000903223030bceab",
+   "digest": "814d775215dac53b58eac28fe4029e1ab9e13e378e0ab56d9bc253587a4ce060",
    "exercise_ids": [
     "dynamic_mobility_flow",
     "general_pulse_raise",
@@ -1754,7 +1754,7 @@
     "archer_pullup",
     "l_sit_pullup",
     "pullup",
-    "windshield_wipers",
+    "pallof_press",
     "band_pull_apart",
     "pike_pushup",
     "cooldown_forearm_wrist_stretch",
@@ -1773,7 +1773,7 @@
    ]
   },
   "intermediate|2026-10-07|route_endurance_gym": {
-   "digest": "4faaf45b193f216021bc498eef1e21a61b90a851a7f54911d00dc35d278d658e",
+   "digest": "a9fb002a1150480892b15657ebc1b266fc1e29360e5fb9179b928c1cf33c5124",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -1782,7 +1782,7 @@
     "lead_precision_feet_above_bolt",
     "arc_training",
     "route_on_the_minute",
-    "plank",
+    "suitcase_carry",
     "pike_pushup",
     "scapular_pullup",
     "shoulder_car",
@@ -1792,7 +1792,7 @@
    ]
   },
   "intermediate|2026-10-07|route_projecting_gym": {
-   "digest": "9dc79e6931dcdd881a65d28505776d3deee6ed38a61c34f027cb61cb0b893967",
+   "digest": "ca55a090e9bfed4d44b28432f7df8d50778e2ad87f333d2603dcb0027b0fe120",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -1801,7 +1801,7 @@
     "fall_practice",
     "route_redpoint_attempt",
     "route_redpoint_attempt",
-    "core_l_sit",
+    "side_plank",
     "dumbbell_external_rotation",
     "pushup",
     "scapular_pullup",
@@ -1811,7 +1811,7 @@
    ]
   },
   "intermediate|2026-10-07|strength_long": {
-   "digest": "be06ec793d61303f0f8e5af4251ef0359061e9b906655f8f6bd570fc929f7618",
+   "digest": "a8f69b23573a106a95ee47a021a2befca9109eb108a90eff00362c00f38aceea",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -1821,7 +1821,7 @@
     "horst_7_53",
     "pullup",
     "fall_practice",
-    "front_lever_straddle",
+    "plank",
     "face_pull",
     "pronator_terres_isometric_hold",
     "pushup",
@@ -1832,7 +1832,7 @@
    ]
   },
   "intermediate|2026-10-07|technique_focus_gym": {
-   "digest": "245109d887d61fdb05159269a733892b6a2515538953da01a498cd2fd174f23d",
+   "digest": "01f953067f5bba6fb94bb9084b3843749da2264ab67aec58e3dfe01b580a665e",
    "exercise_ids": [
     "active_hip_mobility",
     "dynamic_mobility_flow",
@@ -1842,7 +1842,7 @@
     "tech_throwing_the_shoe",
     "tech_trust_the_eyes",
     "arc_training",
-    "plank_shoulder_tap",
+    "core_hollow_hold",
     "band_external_rotation",
     "pike_pushup",
     "scapular_pullup",

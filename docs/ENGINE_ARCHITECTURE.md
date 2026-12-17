@@ -606,7 +606,7 @@ template block or of an inline session module (never inside `selection`):
 | Class | Pick | History |
 |---|---|---|
 | `phase_anchor` | first candidate in the priority list (`anchor_priority`, overridden by `anchor_priority_by_phase[phase]`; `tested` / `untested` list by `anchor_axis`); ids outside the list follow by md5(id \| phase \| effective phase start) | none — fixed for the phase |
-| `ab` | pool ordered by md5(id \| phase \| phase start \| session \| block); A = pool[0], B = pool[1]; choice = `(week_idx + occurrence_idx) % 2` | none — `occurrence_idx` counts the same session earlier in the ISO week, **status agnostic** (marking Monday done never changes Thursday) |
+| `ab` | pool ordered by md5(id \| phase \| phase start \| session \| block); A = pool[0], B = pool[1]; choice = `(week_idx + occurrence_idx) % 2`. A339: a block with `ab_cycle: 3` (only `core_standard.core_main` and `core_short.main`) keeps the first exercise of each bodyweight-ladder family (`bw_ladders.family_of`) and rotates A/B/C = the first three, choice `% 3` | none — `occurrence_idx` counts the same session earlier in the ISO week, **status agnostic** (marking Monday done never changes Thursday) |
 | *(none)* | free: the chain above + recency score + weekly md5 tie-break | yes |
 
 - **Phase window** from `macro_position` (pause-aware): `phase_id` = the
@@ -651,6 +651,16 @@ template block or of an inline session module (never inside `selection`):
   threshold on either axis (`RotationContext.advanced`).
   Fatigue = done sessions only (F0 `stimulus.exposure_dates`, custom sessions
   with logged sets included); a skipped session never counts.
+- **Core on three (A339, D291-11):** the two core blocks declare `ab_cycle: 3`
+  (`phase_anchor.AB_CYCLE_MAX`; every other `ab` block keeps its pair, bit for
+  bit). Why three and not four: the index is `week_idx + occurrence_idx`, so a
+  session planned every other week sees 0, 2, 4… — `% 2` kept it on slot A for
+  the whole phase (prod: `limit_boulder_gym` front lever on 13/11, 24/11, 08/12),
+  `% 3` gives A, C, B, `% 4` would give A, C, A, C. The family dedup runs before
+  the cut: two levels of one family (side plank / Copenhagen, hanging leg raise
+  / toes to bar) would become the same exercise after the A298 ladder stage.
+  The pre-limit front-lever exclusion and the core floor apply before it, on
+  every slot.
 - **P0 fixes for tested athletes:** Stage 0 drops `active: false`; Stage 2e
   exempts a test exercise only in a block that asks for role `test` (D35:
   max_hang_7s is role main+test); Stage 3b (history dedup) runs after Stage 6
@@ -661,7 +671,8 @@ template block or of an inline session module (never inside `selection`):
   — PE finger session = max_hang_7s maintenance at 3 sets (B364's
   `anchored_load` gives the 85-90 % load).
 - Trace: `blocks[].p0_trace.rotation` `{rotation, anchor_list, anchor_axis,
-  anchor_rank, phase_seed, week_idx, ab_slot, occurrence_idx, ab_pair,
+  anchor_rank, phase_seed, week_idx, ab_slot (A/B, A/B/C with `ab_cycle`), ab_cycle,
+  occurrence_idx, ab_group, ab_pair (pairs only, = ab_group),
   heavy_slot, heavy_rank, spacing_downgrade, pre_limit_source,
   hard_excluded_max_finger, selected}` (additive).
 - `resolve_session(..., week_plan=...)`: the plan being resolved (week and

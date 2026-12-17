@@ -213,6 +213,19 @@ profiles (S&P 10-07: the pre-C290 ids, ``picked_by`` only; PE 10-21: skull
 crusher + reverse curl, reverse lunge) and a free P0 pick in the same pools
 for the untested one. ``session_version`` and ``session_load_score`` move
 with them.
+
+A339 (D291-11: the core A/B block cycles on three, one per ladder family)
+changed 36 keys, all on the 10-07 slot: the 18 sessions that carry
+``core_standard`` / ``core_short`` × ``advanced`` / ``intermediate``. That date is
+week 2 of strength & power: ``(2 + 0) % 2`` = slot A before, ``% 3`` = slot C
+now, the third exercise of the block's group (e.g. ``strength_long`` front
+lever → suitcase carry, ``limit_boulder_gym`` suitcase carry → Turkish get-up).
+The 10-21 slot is week 0 (slot A under both rules; the family dedup never
+moves the first exercise): unchanged, like ``untested`` (no rotation) and
+``other_engines``. Block-by-block diff of the stripped output against a ``git
+archive`` of origin/main @ b420977 (ladder stage off and on): every instance
+and block outside ``core_standard.*`` / ``core_short.*`` identical; besides
+the core instance only ``session_load_score`` moves (27 keys).
 """
 
 from __future__ import annotations

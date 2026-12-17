@@ -18,7 +18,16 @@ infers it):
   phase start | session | block), A = pool[0], B = pool[1], and the choice is
   ``(week_idx + occurrence_idx) % 2`` where ``occurrence_idx`` counts the
   structural occurrences of the same session earlier in the ISO week (status
-  agnostic: marking Monday done never changes Thursday).
+  agnostic: marking Monday done never changes Thursday). A339 (D291-11): a
+  block that declares ``ab_cycle: 3`` (the two core blocks,
+  ``core_standard.core_main`` and ``core_short.main``) rotates on THREE
+  exercises — A/B/C = the first three of the pool after keeping only the first
+  exercise of each bodyweight-ladder family (``bw_ladders.family_of``: two
+  levels of one family would become the same exercise after the ladder stage)
+  — and the choice is ``(week_idx + occurrence_idx) % 3``. Three, not four: a
+  session every other week has week_idx 0, 2, 4… → mod 3 = 0, 2, 1 (all
+  three), while mod 2 kept it on the same exercise for the whole phase. Every
+  other ``ab`` block keeps its pair, bit for bit.
 - no key — ``free``, the pre-A290 behaviour.
 
 ``heavy_slot: true`` (weighted-pull blocks): only the first N occurrences of a
@@ -57,6 +66,7 @@ from functools import lru_cache
 from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
 
 from backend.engine import retest_policy as rp
+from backend.engine.bw_ladders import family_of as ladder_family_of
 from backend.engine.macro_position import effective_anchor
 from backend.engine.stimulus import (
     EXERCISE_FAMILY,
@@ -82,10 +92,42 @@ ROTATION_KEYS: Tuple[str, ...] = (
     "anchor_exclude",
     "heavy_slot",
     "ab_pool",
+    "ab_cycle",
     "unloaded_only",
     "rotation_exclude",
     "spacing_step_down",
 )
+
+#: A339 (D291-11): exercises an ``ab`` block alternates. The default is the A290
+#: pair; a block may declare ``ab_cycle`` up to :data:`AB_CYCLE_MAX`.
+AB_CYCLE_DEFAULT = 2
+#: Three and not more: the index ``week_idx + occurrence_idx`` reaches every
+#: slot of a cycle of 3 even for a session planned every other week (0, 2, 4 →
+#: 0, 2, 1); a cycle of 4 would leave it on two (0, 2, 0, 2).
+AB_CYCLE_MAX = 3
+AB_SLOT_LABELS = "ABC"
+
+
+def ab_cycle(cfg: Mapping[str, Any]) -> int:
+    """The block's ``ab_cycle`` (2 when absent or invalid, at most 3)."""
+    raw = cfg.get("ab_cycle")
+    if raw is None or isinstance(raw, bool):
+        return AB_CYCLE_DEFAULT
+    try:
+        n = int(raw)
+    except (TypeError, ValueError):
+        return AB_CYCLE_DEFAULT
+    return min(max(n, AB_CYCLE_DEFAULT), AB_CYCLE_MAX)
+
+
+def ladder_family_key(exercise_id: str) -> str:
+    """The bodyweight-ladder family of an id, or the id itself (no family).
+
+    ``as_of`` is not given: a candidate is a catalog id, not a dated log, so
+    only the aliases without a cut-off apply (``hanging_leg_raise`` →
+    ``toes_to_bar``)."""
+    fam = ladder_family_of(exercise_id)
+    return f"family:{fam[0]}" if fam else f"id:{exercise_id}"
 
 AXIS_FINGER = "finger"
 AXIS_PULLING = "pulling"
@@ -606,6 +648,9 @@ def plan_block(
          unloaded_only: bool, soft_exclude: [ids], seed: str, choice: int,
          prescription_overrides: {...}, trace: {...}}
 
+    An ``ab`` plan also carries ``cycle`` (2, or the block's ``ab_cycle``)
+    and ``family_dedup`` (A339: ``True`` when the cycle is longer than 2).
+
     The max-hang step-down adds ``hard_exclude_max_finger``, ``domain_req`` /
     ``pattern_req`` (the resolver selects in that domain/pattern) and
     ``drop_block_prescription``.
@@ -648,8 +693,12 @@ def plan_block(
     occ = ctx.occurrence_idx(session_id)
     if mode == ROTATION_AB:
         unloaded = bool(cfg.get("unloaded_only")) or heavy
+        cycle = ab_cycle(cfg)
+        choice = (ctx.week_idx + occ) % cycle
         trace.update({"rotation": ROTATION_AB, "occurrence_idx": occ,
-                      "ab_slot": "AB"[(ctx.week_idx + occ) % 2]})
+                      "ab_slot": AB_SLOT_LABELS[choice]})
+        if cycle != AB_CYCLE_DEFAULT:
+            trace["ab_cycle"] = cycle
         return {
             "mode": ROTATION_AB,
             "order": [],
@@ -658,7 +707,10 @@ def plan_block(
             "unloaded_only": unloaded,
             "soft_exclude": soft_exclude,
             "seed": f"{ctx.phase_seed}|{session_id}|{block_id}",
-            "choice": (ctx.week_idx + occ) % 2,
+            "choice": choice,
+            # A339: a longer cycle also keeps one exercise per ladder family.
+            "cycle": cycle,
+            "family_dedup": cycle > AB_CYCLE_DEFAULT,
             "prescription_overrides": {},
             "trace": trace,
         }
@@ -752,15 +804,30 @@ def select_from_pool(
             cands = _narrow(cands, lambda e: get_id(e) in allowed)
         seed = plan["seed"]
         cands.sort(key=lambda e: _md5(f"{get_id(e)}|{seed}"))
-        pair = cands[:2]
-        choice = int(plan.get("choice") or 0) % len(pair)
-        sel = pair[choice]
+        if plan.get("family_dedup"):
+            # A339: the first exercise of each ladder family, in md5 order —
+            # side_plank and copenhagen_plank would both become the athlete's
+            # lateral level after the ladder stage.
+            seen_fam: set = set()
+            kept: List[Dict[str, Any]] = []
+            for e in cands:
+                key = ladder_family_key(get_id(e))
+                if key not in seen_fam:
+                    seen_fam.add(key)
+                    kept.append(e)
+            cands = kept
+        cycle = int(plan.get("cycle") or AB_CYCLE_DEFAULT)
+        group = cands[:cycle]
+        choice = int(plan.get("choice") or 0) % len(group)
+        sel = group[choice]
         if get_id(sel) in local:
-            alt = [e for e in pair if get_id(e) not in local] or [e for e in cands if get_id(e) not in local]
+            alt = [e for e in group if get_id(e) not in local] or [e for e in cands if get_id(e) not in local]
             if alt:
                 sel = alt[0]
                 info["local_swap"] = True
-        info["ab_pair"] = [get_id(e) for e in pair]
+        info["ab_group"] = [get_id(e) for e in group]
+        if cycle == AB_CYCLE_DEFAULT:
+            info["ab_pair"] = list(info["ab_group"])  # pre-A339 name, kept for trace readers
         return sel, info
 
     # phase_anchor: session-local first (never the same exercise twice in a session)

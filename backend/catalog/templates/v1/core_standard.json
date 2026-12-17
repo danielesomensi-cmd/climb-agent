@@ -8,6 +8,7 @@
     {
       "block_id": "core_main",
       "rotation": "ab",
+      "ab_cycle": 3,
       "rotation_exclude": ["plank", "dead_bug", "plank_shoulder_tap"],
       "type": "accessory",
       "role": ["accessory"],

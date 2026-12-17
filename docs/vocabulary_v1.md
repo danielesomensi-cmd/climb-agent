@@ -1501,6 +1501,9 @@ Top-level keys of a template block or an inline session module — **never insid
 - `anchor_exclude`: `{tested?: [ids], untested?: [ids]}` (soft: ignored if it would empty the block).
 - `heavy_slot`: `true` on the weighted-pull blocks (weekly heavy-pull slot).
 - `ab_pool`: `[ids]` preferred A/B pool; `unloaded_only`: `true` → no `total_load` / `external_load` exercise.
+- `ab_cycle` (A339): integer, default 2, at most 3 (`phase_anchor.AB_CYCLE_MAX`) — how many exercises an `ab` block
+  rotates on; with 3 the group keeps one exercise per bodyweight-ladder family. Declared only by `core_standard.core_main`
+  and `core_short.main` (catalog test).
 - `rotation_exclude`: `[ids]` soft exclusion for athletes above a tested threshold on either axis (core floor: plank, dead_bug, plank_shoulder_tap).
 - `prescription_overrides.deload_sets` (A312): integer — the sets of that block in a deload week (macrocycle phase of the
   session date). The resolver moves the catalog value to `stored_sets` and marks `deload_sets_applied: true`; the key
@@ -1513,7 +1516,8 @@ Top-level keys of a template block or an inline session module — **never insid
 
 Trace `blocks[].p0_trace.rotation.spacing_downgrade` (closed set):
 `not_heavy_occurrence` | `heavy_pull_48h` | `heavy_pull_7d_cap` | `pre_limit_24h` | `max_hang_72h`.
-`anchor_list`: `tested` | `untested` | `spacing`. `ab_slot`: `A` | `B`.
+`anchor_list`: `tested` | `untested` | `spacing`. `ab_slot`: `A` | `B` (| `C` with `ab_cycle: 3`, A339).
+`ab_group`: the ids the block rotates on (A339); `ab_pair`: the same list, written only for a pair.
 `pre_limit_source`: `plan` | `weekday_proxy` (no plan covers tomorrow: same weekday of the target's week).
 
 ---

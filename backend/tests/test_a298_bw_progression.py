@@ -572,7 +572,10 @@ class TestResolverStage:
 
     def test_tested_profile_gets_the_ladder_dose_in_a_real_resolution(self):
         st = copy.deepcopy(golden.profiles()["advanced"])
-        st["context"] = {"location": "gym", "gym_id": "g_board", "target_date": "2026-10-07", "date": "2026-10-07"}
+        # A339: the core block rotates on three exercises (week_idx % 3); the
+        # front lever is its slot A in this phase — week 3 (10-14), no longer
+        # week 2 (10-07, slot C: suitcase carry).
+        st["context"] = {"location": "gym", "gym_id": "g_board", "target_date": "2026-10-14", "date": "2026-10-14"}
         r = rs.resolve_session(golden.REPO_ROOT, "backend/catalog/sessions/v1/strength_long.json", golden.TEMPLATES,
                                golden.EXERCISES, "", user_state_override=st, write_output=False,
                                phase="strength_power")
