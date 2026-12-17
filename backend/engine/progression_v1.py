@@ -3320,7 +3320,14 @@ def apply_feedback(log_entry: Dict[str, Any], user_state: Dict[str, Any],
                 extra = {"last_set_reps": min_last_set[exercise_id], "last_reps": pull_reps}
             else:
                 pct = _rule_midpoint_pct(updated, feedback_label)
-                next_total = _round_half_step(float(used_total) * (1.0 + pct))
+                if _exercise_load_unit(exercise_id) in (_load_units.IMPLEMENT, _load_units.PER_DUMBBELL):
+                    # B429 (D291-06): a carried implement (suitcase carry) is
+                    # logged as body + implement, but the label step is a step
+                    # of the IMPLEMENT — a percentage of the total moved a 34 kg
+                    # implement to 42.5 on one «easy» (+25 %). Now 34 → 36.5.
+                    next_total = _round_half_step(_next_external_load(float(used_external), pct) + bodyweight)
+                else:
+                    next_total = _round_half_step(float(used_total) * (1.0 + pct))
             if exercise_id in mf.HANG_MARGIN_EXERCISES:
                 # A295 review: a finger hang outside the anchored four never
                 # goes above the structural ceiling of a tested athlete.

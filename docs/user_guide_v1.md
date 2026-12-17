@@ -473,6 +473,10 @@ The barbell bench press and the barbell row are only planned where you have a re
 barbell (and, for the bench, a bench): with dumbbells only the app picks another
 exercise for that slot (the dumbbell row needs a bench too).
 
+**Suitcase carry: the weight you carry.** It is logged as the weight in your hand,
+and "Easy" / "Hard" move **that** weight by the usual step (34 kg "Easy" → 36.5 kg),
+not your body weight plus the weight.
+
 ### Max hangs and weighted pull-ups: your max vs your training load
 
 For **max hangs (5" and 7") and weighted pull-ups / chin-ups** the app keeps two

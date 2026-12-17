@@ -492,7 +492,7 @@ Allowed values:
 
 #### `load_unit` (B380)
 
-What the kg of an `external_load` exercise counts. Catalog field, render + barbell↔dumbbell transfer only (progression is percentage-based and never reads it). Constants in `backend/engine/load_units.py`.
+What the kg of an `external_load` exercise counts. Catalog field, render + barbell↔dumbbell transfer only (progression is percentage-based and never reads it — except B429: on a `total_load` exercise with `implement` / `per_dumbbell` (`suitcase_carry`) the label step applies to the implement, not to body + implement). Constants in `backend/engine/load_units.py`.
 
 - `per_dumbbell` *(a pair of dumbbells, the number is ONE dumbbell; e.g., dumbbell bench press, dumbbell row, overhead press, bicep / hammer curl, lateral raise, farmer's carry)* — shown as "34 kg per dumbbell", input "Load per dumbbell (kg)"
 - `implement` *(one dumbbell / kettlebell / plate, the number is that implement; e.g., goblet squat, overhead triceps extension, wrist curls, Turkish get-up)*
