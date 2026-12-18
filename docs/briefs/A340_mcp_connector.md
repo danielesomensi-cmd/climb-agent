@@ -1,7 +1,7 @@
 # A340 — MCP connector v0: drive climb-agent from the user's own LLM (Claude first)
 
-**Type:** A (feature, backend-only in v0) · **Status:** 🔲 Open — Phases 1-3 done (2026-12-18), code on `main` and off;
-Phase 4 (rollout) waits for Daniele's OK
+**Type:** A (feature, backend-only in v0) · **Status:** 🟡 Live for Daniele's account only (2026-12-18);
+Phase 4: sign-in and reads verified from the Claude app, writes still to be tried
 **Where this text and `docs/audit/A340_phase1_analysis.md` §10 disagree, the report wins** (what was built is in
 `docs/CONNECTOR.md`). Main ones: the past is protected by the connector, not by the engine; a confirmation needs the
 `preview_code` of its own preview, `base_revision` is not enough; no internal-identity header; `today` is required in writes;
