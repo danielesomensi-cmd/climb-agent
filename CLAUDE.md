@@ -21,6 +21,8 @@ A deterministic climbing training engine. It generates personalised weekly train
 
 The LLM must never generate a plan, invent an exercise outside the catalog, bypass a P0 filter, or set a load. Kill switch: `COACH_LLM_COMPOSER=0`.
 
+**The user's own LLM (A340, MCP connector, off unless `MCP_ENABLED=1`).** An external LLM connected at `/mcp` can only **trigger operations on the user's plan that the API already offers** (read it; move, skip, restore or add a session; fix a grade or a note), each previewed and then confirmed. The engine validates them as it does for the app; past days and closed sessions are refused by the connector itself, because the engine does not. It never writes plan content, never calls a model on our side, never reaches an endpoint outside its list (`backend/connector/internal.py::OPS`). Design: `docs/CONNECTOR.md`.
+
 ## Non-negotiable principles
 
 - **Deterministic**: Given the same user state and inputs, output is always the same.
@@ -133,6 +135,7 @@ backend/
   api/               # FastAPI REST API (30 routers)
     routers/         # state, catalog, onboarding, assessment, public_assessment, macrocycle,
                      # plan, week, session, replanner, feedback, outdoor, reports, quotes, user, admin, weekly_override, free_session, subscription, custom_session, body_part_picker, mobility, weather, coach, tips, milestones, bw_progression, cardio_log, retest, quaderno
+  connector/         # A340: MCP server at /mcp (docs/CONNECTOR.md) — the user's own LLM
   catalog/           # JSON data: exercises, sessions, templates, progressions (C272 ladders) (versioned under v1/)
   data/              # user_state.json + JSON schemas for log validation
   tests/             # pytest test suite with fixtures/

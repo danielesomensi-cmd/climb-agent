@@ -1,6 +1,11 @@
 # A340 — MCP connector v0: drive climb-agent from the user's own LLM (Claude first)
 
-**Type:** A (feature, backend-only in v0) · **Status:** 🔲 Open — brief written 2026-12-18, not started
+**Type:** A (feature, backend-only in v0) · **Status:** 🔲 Open — Phases 1-3 done (2026-12-18), code on `main` and off;
+Phase 4 (rollout) waits for Daniele's OK
+**Where this text and `docs/audit/A340_phase1_analysis.md` §10 disagree, the report wins** (what was built is in
+`docs/CONNECTOR.md`). Main ones: the past is protected by the connector, not by the engine; a confirmation needs the
+`preview_code` of its own preview, `base_revision` is not enough; no internal-identity header; `today` is required in writes;
+`destructiveHint` is true except on `add_session`; quick-add and edit-exercise got a `dry_run`.
 **Origin:** Daniele, 2026-12-18. Instead of building a multi-user coach and paying for its model, let each
 user plug the LLM they already pay for into climb-agent. **The app stays installed and is where sessions are
 executed; the LLM is only the conversation, connected to the app.**

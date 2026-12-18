@@ -114,3 +114,14 @@
 | POST | `/api/subscription/portal` | Create Stripe Customer Portal session (manage/cancel). A250: for a local trial (no Stripe customer) returns a card-collecting Checkout session instead |
 | POST | `/api/stripe/webhook` | Stripe webhook receiver (signature-verified) |
 | GET | `/api/weather` | Live conditions (lat/lon) or forecast-by-date; returns metrics + composite friction_score/band (prime/good/ok/poor), per-metric qualifiers, headline, best_window (A238). **A275** adds, additively: `hourly[]` (every 3h step of the day — same metrics and same friction verdict as the summary, bucketed in **crag-local** time, elapsed steps dropped on the "now" call), `sunrise`/`sunset`/`sun_date` (local `HH:MM`; OWM publishes today's sun times only, so `sun_date` names the day they belong to), `wind_dir` (16-point compass beside the existing degrees) and `timezone_offset_s`. Costs no extra upstream call — it rides the forecast fetch A238 already makes for `best_window`. The day summary comes from the step nearest **local** noon (B414 closed `B-FORECAST-MIDDAY-STEP`: day filter and distance to noon used to read UTC `dt_txt`); `hourly[]` is what you read when you need the truth about a given hour. `fetch_outdoor_conditions` now goes through `cached_conditions`, so it shares the 15-min cache and serves the last good reading when the provider dies with a warm cache (cold cache → `None` → catalog base, unchanged) |
+
+## MCP connector (A340) — not counted above
+
+Off unless `MCP_ENABLED=1`: until then these paths answer the same 404 as any unknown path. They speak MCP (JSON-RPC with an
+OAuth access token), not REST, and are not in the OpenAPI schema. Tools and rules: `docs/CONNECTOR.md`.
+
+- `POST /mcp` — the MCP endpoint (stateless, JSON answers). With a token, `GET` and `DELETE` answer 405. `/mcp/` is always 404
+- `GET /.well-known/oauth-protected-resource/mcp` and `GET /.well-known/oauth-protected-resource` — resource metadata (RFC 9728)
+
+Added for it: `dry_run` on `POST /api/replanner/quick-add` and `POST /api/session/edit-exercise` — the same checks and the same
+answer as the real call, nothing saved, a stale copy is not refused (as `/events` since A294).

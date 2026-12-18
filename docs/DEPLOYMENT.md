@@ -62,6 +62,27 @@
 | ALLOW_LEGACY_HEADER | **Dev only.** `1` re-enables the `X-User-ID` auth fallback and anonymous (`user_id=None`) requests. MUST stay unset in production: with Clerk configured or `STORAGE_BACKEND=supabase`, B285 rejects both with 401 (the header was a full IDOR). |
   | SUBSCRIPTION_ENFORCED | A285 **billing pause**. `0` makes `check_subscription` return ALLOW_ALL for everyone before any DB read — the app is free, no row is touched, Stripe stays LIVE and checkout/portal/webhooks keep working. Default **on**: like `RATE_LIMIT_ENABLED`, only the literal `0` disables, so unset/empty/`false` leave the paywall standing. Read at import time → a change needs a restart (setting it on Railway redeploys anyway). While off, `start_trial_if_new` writes nothing (a trial granted during the pause would expire unused and burn the user's one lifetime trial, A232) and `/api/subscription/status` reports `enforced: false` so the UI can say "Free" instead of claiming a subscription that does not exist. |
 
+### MCP connector (A340)
+
+Off by default. Design and rollback: `docs/CONNECTOR.md`.
+
+| Variable (Railway) | Description |
+|----------|-------------|
+| MCP_ENABLED | Only the literal `1` switches `/mcp` on. Unset → 404. Read at every request; switching on needs a restart (Railway does it) |
+| MCP_PUBLIC_URL | `https://web-production-fb1e9.up.railway.app/mcp` — exactly the URL typed in Claude, no trailing slash. It is the audience of every token: changing it invalidates them all |
+| MCP_ALLOWED_USER_IDS | Internal user ids, comma separated. Unset → nobody, `*` → every account. Read at every request |
+| MCP_RATE_PER_MIN, MCP_RATE_PER_DAY | Calls per user, default 30 and 300. In memory: a restart resets them |
+
+**Clerk → OAuth applications** (tested end to end on the dev instance on 2026-12-18). Order matters: never enable a client
+before the S1 hardening is live.
+
+1. *Settings*: Include Audience **on** · access token format **JWT** · Require PKCE **on** · refresh token grace period **30 s**.
+2. *Applications → Add → Pre-register CIMD client*: `https://claude.ai/oauth/mcp-oauth-client-metadata`, scope `profile` only.
+3. *Settings → Client onboarding*: Publish CIMD support **on** and Client admission **Pre-registered clients only**, saved together.
+
+Never turn on Dynamic client registration, nor "Allow public clients to connect": both let anyone register a client.
+No Clerk secret is needed on Railway.
+
 ### Clerk user lookup
 
 To retrieve user info (name, email) from Clerk:

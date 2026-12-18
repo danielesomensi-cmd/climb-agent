@@ -4,6 +4,7 @@
 
 - `PROJECT_BRIEF.md` — Project status + auto-updated counters (run `python scripts/sync_status.py`)
 - `docs/API_ENDPOINTS.md`, `docs/FRONTEND.md`, `docs/DEPLOYMENT.md`, `docs/SESSION_ISOLATION.md` — reference moved out of this file in D285
+- `docs/CONNECTOR.md` — MCP connector at `/mcp` (A340): tools, rules, access, how to switch it on and off
 - `docs/ROADMAP_CURRENT.md` — All open items, priorities, future phases
 - `docs/ROADMAP_v2.md` — Archived history (frozen, do not update)
 - `docs/vocabulary_v1.md` — Domain glossary (update when adding enums/types)
