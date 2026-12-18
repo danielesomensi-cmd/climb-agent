@@ -25,6 +25,7 @@
 
 - **Auth**: Clerk (Next.js native). **Production instance since A249 (2026-07-21)** — Frontend API `https://clerk.climbagent.app`, accounts portal `https://accounts.climbagent.app`, 5 CNAME records on Namecheap. The dev instance (`funky-monarch-83`) survives for local dev + Vercel previews (pk_test/sk_test keys scoped to Preview/Development on Vercel). Backend resolves `clerk_id` → internal `user_id` (UUID) via `CLERK_JWKS_URL`. Supabase `users` table with `clerk_id` column (remapped to prod ids by `scripts/migrate_clerk_prod.py`, backup in `scripts/clerk_migration_backup.json`). In-memory LRU cache for `clerk_id → user_id` mapping. Without Clerk header → fallback to legacy UUID system (local dev only).
   - **Testing as a user in prod**: Clerk BAPI `POST /v1/sessions` is dev-only. On prod: `POST /v1/sign_in_tokens` (BAPI) → `POST https://clerk.climbagent.app/v1/client/sign_ins?_is_native=true` with `strategy=ticket` (FAPI) → session JWT in `client.sessions[0].last_active_token.jwt`.
+  - **Session tokens only (A340 S1)**: the REST API refuses every other JWT the instance signs (OAuth access tokens, OIDC ID tokens, JWT templates) — `auth.verify_clerk_token` checks `typ`, the `cat` header, the issuer and `sts`. Never add a custom session claim named `aud`, `client_id`, `scope` or `at_hash` in the Clerk dashboard: every user would be signed out.
 
 - **Environment variables (Railway)**:
   | Variable | Description |
@@ -34,8 +35,8 @@
   | STORAGE_BACKEND | `supabase` (production) or `file` (pytest/dev) |
   | SUPABASE_URL | Supabase project URL |
   | SUPABASE_SERVICE_KEY | Supabase service role key (never commit) |
-  | CLERK_SECRET_KEY | Clerk backend secret (never commit). NOTE: the backend code does NOT read it — auth uses only CLERK_JWKS_URL. Kept on Railway for completeness. |
-  | CLERK_JWKS_URL | Clerk JWKS endpoint for JWT verification — the ONLY Clerk var the backend reads. Prod (A249): `https://clerk.climbagent.app/.well-known/jwks.json` |
+  | CLERK_SECRET_KEY | Clerk backend secret (never commit). **Not set on Railway** (checked 2026-12-18): the backend reads only CLERK_JWKS_URL. Lives in the local `.env` for the runbooks. |
+  | CLERK_JWKS_URL | Clerk JWKS endpoint for JWT verification — the ONLY Clerk var the backend reads. Prod (A249): `https://clerk.climbagent.app/.well-known/jwks.json`. It must end with `/.well-known/jwks.json`: the token issuer is derived from it (A340 S1). |
   | STRIPE_SECRET_KEY | Stripe secret key — `sk_live_*` in prod (never commit) |
   | STRIPE_WEBHOOK_SECRET | Stripe webhook signing secret — `whsec_*` (never commit) |
   | STRIPE_PRICE_ID_STANDARD | Stripe Price ID for standard plan ($9.99/mo) |
