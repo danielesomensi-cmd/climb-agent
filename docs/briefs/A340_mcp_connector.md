@@ -236,7 +236,10 @@ with `MCP_ENABLED` unset production is unchanged — verify `/mcp` answers 404 t
 1. Confirm S1 is live in production (session token → 200; a non-session token → 401).
 2. **Daniele, by hand:** the Clerk dashboard settings from Phase 1.
 3. **Daniele's OK**, then the Railway variables: `MCP_ENABLED=1`, `MCP_PUBLIC_URL`, `MCP_ALLOWED_USER_IDS=<Daniele>`.
-4. Daniele adds the custom connector in Claude (web), signs in, consents.
+4. Daniele adds the custom connector in Claude, signs in, consents. Give him the prefilled install link
+   (it only prefills the "Add custom connector" dialog; he reviews and confirms):
+   `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=climb-agent&connectorUrl=<percent-encoded MCP_PUBLIC_URL>`
+   Check that the link still opens the dialog; if the path has changed, he pastes the URL by hand.
 5. Snapshot of every day earlier than today in production (read-only) → hash.
 6. Smoke prompts (Appendix B) from the Claude mobile app. Each write: preview, then confirm.
 7. Same snapshot → **identical hash**. Open the PWA: the changes are there without a manual reload. If they
@@ -293,8 +296,20 @@ Daniele can use it).
 
 - **Open to other users:** `MCP_ALLOWED_USER_IDS=*`, a custom domain for the resource URL
   (`mcp.climbagent.app` — changing `MCP_PUBLIC_URL` later invalidates every issued token and every saved
-  connector, so do it **before** the first external user), a Settings page "Connect your AI" (frontend → branch
-  + preview + OK), user guide section.
+  connector, so do it **before** the first external user), user guide section.
+- **One link to send — a public `/connect` page** (Daniele, 2026-12-18: "I send a link; the person picks how
+  they use it; everything with their approval"). Frontend → branch + preview + OK. Order on the page: account
+  and onboarding first (the connector never creates an account, R6), then one of:
+  - **Claude (web, desktop, mobile):** a "Connect to Claude" button = the custom-connector install link
+    (format in Phase 4 step 4). Claude opens the dialog prefilled; the person confirms, signs in with their
+    climb-agent account, consents. Nothing is added without their confirmation.
+  - **Claude Code:** one line to copy, `claude mcp add --transport http climb-agent <MCP_PUBLIC_URL>`, then
+    `/mcp` to sign in. Not needed if they already added the connector to their Claude account: account
+    connectors show up in Claude Code.
+  - **No LLM:** install the PWA only. Android/Chrome: our own "Install" button (`beforeinstallprompt`).
+    iPhone: no programmatic install exists — Share → Add to Home Screen, with the existing guide (A260).
+  - **ChatGPT / others:** shown only once the directory listing exists.
+  The same block also goes in Settings for people who already have the app.
 - **ChatGPT** through its app directory; **Claude Connectors Directory** listing.
 - **More tools:** mark done + feedback, outdoor day planning, other activities, retest request / decline, day
   override intents, custom sessions through the validated A259 pool path, KB search.
@@ -313,6 +328,7 @@ hardening stays.
 ## 11. Sources
 
 - Claude custom connectors — https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp
+- Custom-connector install link — https://claude.com/docs/connectors/building/directory-vs-custom · Claude Code MCP — https://code.claude.com/docs/en/mcp
 - ChatGPT developer mode / custom MCP — https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt · https://developers.openai.com/api/docs/guides/custom-mcp-server.md
 - Clerk MCP guide (JS) — https://clerk.com/docs/nextjs/guides/ai/mcp/build-mcp-server · https://clerk.com/docs/guides/ai/mcp/connect-mcp-client · https://clerk.com/changelog/2025-06-13-oauth-improvements
 - MCP Python SDK authorization — https://py.sdk.modelcontextprotocol.io/run/authorization/ · FastAPI mounting — https://github.com/modelcontextprotocol/python-sdk/pull/1712
