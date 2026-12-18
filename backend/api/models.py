@@ -155,6 +155,8 @@ class EditExerciseRequest(BaseModel):
     today: Optional[str] = None
     week_plan: Optional[Dict[str, Any]] = None
     base_revision: Optional[int] = None
+    # A340: validate, compute and return the same response — and save nothing.
+    dry_run: bool = False
 
 
 class SurfaceOverrideRequest(BaseModel):
@@ -247,6 +249,8 @@ class QuickAddRequest(BaseModel):
     # mismatch with the stored week → 409 {detail, current_revision}. None
     # (an installed PWA from before B371) → accepted and logged.
     base_revision: Optional[int] = None
+    # A340: validate, compute and return the same response — and save nothing.
+    dry_run: bool = False
 
 
 # --------------------------------------------------------------------------- #

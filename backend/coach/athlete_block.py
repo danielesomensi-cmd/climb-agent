@@ -94,6 +94,28 @@ def _outdoor_rows(user_id: Optional[str], day: date) -> Optional[list]:
         return None
 
 
+def build_context(
+    state: Mapping[str, Any],
+    user_id: Optional[str],
+    day: Any,
+    *,
+    with_proposals: bool,
+) -> Dict[str, Any]:
+    """``build_athlete_context`` with its storage inputs. No flag and no
+    fail-soft: the MCP connector (A340) reads it whatever
+    ``COACH_ATHLETE_CONTEXT`` says, and reports a failure as one."""
+    from backend.engine.athlete_context import build_athlete_context
+
+    d = _as_date(day) if day else date.today()
+    return build_athlete_context(
+        state, d,
+        archived_weeks=_archived_weeks(state, user_id, d),
+        outdoor_rows=_outdoor_rows(user_id, d),
+        with_proposals=with_proposals,
+        include_next_week=False,
+    )
+
+
 def load_context(
     state: Mapping[str, Any],
     user_id: Optional[str],
@@ -101,21 +123,11 @@ def load_context(
     *,
     with_proposals: bool,
 ) -> Optional[Dict[str, Any]]:
-    """``build_athlete_context`` with its storage inputs, or None (flag off,
-    no state, or any failure)."""
+    """:func:`build_context`, or None (flag off, no state, or any failure)."""
     if not enabled() or not state:
         return None
     try:
-        from backend.engine.athlete_context import build_athlete_context
-
-        d = _as_date(day) if day else date.today()
-        return build_athlete_context(
-            state, d,
-            archived_weeks=_archived_weeks(state, user_id, d),
-            outdoor_rows=_outdoor_rows(user_id, d),
-            with_proposals=with_proposals,
-            include_next_week=False,
-        )
+        return build_context(state, user_id, day, with_proposals=with_proposals)
     except Exception:
         logger.warning("A297: athlete context failed — prompt without it", exc_info=True)
         return None
@@ -142,5 +154,5 @@ def composer_context(state: Mapping[str, Any], user_id: Optional[str], day: Any)
     return load_context(state, user_id, day, with_proposals=False)
 
 
-__all__ = ["enabled", "load_context", "chat_block", "composer_context",
+__all__ = ["enabled", "build_context", "load_context", "chat_block", "composer_context",
            "ARCHIVE_LOOKBACK_D", "OUTDOOR_LOOKBACK_D"]

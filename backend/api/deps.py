@@ -14,6 +14,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from fastapi import Depends, HTTPException, Request
 
+from backend.api.internal_identity import internal_user_id
 from backend.engine import macro_position as _macro_position
 from backend.engine import storage as _storage
 
@@ -175,6 +176,7 @@ def get_user_id(request: Request) -> Optional[str]:
     """Extract user_id from request, trying Clerk JWT first, then X-User-ID.
 
     Priority:
+    0. A340: in-process identity of the MCP connector (``internal_identity``)
     1. Authorization: Bearer <clerk_jwt> → verify → lookup/create user_id
     2. X-User-ID header — dev/test only, rejected when _auth_enforced() (B285)
     3. None — dev only; 401 when _auth_enforced() (B285)
@@ -183,6 +185,14 @@ def get_user_id(request: Request) -> Optional[str]:
     rate limiter can key per user instead of per (proxy) IP. Doing it here means
     every authenticated route gets it for free, with no extra dependency.
     """
+    # 0. A340: in-process call made by the MCP connector. The identity is a
+    # Python object under an ASGI scope key: the ASGI server builds the scope,
+    # so no HTTP request can put it there. Headers are ignored on this path.
+    internal = internal_user_id(request.scope)
+    if internal is not None:
+        request.state.user_id = internal
+        return internal
+
     # 1. Try Clerk JWT
     auth_header = request.headers.get("Authorization")
     if auth_header and auth_header.startswith("Bearer "):

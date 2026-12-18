@@ -15,7 +15,7 @@ from backend.api.deps import REPO_ROOT, assert_plan_not_paused, current_phase_an
 from backend.api.models import EventsRequest, OverrideRequest, QuickAddRequest
 from backend.api.plan_revision import (
     compute_played_resolved, freeze_played_customs, guard_client_plan, read_view, serialized_by_user,
-    stamp_revision, stored_plan_for, write_played_resolved,
+    stamp_revision, stored_plan_for, strip_derived, write_played_resolved,
 )
 from backend.api.guard_status import build_guard_warnings, messages_for
 from backend.api.key_status import build_key_conflicts, build_key_status, resolve_today
@@ -142,10 +142,12 @@ def _event_floor(event_date: Optional[str]) -> Optional[str]:
     return min(d, resolve_today(None))
 
 
-def persist_week_plan(updated: dict, state: dict, user_id) -> None:
+def persist_week_plan(updated: dict, state: dict, user_id, *, save: bool = True) -> None:
     """Save modified plan to per-week cache and (if current) to legacy cache.
 
     Public helper: reused by backend/api/routers/feedback.py (A194).
+    ``save=False`` (A340, dry run): *state* in memory is updated the same way,
+    so the response is the one a real call gives, and nothing is written.
     """
     start_key = updated.get("start_date", "")
     if not start_key:
@@ -188,7 +190,8 @@ def persist_week_plan(updated: dict, state: dict, user_id) -> None:
     else:
         state["current_week_plan"] = updated
 
-    save_state(state, user_id)
+    if save:
+        save_state(state, user_id)
 
 
 def _auto_resolve(week_plan: dict, state: dict, user_id: Optional[str] = None,
@@ -501,7 +504,9 @@ def get_suggestions(target_date: str, location: str = "gym", user_id: Optional[s
 @router.post("/quick-add", dependencies=[Depends(require_active_subscription)])
 @serialized_by_user
 def quick_add(req: QuickAddRequest, user_id: Optional[str] = Depends(get_user_id)):
-    """Add an extra session to a day without replacing existing ones."""
+    """Add an extra session to a day without replacing existing ones.
+
+    A340: ``dry_run`` runs the same code and saves nothing."""
     state = load_state(user_id)
     assert_plan_not_paused(state)  # A223
 
@@ -511,8 +516,12 @@ def quick_add(req: QuickAddRequest, user_id: Optional[str] = Depends(get_user_id
             status_code=422,
             detail="week_plan is required — generate one from GET /api/week/{week_num} first",
         )
-    # B371: stale copy → 409; read-time fields never saved.
-    guard_client_plan(state, week_plan, req.base_revision, endpoint="quick-add", user_id=user_id)
+    # B371: stale copy → 409; read-time fields never saved. A dry run (A340)
+    # writes nothing: like /events, it is cleaned and never refused.
+    if req.dry_run:
+        strip_derived(week_plan, stored_plan_for(state, week_plan.get("start_date")))
+    else:
+        guard_client_plan(state, week_plan, req.base_revision, endpoint="quick-add", user_id=user_id)
 
     try:
         updated, warnings, adjustments = apply_day_add(
@@ -539,7 +548,7 @@ def quick_add(req: QuickAddRequest, user_id: Optional[str] = Depends(get_user_id
         logger.error("Quick-add failed: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Quick-add failed. Please try again.")
 
-    persist_week_plan(updated, state, user_id)
+    persist_week_plan(updated, state, user_id, save=not req.dry_run)
 
     # B413: the response view only (saved above).
     _ladder = _ladder_archive.for_plan(state, user_id, updated)
@@ -576,8 +585,6 @@ def events(req: EventsRequest, user_id: Optional[str] = Depends(get_user_id)):
     # reach the save. A dry run writes nothing: it is never refused (it only
     # answers "what would happen"), it is only cleaned.
     if req.dry_run:
-        from backend.api.plan_revision import strip_derived
-
         strip_derived(week_plan, stored_plan_for(state, week_plan.get("start_date")))
     else:
         guard_client_plan(state, week_plan, req.base_revision, endpoint="events", user_id=user_id)

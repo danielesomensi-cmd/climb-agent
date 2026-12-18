@@ -11,7 +11,9 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from backend.api import ladder_archive as _ladder_archive
 from backend.api.deps import REPO_ROOT, get_user_id, load_state, require_active_subscription, save_state
-from backend.api.plan_revision import guard_client_plan, read_view, serialized_by_user
+from backend.api.plan_revision import (
+    guard_client_plan, read_view, serialized_by_user, stored_plan_for, strip_derived,
+)
 from backend.api.models import (
     AddExerciseRequest,
     EditExerciseRequest,
@@ -59,10 +61,10 @@ def _view(week_plan: dict, state: dict, user_id) -> dict:
                      user_id=user_id)
 
 
-def _persist_week_plan(updated: dict, state: dict, user_id) -> None:
+def _persist_week_plan(updated: dict, state: dict, user_id, *, save: bool = True) -> None:
     """Save modified plan to per-week cache and (if current) to legacy cache."""
     from backend.api.routers.replanner import persist_week_plan as _replanner_persist
-    _replanner_persist(updated, state, user_id)
+    _replanner_persist(updated, state, user_id, save=save)
 
 
 def _key_status(week_plan: dict, state: dict, user_id, today: Optional[str]):
@@ -310,7 +312,9 @@ def edit_exercise(req: EditExerciseRequest, user_id: Optional[str] = Depends(get
     as ``inst["overrides"]``, the session becomes ``_user_edited`` (kept as it
     is by every regeneration, like any pencil edit) and the A291 target
     refresh writes the fixed grade back over the recomputed one. Done /
-    skipped sessions → 409 (immutability pillar)."""
+    skipped sessions → 409 (immutability pillar).
+
+    A340: ``dry_run`` runs the same checks and saves nothing."""
     from backend.engine.progression_v1 import grade_scale_for_ref, normalize_grade_on_scale
     from backend.engine.target_refresh import OVERRIDE_GRADE, OVERRIDE_NOTES, set_override
 
@@ -326,7 +330,11 @@ def edit_exercise(req: EditExerciseRequest, user_id: Optional[str] = Depends(get
     if not week_plan:
         raise HTTPException(status_code=422, detail="week_plan is required")
     # B371: stale copy → 409; read-time fields never saved.
-    guard_client_plan(state, week_plan, req.base_revision, endpoint="edit-exercise", user_id=user_id)
+    # A dry run (A340) writes nothing: cleaned, never refused.
+    if req.dry_run:
+        strip_derived(week_plan, stored_plan_for(state, week_plan.get("start_date")))
+    else:
+        guard_client_plan(state, week_plan, req.base_revision, endpoint="edit-exercise", user_id=user_id)
 
     _, session, _resolved, exercise_instances = _find_session(week_plan, req.date, req.session_index)
     _assert_session_mutable(session, req.date)
@@ -375,7 +383,7 @@ def edit_exercise(req: EditExerciseRequest, user_id: Optional[str] = Depends(get
 
     # B153b: mark session so _auto_resolve skips re-resolution
     session["_user_edited"] = True
-    _persist_week_plan(week_plan, state, user_id)
+    _persist_week_plan(week_plan, state, user_id, save=not req.dry_run)
 
     return {"week_plan": _view(week_plan, state, user_id),
             "key_status": _key_status(week_plan, state, user_id, req.today)}

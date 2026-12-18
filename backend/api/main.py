@@ -49,6 +49,7 @@ from backend.api.routers import (
     weekly_override,
 )
 from backend.api.stripe_webhook import handle_stripe_webhook
+from backend.connector.server import gate as mcp_gate, install as install_mcp
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +89,9 @@ def _check_data_dir() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _check_data_dir()
-    yield
+    # A340: the MCP connector, off unless MCP_ENABLED=1.
+    async with mcp_gate.run(app):
+        yield
 
 
 app = FastAPI(title="climb-agent", version="0.1.0", lifespan=lifespan)
@@ -193,6 +196,10 @@ app.add_api_route(
     methods=["POST"],
     tags=["subscription"],
 )
+
+
+# A340: /mcp and its two metadata documents (404 while the connector is off).
+install_mcp(app)
 
 
 @app.get("/health")
