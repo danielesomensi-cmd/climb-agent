@@ -4,6 +4,7 @@ docs/briefs/A340_mcp_connector.md, as corrected by the Phase 1 report."""
 from __future__ import annotations
 
 import ast
+import base64
 import json
 import sys
 from copy import deepcopy
@@ -20,7 +21,8 @@ from jwt.exceptions import PyJWKClientConnectionError
 from backend.api import auth, deps
 from backend.api.internal_identity import SCOPE_KEY, internal_user_id
 from backend.api.main import app
-from backend.connector import internal, server
+from backend.connector import context, internal, server
+from backend.connector import plan as P
 from backend.connector.auth import ClerkAccessTokenVerifier
 from backend.tests import connector_harness as H
 
@@ -156,6 +158,7 @@ def test_metadata_names_this_server_and_clerk(mcp):
     pytest.param(401, {"typ": "JWT", "header": {"cat": auth.SESSION_TOKEN_CATEGORY}, "aud": None, "client_id": None,
                        "scope": None, "sid": "sess_1", "sts": "active"}, id="session"),
     pytest.param(401, {"typ": "JWT", "header": {"cat": "cl_B7d4PD444AAA"}, "at_hash": "h", "sid": "s"}, id="id-token"),
+    pytest.param(401, {"header": {"cat": "cl_B7d4PD444AAA"}}, id="clerk-category"),
     pytest.param(401, {"key": rsa.generate_private_key(65537, 2048)}, id="other-key"),
     pytest.param(403, {"scope": "offline_access"}, id="no-scope"),
     pytest.param(403, {"scope": "profile2"}, id="scope-substring"),
@@ -494,7 +497,12 @@ def test_skip_then_restore_is_the_plan_before_the_skip(mcp):
         args = {"date": day, "slot": s["slot"], "session_ref": s["session_ref"], "today": T}
         preview = mcp.ok("skip_session", **args)
         rescheduled += bool(preview.get("also_rescheduled"))
-        mcp.ok("skip_session", **args, dry_run=False, preview_code=preview["preview_code"])
+        done = mcp.ok("skip_session", **args, dry_run=False, preview_code=preview["preview_code"])
+        for effect in ("days", "also_rescheduled", "new_warnings"):  # the copy, its place and its alerts included
+            assert preview.get(effect) == done.get(effect), (s["session_ref"], effect)
+        if preview.get("also_rescheduled"):
+            assert len(preview["days"]) == 2 or day in preview["also_rescheduled"][0]
+            assert not preview.get("key_conflicts")  # the copy gives the stimulus back
         skipped = mcp.ok("get_session", date=day, session_ref=s["session_ref"], slot=s["slot"])
         assert (skipped["status"], skipped["name"]) == ("skipped", s["name"])
         mcp.apply("restore_session", **args)
@@ -515,6 +523,92 @@ def test_restore_never_touches_a_done_session_of_the_day(mcp):
         deps.load_state(H.UID)["session_completion_log"]
 
 
+def _skip(day, slot, ref):
+    return {"type": "event", "event": {"event_type": "mark_skipped", "date": day, "slot": slot, "session_ref": ref}}
+
+
+def _copy(rid, *keys):
+    return [{"type": "auto_reschedule", "id": rid, "keys": list(keys), "date": "2026-03-05", "slot": "lunch"},
+            {"type": "event", "event": {"event_type": "add_planned_session", "auto": True, "adaptation_id": rid}}]
+
+
+def test_the_copies_of_a_skip():
+    """Every copy of that skip, and of no other one: the recovery stand-in
+    skipped later the same day has the id of the first skip's stand-in."""
+    stub = {"slot": "evening", "session_id": "regeneration_easy", "status": "skipped", "skipped_session_id": "A"}
+    day = "2026-03-04"
+    log = [_skip(day, "evening", "A"), *_copy("r1", "k1"), *_copy("r2", "k2"), _skip(day, "lunch", "regeneration_easy"),
+           *_copy("r3", "k3"), _skip("2026-03-03", "evening", "A"), *_copy("r4", "k1")]
+    assert [r["id"] for r in P.rescheduled_by_skip({"adaptations": log}, day, stub)] == ["r1", "r2"]
+    log[0]["event"]["slot"] = "lunch"  # the same session, skipped in the other slot
+    assert P.rescheduled_by_skip({"adaptations": log}, day, stub) == []
+
+
+def test_open_copies_are_found_where_they_are_now():
+    log = [*_copy("r1", "k1"), *_copy("r2", "k1"), *_copy("r3", "k2")]
+    copy = {"slot": "lunch", "session_id": "A"}
+    plan = {"adaptations": log, "weeks": [{"days": [
+        {"date": "2026-03-03", "sessions": [{**copy, "auto_reschedule_id": "r1"}]},
+        {"date": "2026-03-05", "sessions": [{**copy, "auto_reschedule_id": "r1", "status": "skipped"},
+                                            {**copy, "auto_reschedule_id": "r3"}]},
+        {"date": "2026-03-06", "sessions": [{**copy, "auto_reschedule_id": "r2"}]}]}]}
+    assert [(d, s["auto_reschedule_id"]) for d, s in P.open_copies(plan, log[:1], "2026-03-04")] == [("2026-03-06", "r2")]
+
+
+def _skip_with_copy(m):
+    """``(arguments of the skip, date of the copy, the copy)``."""
+    week = _next_week(m)
+    for day, s in [(d["date"], s) for d in week for s in d.get("sessions") or []]:
+        args = {"date": day, "slot": s["slot"], "session_ref": s["session_ref"], "today": T}
+        if not m.ok("skip_session", **args).get("also_rescheduled"):
+            continue
+        m.apply("skip_session", **args)
+        plan = deps.load_state(H.UID)["week_plans"][H.iso(NEXT_MONDAY)]
+        return args, *next((d["date"], x) for d in H.days(plan) for x in d["sessions"] if x.get("auto_reschedule_id"))
+    raise AssertionError("no key session with a copy in the fixture week")
+
+
+def test_restore_says_where_a_moved_copy_is(mcp):
+    args, day, copy = _skip_with_copy(mcp)
+    to, slot = next(x for x in [(d["date"], sl) for d in _next_week(mcp) for sl in ("morning", "lunch", "evening")
+                                if sl not in [s["slot"] for s in d.get("sessions") or []]] if x[0] != day)
+    mcp.apply("move_session", from_date=day, from_slot=copy["slot"], session_ref=copy["session_id"], to_date=to,
+              to_slot=slot, today=T)
+    notes = mcp.ok("restore_session", **args)["notes"]
+    assert len(notes) == 1 and f"on {to} {slot}" in notes[0] and "stays on the plan" in notes[0]
+
+
+def test_restore_says_nothing_of_a_copy_that_is_gone(mcp):
+    args, day, copy = _skip_with_copy(mcp)
+    state = deps.load_state(H.UID)
+    for d in H.days(state["week_plans"][H.iso(NEXT_MONDAY)]):
+        d["sessions"] = [s for s in d["sessions"] if not s.get("auto_reschedule_id")]
+    deps.save_state(state, H.UID)
+    assert "notes" not in mcp.ok("restore_session", **args)
+
+
+def test_the_same_session_skipped_twice_in_a_day_is_restored_in_the_app(mcp):
+    """The app's undo would drop both lines of the log."""
+    state = deps.load_state(H.UID)
+    day = next(d for d in H.days(state["week_plans"][H.iso(H.MONDAY)]) if d["date"] == T)
+    day["sessions"].append({**deepcopy(day["sessions"][1]), "slot": "evening"})
+    deps.save_state(state, H.UID)
+    assert "skipped twice" in mcp.refused("restore_session", date=T, slot="lunch", session_ref="core_training", today=T)
+
+
+def test_two_sessions_in_one_slot_are_pointed_out():
+    from backend.connector.tools_write import _double_booked
+
+    def plan(*sessions):
+        return {"weeks": [{"days": [{"date": "2026-03-04", "sessions": [{"slot": sl, "status": st}
+                                                                       for sl, st in sessions]}]}]}
+
+    one = plan(("lunch", "planned"), ("lunch", "skipped"))
+    two = plan(("lunch", "planned"), ("lunch", None))
+    assert _double_booked(one, one) == _double_booked(two, two) == []
+    assert _double_booked(one, two) == ["2026-03-04 lunch then has more than one session."]
+
+
 def test_restore_needs_a_skipped_session(mcp):
     day, s = _open(mcp)
     assert "not skipped" in mcp.refused("restore_session", date=day, slot=s["slot"], session_ref=s["session_ref"],
@@ -525,11 +619,12 @@ def test_add_checks_the_equipment_of_the_place(mcp):
     """R4 — quick-add itself accepts anything anywhere."""
     base = {"date": T, "slot": "evening", "today": T}
     offered = {r["session_id"]: r["places"] for r in mcp.ok("suggest_sessions", date=T)["sessions"]}
-    sid, places = next((k, v) for k, v in offered.items() if "blocx" in v and "work_gym" not in v)
+    name = {p.id: p.name for p in context._account(deps.load_state(H.UID)).places.values()}
+    sid = next(k for k, v in offered.items() if name["blocx"] in v and name["work_gym"] not in v)
     assert "missing" in mcp.refused("add_session", **base, session_id=sid, place="work_gym")
     assert "cannot be added" in mcp.refused("add_session", **base, session_id="no_such_session", place="home")
     assert "Unknown place" in mcp.refused("add_session", **base, session_id=sid, place="Moon")
-    mcp.apply("add_session", **base, session_id=sid, place="Blocx")  # a name works too
+    mcp.apply("add_session", **base, session_id=sid, place=name["blocx"])  # an id works too
     day = next(d for d in H.days(deps.load_state(H.UID)["week_plans"][H.iso(H.MONDAY)]) if d["date"] == T)
     added = next(s for s in day["sessions"] if s["slot"] == "evening")
     assert (added["session_id"], added["gym_id"]) == (sid, "blocx")
@@ -537,8 +632,9 @@ def test_add_checks_the_equipment_of_the_place(mcp):
 
 def test_add_only_this_week_and_only_a_free_slot(mcp):
     args = _writes(mcp)["add_session"]
-    assert "current week" in mcp.refused("add_session", **{**args, "date": H.iso(NEXT_MONDAY)})
-    assert "current week" in mcp.refused("suggest_sessions", date=H.iso(NEXT_MONDAY))
+    only = f"Only for the week of {H.iso(H.MONDAY)}"
+    assert only in mcp.refused("add_session", **{**args, "date": H.iso(NEXT_MONDAY)})
+    assert only in mcp.refused("suggest_sessions", date=H.iso(NEXT_MONDAY))
     assert "already taken" in mcp.refused("add_session", **{**args, "slot": "morning"})
 
 
@@ -641,3 +737,182 @@ def test_a_verifier_error_is_not_a_session(env):
     t = asyncio.run(v.verify_token(H.token()))
     assert (t.subject, t.resource, t.scopes) == (H.CLERK_ID, H.URL, ["profile", "offline_access"])
     assert asyncio.run(v.verify_token("not-a-jwt")) is None
+
+
+# --------------------------------------------------------------------------- #
+# Found by the security review (2026-12-18)
+# --------------------------------------------------------------------------- #
+
+def _lines(caplog):
+    return [r.getMessage() for r in caplog.records if r.getMessage().startswith("mcp tool=")]
+
+
+def test_calls_the_sdk_refuses_are_counted_and_logged_too(mcp, monkeypatch, caplog):
+    monkeypatch.setenv("MCP_RATE_PER_MIN", "3")
+    with TestClient(app) as fresh:
+        m = H.Mcp(fresh)
+        caplog.clear()
+        assert m.call("get_week", week_offset=99).error
+        m.post("tools/call", {"name": "x\nmcp tool=move_session outcome=ok", "arguments": {}})
+        m.post("tools/call", {"arguments": {}})
+        assert "Too many calls" in m.refused("get_week")
+    assert [x.split()[1] + " " + x.split()[4] for x in _lines(caplog)] == [
+        "tool=get_week outcome=invalid_call", "tool=unknown outcome=invalid_call",
+        "tool=unknown outcome=invalid_call", "tool=get_week outcome=rate_limited"]
+    assert "move_session" not in caplog.text
+
+
+def test_only_the_methods_of_a_tools_server(mcp, caplog):
+    for method in ("prompts/get", "resources/read", "completion/complete", "logging/setLevel", "no/such"):
+        r = mcp.post(method, {"name": "forged", "uri": "forged"})
+        assert r.json()["error"]["code"] == -32601, method
+    assert "forged" not in caplog.text
+    for method in ("prompts/list", "resources/list", "resources/templates/list", "ping"):
+        assert "result" in mcp.post(method).json(), method  # clients ask for them
+
+
+def test_a_large_body_is_refused_before_it_is_read(mcp):
+    assert mcp.post("tools/call", {"name": "get_session", "arguments": {"date": "x" * 20_000}}).status_code == 413
+
+
+def test_clerk_answering_garbage_is_503(mcp, monkeypatch):
+    def garbage(self):
+        return json.loads("<html>")
+
+    monkeypatch.setattr(PyJWKClient, "fetch_data", garbage)
+    auth._get_jwk_client.cache_clear()
+    assert mcp.post("tools/list").status_code == 503
+
+
+def test_a_deeply_nested_token_is_401(mcp):
+    part = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()  # noqa: E731
+    token = f"{part(json.dumps({'alg': 'RS256', 'kid': 'k', 'typ': 'at+jwt'}).encode())}.{part(b'[' * 200_000)}.AA"
+    assert mcp.post("tools/list", bearer=token).status_code == 401
+
+
+def test_unknown_keys_do_not_make_us_hammer_clerk(mcp, monkeypatch):
+    fetched = []
+
+    def fetch(self):
+        fetched.append(1)
+        self.jwk_set_cache.put(H.jwks())  # as the real one
+        return H.jwks()
+
+    monkeypatch.setattr(PyJWKClient, "fetch_data", fetch)
+    for i in range(5):
+        assert mcp.post("tools/list", bearer=H.token(header={"kid": f"other{i}"})).status_code == 401
+    assert len(fetched) <= 2
+    assert mcp.post("tools/list").status_code == 200
+
+
+def test_a_server_that_does_not_start_leaves_the_api_up(env):
+    from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
+
+    def broken(self):
+        raise RuntimeError("no")
+
+    env.setattr(StreamableHTTPSessionManager, "run", broken)
+    with TestClient(app) as c:
+        assert c.get("/health").status_code == 200
+        assert c.post("/mcp", json={}).status_code == 404
+
+
+# --------------------------------------------------------------------------- #
+# What the model is told (review with a model's eyes, 2026-12-18)
+# --------------------------------------------------------------------------- #
+
+def test_switched_off_while_running(mcp, env):
+    assert mcp.post("tools/list").status_code == 200
+    env.delenv("MCP_ENABLED")
+    assert mcp.post("tools/list").status_code == 404
+
+
+def test_a_code_is_of_one_request_one_revision_and_its_effects():
+    plan = {"start_date": "2026-03-02", "plan_revision": 4}
+    code = P.preview_code("move_session", {"slot": "lunch"}, plan, {"days": []})
+    assert code == P.preview_code("move_session", {"slot": "lunch"}, dict(plan), {"days": []})
+    assert len({code, P.preview_code("skip_session", {"slot": "lunch"}, plan, {"days": []}),
+                P.preview_code("move_session", {"slot": "evening"}, plan, {"days": []}),
+                P.preview_code("move_session", {"slot": "lunch"}, {**plan, "plan_revision": 5}, {"days": []}),
+                P.preview_code("move_session", {"slot": "lunch"}, {**plan, "start_date": "2026-03-09"}, {"days": []}),
+                P.preview_code("move_session", {"slot": "lunch"}, plan, {"days": [1]})}) == 6
+
+
+def test_a_custom_session_is_edited_in_the_app(mcp):
+    day, s = _open(mcp)
+    state = deps.load_state(H.UID)
+    target = next(d for d in H.days(state["week_plans"][H.iso(NEXT_MONDAY)]) if d["date"] == day)
+    for x in target["sessions"]:
+        x["is_custom"] = True
+    deps.save_state(state, H.UID)
+    assert "in the app" in mcp.refused("edit_exercise", date=day, slot=s["slot"], session_ref=s["session_ref"],
+                                       exercise_id="x", notes="y", today=T)
+
+
+def test_the_context_comes_after_the_week_is_built(env):
+    """The app builds a week when it is first read: asked for the context
+    first, the connector said every key session was missing."""
+    deps.save_state(H.athlete_state(), H.UID)
+    with TestClient(app) as client:
+        m = H.Mcp(client)
+        first = m.ok("get_athlete_context")
+        m.ok("get_week")
+        assert m.ok("get_athlete_context") == first
+
+
+def test_the_context_names_the_session_that_was_skipped(mcp):
+    state = deps.load_state(H.UID)
+    last = H.days(state["week_plans"][H.iso(LAST_MONDAY)])
+    day = next(d for d in last if d["date"] >= H.iso(H.TODAY - timedelta(days=7)) and not d["sessions"])
+    day["sessions"] = [_session(0, "lunch", "regeneration_easy", status="skipped", skipped_session_id="core_training",
+                                skipped_original=_session(0, "lunch", "core_training"))]
+    deps.save_state(state, H.UID)
+    line = next(x for x in mcp.ok("get_athlete_context").splitlines() if x.startswith(f"- {day['date']} lunch"))
+    assert "Core" in line and "regeneration" not in line.lower() and line.endswith("(skipped)")
+
+
+def test_a_past_day_never_logged_is_not_called_planned(mcp):
+    sessions = [s for d in mcp.ok("get_week", week_offset=-1)["days"] for s in d.get("sessions") or []]
+    assert [s["status"] for s in sessions] == ["done", "not_logged"]
+
+
+def test_a_skipped_session_points_to_restore(mcp):
+    for tool in ("skip_session", "edit_exercise"):
+        extra = {"exercise_id": "x", "notes": "y"} if tool == "edit_exercise" else {}
+        assert "restore_session" in mcp.refused(tool, date=T, slot="lunch", session_ref="core_training", today=T, **extra)
+
+
+def _limits_of(m, day, monkeypatch):
+    """The engine's guards with one restriction on *day*, and who asked."""
+    asked = []
+
+    def build(state, user_id, as_of, *, with_proposals):
+        asked.append({d["date"]: [s["session_id"] for s in d["sessions"]]
+                      for p in state["week_plans"].values() for d in H.days(p)})
+        return {"guards": {"days": [{"date": day, "weekday": "xxx", "finger_max_ok": False, "heavy_pull_ok": True,
+                                     "hiit_ok": True, "finger_codes": []}]}}
+
+    monkeypatch.setattr("backend.coach.athlete_block.build_context", build)
+    return asked
+
+
+def test_add_and_suggest_say_the_recovery_limits_of_the_day(mcp, env):
+    _limits_of(mcp, T, env)
+    offer = mcp.ok("suggest_sessions", date=T)
+    assert offer["free_slots"] == ["evening"] and "no max finger work" in offer["recovery_limits"][0]
+    preview = mcp.ok("add_session", date=T, slot="evening", session_id=offer["sessions"][0]["session_id"],
+                     place=offer["sessions"][0]["places"][0], today=T)
+    assert preview["recovery_limits"] == offer["recovery_limits"]
+
+
+def test_a_moved_session_does_not_count_against_itself(mcp, env):
+    day, s = _open(mcp)
+    to = next(d["date"] for d in _next_week(mcp) if d["date"] > day and "morning" not in
+              [x["slot"] for x in d.get("sessions") or []])
+    asked = _limits_of(mcp, to, env)
+    preview = mcp.ok("move_session", from_date=day, from_slot=s["slot"], session_ref=s["session_ref"], to_date=to,
+                     to_slot="morning", today=T)
+    assert "no max finger work" in preview["recovery_limits"][0]
+    stored = {d["date"]: [x["session_id"] for x in d["sessions"]]
+              for d in H.days(deps.load_state(H.UID)["week_plans"][H.iso(NEXT_MONDAY)])}
+    assert s["session_ref"] in stored[day] and s["session_ref"] not in asked[0][day]

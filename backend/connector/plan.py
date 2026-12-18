@@ -28,7 +28,7 @@ def parse_day(value: Any, name: str) -> date:
             return date.fromisoformat(value)
     except ValueError:
         pass
-    raise ConnectorError("invalid_date", f"{name} must be a date like 2026-12-31, not {value!r}.")
+    raise ConnectorError("invalid_date", f"{name} must be a date like 2026-12-31, not {str(value)[:40]!r}.")
 
 
 def server_today() -> date:
@@ -72,9 +72,9 @@ async def week_of(api: InternalApi, user_id: str, day: str, today: str) -> dict:
     naive ``current + offset`` could silently answer with another week: the
     number comes from the dates, and the answer's own date is checked."""
     answer = await api.call("week", user_id, path={"week_num": 0}, query={"today": today})
-    start = (answer.get("week_plan") or {}).get("start_date")
+    start = (answer.get("week_plan") or {}).get("start_date") or monday(today).isoformat()
     wanted = monday(day)
-    offset = (wanted - date.fromisoformat(start)).days // 7 if start else 0
+    offset = (wanted - date.fromisoformat(start)).days // 7
     if offset:
         number = int(answer["week_num"]) + offset
         if number < 1:
@@ -112,55 +112,65 @@ def find_session(plan: Mapping[str, Any], day: str, ref: Optional[str], slot: Op
     there = ", ".join(f"{s.get('slot')} {session_ref(s)}" for s in sessions) or "no session"
     if hits:
         raise ConnectorError("ambiguous_session", f"More than one session matches on {day}: {there}. "
-                                                  "Give both slot and session_ref.")
+                                                  "Give slot and session_ref.")
     raise ConnectorError("no_session", f"No such session on {day}. That day has: {there}.")
 
 
 def require_open_session(s: Mapping[str, Any]) -> None:
+    if s.get("status") == "skipped":
+        raise ConnectorError("closed_session", "That session is skipped: restore it first with restore_session.")
     if s.get("status") not in OPEN:
         raise ConnectorError("closed_session", f"That session is already {s.get('status')}: it cannot be changed.")
 
 
-def require_free_slot(day: Mapping[str, Any], slot: str) -> None:
-    """The engine would replace what is there without a word."""
+def free_slots(day: Mapping[str, Any]) -> List[str]:
     from backend.engine.other_activity_v1 import other_activity_slots
 
     taken = [s.get("slot") for s in day.get("sessions") or []] + other_activity_slots(dict(day))
-    if day.get("outdoor_slot"):
-        taken.append(day["outdoor_slot"])
-    if slot in taken:
-        free = ", ".join(x for x in SLOTS if x not in taken) or "none"
-        raise ConnectorError("slot_taken", f"{day.get('date')} {slot} is already taken. Free that day: {free}.")
+    return [x for x in SLOTS if x not in taken + [day.get("outdoor_slot")]]
+
+
+def require_free_slot(day: Mapping[str, Any], slot: str) -> None:
+    """The engine would replace what is there without a word."""
+    free = free_slots(day)
+    if slot not in free:
+        raise ConnectorError("slot_taken", f"{day.get('date')} {slot} is already taken. Free that day: "
+                                           f"{', '.join(free) or 'none'}.")
 
 
 def rescheduled_by_skip(plan: Mapping[str, Any], day: str, stub: Mapping[str, Any]) -> List[dict]:
     """The automatic re-schedules (A315) the skip of *stub* caused: the records
-    right after it in the plan's own log."""
+    right after it in the plan's own log, each followed by its own event."""
     log = [a for a in plan.get("adaptations") or [] if isinstance(a, Mapping)]
-    refs = {session_ref(stub), stub.get("session_id")}
     start = None
     for i, a in enumerate(log):
         ev = a.get("event") or {}
-        if ev.get("event_type") == "mark_skipped" and ev.get("date") == day and (
-                ev.get("session_ref") in refs if ev.get("session_ref") else ev.get("slot") == stub.get("slot")):
+        if (ev.get("event_type") == "mark_skipped" and ev.get("date") == day
+                and ev.get("slot") in (None, stub.get("slot")) and ev.get("session_ref") in (None, session_ref(stub))):
             start = i + 1
     out: List[dict] = []
     for a in log[start:] if start is not None else []:
-        if a.get("type") != "auto_reschedule":
+        if a.get("type") == "auto_reschedule":
+            out.append(dict(a))
+        elif not (a.get("event") or {}).get("auto"):
             break
-        out.append(dict(a))
     return out
 
 
-def can_undo_reschedule(plan: Mapping[str, Any], record: Mapping[str, Any], today: str) -> bool:
-    """The engine's conditions for ``undo_auto_reschedule``."""
-    if str(record.get("date")) < today or any(
-            a.get("type") == "auto_reschedule_declined" and a.get("adaptation_id") == record.get("id")
-            for a in plan.get("adaptations") or [] if isinstance(a, Mapping)):
-        return False
-    added = next((s for d in plan_days(plan) if d.get("date") == record.get("date")
-                  for s in d.get("sessions") or [] if s.get("auto_reschedule_id") == record.get("id")), None)
-    return added is not None and added.get("status") in OPEN and not added.get("_user_edited")
+def open_copies(plan: Mapping[str, Any], records: Iterable[Mapping[str, Any]], today: str) -> List[Tuple[str, dict]]:
+    """``(date, session)`` of every session added automatically for the keys of
+    *records* that can still be done — wherever it is now: the user may have
+    moved it, or skipped it and got another one."""
+    keys = {k for r in records for k in r.get("keys") or []}
+    same = {a.get("id") for a in plan.get("adaptations") or [] if isinstance(a, Mapping)
+            and a.get("type") == "auto_reschedule" and keys & set(a.get("keys") or [])}
+    return [(d["date"], s) for d in plan_days(plan) if d["date"] >= today for s in d.get("sessions") or []
+            if s.get("auto_reschedule_id") in same and s.get("status") in OPEN]
+
+
+def can_undo(record_date: Any, day: str, s: Mapping[str, Any]) -> bool:
+    """The engine's conditions for ``undo_auto_reschedule``, for an open copy."""
+    return record_date == day and not s.get("_user_edited")
 
 
 def preview_code(tool: str, args: Mapping[str, Any], plan: Mapping[str, Any], effects: Any) -> str:
@@ -169,8 +179,3 @@ def preview_code(tool: str, args: Mapping[str, Any], plan: Mapping[str, Any], ef
     a preview of A confirm B."""
     seen = [tool, args, plan.get("start_date"), plan.get("plan_revision"), effects]
     return hashlib.sha256(json.dumps(seen, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
-
-
-def new_warnings(before: Iterable[str], after: Iterable[str]) -> List[str]:
-    known = set(before)
-    return [m for m in after if m not in known]

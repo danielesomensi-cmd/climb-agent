@@ -17,7 +17,7 @@ from backend.api.plan_revision import (
     compute_played_resolved, freeze_played_customs, guard_client_plan, read_view, serialized_by_user,
     stamp_revision, stored_plan_for, strip_derived, write_played_resolved,
 )
-from backend.api.guard_status import build_guard_warnings, messages_for
+from backend.api.guard_status import build_guard_warnings, build_week_guard_warnings, messages_for
 from backend.api.key_status import build_key_conflicts, build_key_status, resolve_today
 from backend.api import auto_reschedule as _auto
 from backend.api import ladder_archive as _ladder_archive
@@ -558,6 +558,7 @@ def quick_add(req: QuickAddRequest, user_id: Optional[str] = Depends(get_user_id
     # empty (kept for the contract); `guard_warnings` are the week's alerts.
     return {"week_plan": read_view(updated, state, _ladder.weeks, user_id=user_id), "warnings": warnings, "adjustments": adjustments,
             "guard_warnings": build_guard_warnings(state, updated, req.today, user_id=user_id),
+            "week_guard_warnings": build_week_guard_warnings(state, updated, req.today, user_id=user_id),
             "key_status": build_key_status(state, user_id, week_start=updated.get("start_date"),
                                            today=req.today)}
 
@@ -649,6 +650,21 @@ def events(req: EventsRequest, user_id: Optional[str] = Depends(get_user_id)):
         except Exception as e:
             logger.error("Events dry run failed: %s", e, exc_info=True)
             raise HTTPException(status_code=500, detail="Events dry run failed. Please try again.")
+        # A315: what a real call would re-schedule automatically. A340: and the
+        # week as that call would leave it — the copy brings its own exercises
+        # and alerts, and may give back a key the events took.
+        after_auto, would_auto = _auto.apply(
+            state, user_id, res["week_plan"], _debts_before, today=req.today, custom_sessions=custom_sessions)
+        auto_view = {}
+        if would_auto:
+            _auto_resolve(after_auto, state, user_id)
+            auto_view["after_auto"] = {
+                "week_plan": after_auto,
+                "guard_warnings": build_guard_warnings(state, after_auto, req.today, user_id=user_id),
+                "week_guard_warnings": build_week_guard_warnings(state, after_auto, req.today, user_id=user_id),
+                "key_status": build_key_status(_auto.state_with_plan(state, after_auto), user_id,
+                                               week_start=after_auto.get("start_date"), today=req.today),
+            }
         return {
             "dry_run": True,
             "week_plan": res["week_plan"],
@@ -658,11 +674,10 @@ def events(req: EventsRequest, user_id: Optional[str] = Depends(get_user_id)):
             # A301: the alerts of the week after the events, and the ones the
             # events ADD to it.
             "guard_warnings": build_guard_warnings(state, res["week_plan"], req.today, user_id=user_id),
+            "week_guard_warnings": build_week_guard_warnings(state, res["week_plan"], req.today, user_id=user_id),
             "added_guard_warnings": res.get("added_guard_warnings") or [],
-            # A315: what a real call would re-schedule automatically.
-            "would_auto_reschedule": _auto.apply(
-                state, user_id, res["week_plan"], _debts_before, today=req.today,
-                custom_sessions=custom_sessions, dry_run=True)[1],
+            "would_auto_reschedule": would_auto,
+            **auto_view,
         }
 
     # For complete_outdoor events, compute the day's outdoor load score from
@@ -892,6 +907,7 @@ def events(req: EventsRequest, user_id: Optional[str] = Depends(get_user_id)):
         "adjustments": adjustments,
         "warnings": warnings,
         "guard_warnings": build_guard_warnings(state, updated, req.today, user_id=user_id),
+        "week_guard_warnings": build_week_guard_warnings(state, updated, req.today, user_id=user_id),
         "key_status": build_key_status(state, user_id, week_start=updated.get("start_date"), today=req.today),
         "auto_reschedules": auto_reschedules,
     }

@@ -19,7 +19,9 @@ T = H.iso(H.TODAY)
 
 
 @pytest.fixture
-def plan():
+def plan(monkeypatch):
+    # The resolver stamps the second: two calls can fall on either side of one.
+    monkeypatch.setattr("backend.engine.resolve_session.now_iso", lambda: "2026-01-01T00:00:00")
     deps.save_state(H.athlete_state(), H.UID)
     week = 4  # next week: always in the future, whatever day the suite runs
     return client.get(f"/api/week/{week}", params={"today": T}).json()["week_plan"]
@@ -73,3 +75,31 @@ def test_a_dry_run_is_validated_like_a_real_call(plan):
 
 def test_week_four_is_next_week(plan):
     assert plan["start_date"] == H.iso(H.MONDAY + timedelta(days=7))
+
+
+def test_the_dry_run_of_a_skip_shows_the_week_as_the_real_call_leaves_it(plan):
+    """The copy of a key session comes after the events: its place, its
+    exercises and its alerts were only visible once saved."""
+    seen = 0
+    for d in H.days(plan):
+        for s in d["sessions"]:
+            body = {"events": [{"event_type": "mark_skipped", "date": d["date"], "slot": s["slot"],
+                                "session_ref": s["session_id"]}], "week_plan": plan, "today": T}
+            before = _bytes()
+            dry = client.post("/api/replanner/events", json={**deepcopy(body), "dry_run": True}).json()
+            assert _bytes() == before
+            assert ("after_auto" in dry) is bool(dry["would_auto_reschedule"])
+            if "after_auto" not in dry:
+                continue
+            seen += 1
+            real = client.post("/api/replanner/events", json={**body, "base_revision": plan["plan_revision"]}).json()
+            assert real["auto_reschedules"] == dry["would_auto_reschedule"]
+            for key in ("guard_warnings", "week_guard_warnings", "key_status"):
+                assert dry["after_auto"][key] == real[key], (s["session_id"], key)
+            rows = lambda p: [(x["date"], y["slot"], y["session_id"], y.get("gym_id"),  # noqa: E731
+                               [e["exercise_id"] for e in (y["resolved"] or {}).get("resolved_session", {}).get(
+                                   "exercise_instances", [])] if y.get("resolved") else None)
+                              for x in H.days(p) for y in x["sessions"]]
+            assert rows(dry["after_auto"]["week_plan"]) == rows(real["week_plan"])
+            deps.save_state(json.loads(before), H.UID)
+    assert seen, "no automatic copy in the fixture week: the case is not covered"

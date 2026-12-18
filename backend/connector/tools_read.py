@@ -10,7 +10,7 @@ from pydantic import Field
 from backend.connector import plan as P
 from backend.connector import projections as V
 from backend.connector.config import APP_URL
-from backend.connector.context import Account, athlete_context, read_account
+from backend.connector.context import Account, athlete_context, day_limits, read_account
 from backend.connector.errors import ConnectorError
 
 Today = Annotated[Optional[str], Field(description="The user's local date, YYYY-MM-DD.")]
@@ -29,12 +29,20 @@ def register(mcp: Any, runtime: Any) -> None:
         today: Today = None,
     ) -> CallToolResult:
         """Who the athlete is right now: position in the training cycle, official maxima, training loads, key
-        sessions of the week, recovery limits of the next days, recent sessions. Read it before giving advice."""
+        sessions of the week, recovery limits of the next days, active limitations, recent sessions. Read it before
+        giving advice."""
         async def run(user_id: str) -> str:
             now = P.athlete_today(today)
             day = P.parse_day(date, "date").isoformat() if date else now
             if abs((P.parse_day(day, "date") - P.parse_day(now, "today")).days) > 28:
                 raise ConnectorError("invalid_date", "date must be within 28 days of today.")
+            try:
+                # The app builds a week the first time it is read: without
+                # this, a Monday morning would show every key session missing.
+                await api.call("week", user_id, path={"week_num": 0}, query={"today": now})
+            except ConnectorError as exc:
+                if exc.status not in (404, 422):  # no such week: the cycle is over
+                    raise
             text = await athlete_context(user_id, day)
             return f"{text[:V.MAX_CHARS - 60]}\napp_url: {APP_URL}/today"
         return await runtime.run("get_athlete_context", run)
@@ -45,7 +53,8 @@ def register(mcp: Any, runtime: Any) -> None:
         today: Today = None,
     ) -> CallToolResult:
         """The training plan of one week: for each day the sessions (slot, session_ref, name, status, minutes,
-        place), outdoor days, key sessions and warnings. Use session_ref and slot in the other tools."""
+        place), outdoor days, key sessions and warnings. Use session_ref and slot in the other tools. "not_logged": the
+        day is over and the app does not know if the session was done."""
         async def run(user_id: str) -> str:
             now = P.athlete_today(today)
             account = await read_account(user_id)
@@ -66,7 +75,7 @@ def register(mcp: Any, runtime: Any) -> None:
             now, day = P.athlete_today(today), P.parse_day(date, "date").isoformat()
             account = await read_account(user_id)
             answer = await P.week_of(api, user_id, day, now)
-            return V.session(day, P.find_session(answer["week_plan"], day, session_ref, slot)[1], account)
+            return V.session(day, P.find_session(answer["week_plan"], day, session_ref, slot)[1], account, now)
         return await runtime.run("get_session", run)
 
     @tool("Training history")
@@ -74,8 +83,8 @@ def register(mcp: Any, runtime: Any) -> None:
         days: Annotated[int, Field(ge=1, le=28, description="How many days back, today included.")] = 14,
         today: Today = None,
     ) -> CallToolResult:
-        """What was actually done in the last days: sessions done, skipped or missed, training load, how it felt,
-        outdoor days with routes and top grade."""
+        """What was actually done in the last days: sessions done, skipped or not logged, outdoor days with routes
+        and top grade. load_score is the app's training-load number, not kilos; felt counts the exercise ratings."""
         async def run(user_id: str) -> str:
             now = P.athlete_today(today)
             account = await read_account(user_id)
@@ -94,16 +103,18 @@ def register(mcp: Any, runtime: Any) -> None:
         place: Annotated[Optional[str], Field(description='"home" or a gym id or name. Default: every saved place.')] = None,
         today: Today = None,
     ) -> CallToolResult:
-        """Sessions that can be added on a day of this week with add_session, and the places whose equipment
-        fits each of them."""
+        """Sessions that can be added on a day of this week with add_session, each with the places whose equipment
+        fits, plus the free slots and the recovery limits of that day. `extra`: it fits, but the engine did not pick
+        it for that day. Minutes are approximate."""
         async def run(user_id: str) -> str:
             now = P.athlete_today(today)
             P.require_open_dates(now, date=date)
             account = await read_account(user_id)
-            await current_week(api, user_id, date, now)
+            week = await current_week(api, user_id, date, now)
             places = [account.place(place)] if place else list(account.places.values())
             rows = await addable(api, user_id, account, date, places)
-            return V.suggestions(date, rows, {p.id: p.name for p in places})
+            return V.suggestions(date, rows, P.free_slots(P.find_day(week["week_plan"], date)),
+                                 await day_limits(user_id, now, date))
         return await runtime.run("suggest_sessions", run)
 
 
@@ -111,8 +122,10 @@ async def current_week(api: Any, user_id: str, day: str, today: str) -> dict:
     """The week of *day*, which must be the current one: ``suggest-sessions``
     always reads that week, whatever date it is asked for."""
     answer = await api.call("week", user_id, path={"week_num": 0}, query={"today": today})
-    if (answer.get("week_plan") or {}).get("start_date") != P.monday(day).isoformat():
-        raise ConnectorError("not_this_week", "Only for the current week. For another week, add it in the app.")
+    start = (answer.get("week_plan") or {}).get("start_date")
+    if start != P.monday(day).isoformat():
+        raise ConnectorError("not_this_week", f"Only for the week of {start}: for another week, add it in the "
+                             "app.")
     return answer
 
 
@@ -127,7 +140,7 @@ async def addable(api: Any, user_id: str, account: Account, day: str, places: Li
             for s in answer.get(kind) or []:
                 sid = s["session_id"]
                 meta = _SESSION_META.get(sid) or {}
-                fit = [p.id for p in places if p.location == location and account.missing_equipment(sid, p) == set()]
+                fit = [account.label(p) for p in places if p.location == location and account.missing_equipment(sid, p) == set()]
                 if not fit:
                     continue
                 row = rows.setdefault(sid, V.compact({

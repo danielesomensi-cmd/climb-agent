@@ -9,6 +9,7 @@ retried.
 """
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Awaitable, Callable, Dict, List, Literal, Optional
 
@@ -18,7 +19,7 @@ from pydantic import Field
 from backend.connector import plan as P
 from backend.connector import projections as V
 from backend.connector.config import APP_URL
-from backend.connector.context import Account, read_account
+from backend.connector.context import Account, day_limits, read_account
 from backend.connector.errors import ConnectorError
 from backend.connector.tools_read import addable, current_week
 
@@ -40,47 +41,61 @@ class Change:
     body: Dict[str, Any]
     summary: str
     notes: List[str] = field(default_factory=list)
+    #: What the engine advises against on the day the session lands on.
+    limits: List[str] = field(default_factory=list)
     #: Extra effects to show, computed on the plan before and after.
     detail: Optional[Callable[[dict, dict], Dict[str, Any]]] = None
 
 
-def _rescheduled(record: dict, account: Account) -> str:
+def _rescheduled(record: dict, plan: dict, account: Account) -> str:
     replaced = record.get("replaced") or {}
-    return (f"{V.name_of(record.get('session_id'), account)} is added on {record.get('date')} {record.get('slot')}, "
-            "because the week still needs it"
+    copy = next((s for d in V.plan_days(plan) for s in d.get("sessions") or []
+                 if s.get("auto_reschedule_id") == record.get("adaptation_id")), {})
+    place = V.place_name(copy, account)
+    return (f"{V.name_of(record.get('session_id'), account)} is added on {record.get('date')} {record.get('slot')}"
+            + (f", {place}" if place else "") + ", because the week still needs it"
             + (f"; it replaces {V.name_of(replaced.get('session_id'), account)}." if replaced else "."))
 
 
-def _conflicts(answer: dict, change: Change) -> List[str]:
-    """The app words ``key_removed`` for a session that takes another's place.
-    When nothing takes it (a skip, a move) it is said plainly — and not at all
-    for a key the engine puts back on another day."""
-    back = {k for a in answer.get("would_auto_reschedule") or answer.get("auto_reschedules") or []
-            for k in a.get("keys") or []}
-    out = []
-    for c in answer.get("key_conflicts") or []:
-        if c.get("key") in back:
-            continue
-        if c.get("code") == "key_removed" and change.op == "events":
-            c = {"message": f"{c.get('label') or c.get('key')} is a key session of the week: without it the week "
-                            "loses that stimulus."}
-        out.append(c)
-    return V.messages(out)
+def _lost_keys(before: dict, after: dict) -> List[str]:
+    """The key sessions the week is left without. Read from the engine's own
+    count before and after, automatic copies included: its ``key_removed``
+    looks at the change alone, and is worded for a session that takes
+    another's place."""
+    from backend.api.auto_reschedule import debts
+
+    was = debts(before.get("key_status"))
+    return [f"{r.get('label') or r['key']} is a key session of the week: after this change the week is short of one."
+            for r in (after.get("key_status") or {}).get("requirements") or []
+            if int(r.get("debt") or 0) > was.get(r["key"], 0)]
+
+
+def _double_booked(old: dict, new: dict) -> List[str]:
+    def twice(plan: dict) -> set:
+        busy = Counter((d.get("date"), s.get("slot")) for d in V.plan_days(plan) for s in d.get("sessions") or []
+                       if s.get("status") != "skipped")
+        return {k for k, n in busy.items() if n > 1}
+
+    return [f"{day} {slot} then has more than one session." for day, slot in sorted(twice(new) - twice(old))]
 
 
 def _effects(before: dict, answer: dict, account: Account, change: Change) -> Dict[str, Any]:
-    old, new = before["week_plan"], answer["week_plan"]
-    added = answer.get("added_guard_warnings")
-    warnings = V.messages(added) if added is not None else P.new_warnings(
-        V.messages(before.get("guard_warnings")), V.messages(answer.get("guard_warnings")))
+    from backend.engine.guards_v1 import new_warnings
+
+    # The dry run shows the week with the automatic copies apart.
+    after = answer.get("after_auto") or answer
+    old, new = before["week_plan"], after["week_plan"]
     auto = answer.get("would_auto_reschedule") or answer.get("auto_reschedules") or []
+    alerts = [[*(x.get("guard_warnings") or []), *(x.get("week_guard_warnings") or [])] for x in (before, after)]
     return V.compact({
         "days": V.changed_days(old, new, account),
         **(change.detail(old, new) if change.detail else {}),
-        "also_rescheduled": [_rescheduled(a, account) for a in auto],
-        "key_conflicts": _conflicts(answer, change),
-        "new_warnings": warnings,
-        "notes": change.notes,
+        "also_rescheduled": [_rescheduled(a, new, account) for a in auto],
+        "key_conflicts": _lost_keys(before, after) + V.messages(
+            c for c in answer.get("key_conflicts") or [] if c.get("code") != "key_removed"),
+        "new_warnings": V.messages(new_warnings(*alerts)),
+        "recovery_limits": change.limits,
+        "notes": change.notes + _double_booked(old, new),
     })
 
 
@@ -141,7 +156,9 @@ def register(mcp: Any, runtime: Any) -> None:
             return Change("events", {"events": [{
                 "event_type": "move_session", "from_date": from_date, "from_slot": from_slot,
                 "session_ref": s["session_id"], "to_date": to_date, "to_slot": to_slot}]},
-                f"Move {V.session_name(s, account)} from {from_date} {from_slot} to {to_date} {to_slot}.")
+                f"Move {V.session_name(s, account)} from {from_date} {from_slot} to {to_date} {to_slot}.",
+                limits=[] if from_date == to_date else await day_limits(
+                    user_id, now, to_date, without=(from_date, from_slot, s["session_id"])))
 
         args = {"from_date": from_date, "from_slot": from_slot, "session_ref": session_ref, "to_date": to_date,
                 "to_slot": to_slot}
@@ -182,15 +199,22 @@ def register(mcp: Any, runtime: Any) -> None:
                    if x.get("slot") == slot and x.get("status") in ("done", "skipped")) != 1:
                 raise ConnectorError("ambiguous_session", "Another done or skipped session is in the same slot: "
                                                           "restore it in the app.")
+            if sum(1 for x in P.find_day(plan, date).get("sessions") or []
+                   if x.get("status") == "skipped" and V.session_ref(x) == V.session_ref(s)) != 1:
+                raise ConnectorError("ambiguous_session", "That session was skipped twice that day: restore it in "
+                                                          "the app.")
             # Day and slot only. With the id of the stand-in, the app's log
             # would also lose a session done that day under the same id.
             events = [{"event_type": "mark_planned", "date": date, "slot": slot}]
+            records = {r["id"]: r for r in P.rescheduled_by_skip(plan, date, s)}
             notes = []
-            for record in P.rescheduled_by_skip(plan, date, s):
-                if P.can_undo_reschedule(plan, record, now):
+            for day, copy in P.open_copies(plan, records.values(), now):
+                record = records.get(copy["auto_reschedule_id"])
+                if record and P.can_undo(record.get("date"), day, copy):
                     events.append({"event_type": "undo_auto_reschedule", "adaptation_id": record["id"]})
-                elif str(record.get("date")) >= now:
-                    notes.append(f"The copy added on {record.get('date')} {record.get('slot')} stays on the plan.")
+                else:
+                    notes.append(f"{V.session_name(copy, account)} on {day} {copy.get('slot')}, added automatically "
+                                 "for the same key session, stays on the plan.")
             return Change("events", {"events": events},
                           f"Restore {V.session_name(s, account)} on {date} {slot}.", notes)
 
@@ -203,7 +227,7 @@ def register(mcp: Any, runtime: Any) -> None:
     async def add_session(
         date: Day, slot: Annotated[P.Slot, Field(description="A free slot of that day.")],
         session_id: Annotated[str, Field(description="From suggest_sessions for that day.")],
-        place: Annotated[str, Field(description='"home" or a gym id or name, among the places that fit.')],
+        place: Annotated[str, Field(description="One of the places of that session in suggest_sessions.")],
         today: Today, dry_run: DryRun = True, preview_code: Code = None,
     ) -> CallToolResult:
         """Add one of the suggested sessions to a day of this week. To take it away again the user removes it in
@@ -221,7 +245,8 @@ def register(mcp: Any, runtime: Any) -> None:
             return Change("quick_add", {"session_id": session_id, "target_date": date, "slot": slot,
                                         "location": where.location,
                                         "gym_id": where.id if where.location == "gym" else None},
-                          f"Add {row.get('name') or session_id} on {date} {slot}, {where.name}.")
+                          f"Add {row.get('name') or session_id} on {date} {slot}, {where.name}.",
+                          limits=await day_limits(user_id, now, date))
 
         args = {"date": date, "slot": slot, "session_id": session_id, "place": place}
         return await runtime.run("add_session", lambda user_id: _run(
@@ -237,7 +262,8 @@ def register(mcp: Any, runtime: Any) -> None:
                                                                    "appears twice.")] = None,
         suggested_grade: Annotated[Optional[str], Field(max_length=8, description="New grade: French for routes, "
                                                         "Fontainebleau for boulders.")] = None,
-        notes: Annotated[Optional[str], Field(max_length=500, description="New note shown in the app.")] = None,
+        notes: Annotated[Optional[str], Field(max_length=500, description="New note. It replaces the current "
+                                                                         "one: to keep that, send both texts.")] = None,
         clear: Annotated[Optional[List[Literal["suggested_grade", "notes"]]], Field(
             description="Take back an earlier fix.")] = None,
         dry_run: DryRun = True, preview_code: Code = None,

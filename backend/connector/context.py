@@ -10,8 +10,9 @@ open their own storage memo.
 from __future__ import annotations
 
 from collections import Counter
+from copy import deepcopy
 from dataclasses import dataclass, field
-from typing import Any, Dict, FrozenSet, Iterable, Mapping, Optional, Set, Tuple
+from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Mapping, Optional, Set, Tuple
 
 import anyio.to_thread
 
@@ -46,8 +47,14 @@ class Account:
         hits = [p for p in self.places.values() if wanted in (p.id.lower(), p.name.lower())]
         if len(hits) != 1:
             known = ", ".join(f"{p.name} ({p.id})" for p in self.places.values())
-            raise ConnectorError("unknown_place", f"Unknown place {ref!r}. Saved places: {known}.")
+            raise ConnectorError("unknown_place", f"Unknown place {str(ref)[:60]!r}. Saved places: {known}.")
         return hits[0]
+
+    def label(self, place: Place) -> str:
+        """Its name, or its id when two places share the name: either works in
+        :meth:`place`."""
+        same = [p for p in self.places.values() if p.name.lower() == place.name.lower()]
+        return place.name if len(same) == 1 else place.id
 
     def missing_equipment(self, session_id: str, place: Place) -> Optional[Set[str]]:
         """What *place* lacks for *session_id* (empty: it fits), or None when
@@ -119,13 +126,36 @@ async def read_account(user_id: str) -> Account:
 
 async def athlete_context(user_id: str, day: str) -> str:
     """The text block. It works whatever ``COACH_ATHLETE_CONTEXT`` says."""
+    from backend.engine.athlete_context import render_coach_block
 
-    def read() -> str:
+    def text(state: Dict[str, Any], ctx: Dict[str, Any]) -> str:
+        return (render_coach_block(ctx, max_chars=_CONTEXT_CHARS) + _athlete(state, ctx)
+                + _recent(state, ctx.get("recent") or {}))
+
+    return await _with_context(user_id, day, text)
+
+
+async def day_limits(user_id: str, today: str, day: str, *,
+                     without: Optional[Tuple[str, str, str]] = None) -> List[str]:
+    """What the engine advises against on *day* (fingers, pulling, HIIT). The
+    app's answer to an add or a move does not say it. *without*: the
+    ``(date, slot, session_id)`` being moved, or it would count against itself."""
+    from backend.engine.athlete_context import _restricted_days_en, day_guard
+
+    def lines(state: Dict[str, Any], ctx: Dict[str, Any]) -> List[str]:
+        row = day_guard(ctx, day)
+        return [x[2:] for x in _restricted_days_en({"guards": {"days": [row]}}, 1)] if row else []
+
+    return await _with_context(user_id, today, lines, without=without)
+
+
+async def _with_context(user_id: str, day: str, use: Callable[[Dict[str, Any], Dict[str, Any]], Any], *,
+                        without: Optional[Tuple[str, str, str]] = None) -> Any:
+    def read() -> Any:
         from fastapi import HTTPException
 
         from backend.api.deps import require_active_subscription
         from backend.coach.athlete_block import build_context
-        from backend.engine.athlete_context import render_coach_block
         from backend.engine.storage_memo import request_scope
 
         try:
@@ -134,15 +164,46 @@ async def athlete_context(user_id: str, day: str) -> str:
             raise ConnectorError("subscription_required", "A climb-agent subscription is required — open "
                                                           "https://climbagent.app.", status=402) from None
         with request_scope():
-            ctx = build_context(_load(user_id), user_id, day, with_proposals=True)
-            return render_coach_block(ctx, max_chars=_CONTEXT_CHARS) + _recent(ctx.get("recent") or {})
+            state = _load(user_id)
+            if without:
+                state = _without(state, *without)
+            return use(state, build_context(state, user_id, day, with_proposals=without is None))
 
     return await anyio.to_thread.run_sync(read)
 
 
-def _recent(recent: Mapping[str, Any]) -> str:
-    lines = [f"- {s['date']} {s.get('slot') or ''}: {s.get('name') or s.get('session_id')} "
-             f"({'not done' if s.get('missed') else s.get('status')})" for s in recent.get("sessions") or []]
+def _without(state: Dict[str, Any], day: str, slot: str, session_id: str) -> Dict[str, Any]:
+    state = deepcopy(state)
+    for plan in [*(state.get("week_plans") or {}).values(), state.get("current_week_plan") or {}]:
+        for d in (d for w in plan.get("weeks") or [] for d in w.get("days") or [] if d.get("date") == day):
+            d["sessions"] = [s for s in d.get("sessions") or []
+                             if (s.get("slot"), s.get("session_id")) != (slot, session_id)]
+    return state
+
+
+def _athlete(state: Mapping[str, Any], ctx: Mapping[str, Any]) -> str:
+    from backend.engine.athlete_context import _grades_en
+
+    weight = (ctx.get("anchors") or {}).get("bodyweight_kg")
+    edges = sorted({m["edge_mm"] for m in (ctx.get("maxima") or {}).values() if m and m.get("edge_mm")})
+    limits = (ctx.get("limits") or {}).get("active_flags") or []
+    facts = [f"bodyweight {weight:g} kg" if weight else "", _grades_en(state),
+             f"hangs on a {'/'.join(f'{e:g}' for e in edges)} mm edge" if edges else "",
+             "active limitations: " + (", ".join(map(str, limits)) or "none recorded")]
+    return "\nAthlete: " + "; ".join(f for f in facts if f)
+
+
+def _recent(state: Mapping[str, Any], recent: Mapping[str, Any]) -> str:
+    from backend.connector.projections import session_name
+    from backend.engine.stimulus import iter_plan_days
+
+    account = _account(state)
+    # The engine's list has ids, and a skipped session under its stand-in's.
+    names = {(d, s.get("slot"), s.get("session_id")): session_name(s, account)
+             for d, day, _ in iter_plan_days(state) for s in day.get("sessions") or []}
+    lines = [f"- {s['date']} {s.get('slot') or ''}: "
+             f"{names.get((s['date'], s.get('slot'), s.get('session_id'))) or s.get('name') or s.get('session_id')} "
+             f"({'not logged' if s.get('missed') else s.get('status')})" for s in recent.get("sessions") or []]
     lines += [f"- {o['date']} outdoor, {o.get('spot')}: {o.get('sent')} of {o.get('routes')} routes sent"
               for o in recent.get("outdoor") or []]
-    return "\nLast 7 days (outdoor: 14):\n" + "\n".join(lines) if lines else ""
+    return "\nSessions of the last 7 days, outdoor days of the last 14:\n" + "\n".join(lines) if lines else ""

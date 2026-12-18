@@ -11,7 +11,9 @@ Two separate steps:
 """
 from __future__ import annotations
 
+import http.client
 import logging
+import time
 from typing import Any, Optional
 
 import anyio.to_thread
@@ -23,6 +25,9 @@ from backend.connector.config import Config
 logger = logging.getLogger(__name__)
 
 _ACCESS_TOKEN_TYPES = ("at+jwt", "application/at+jwt")
+#: A token signed with a key we do not know makes us read Clerk's keys again
+#: (they may have rotated), at most this often whoever asks.
+_REFRESH_S = 10.0
 
 
 class AuthUnavailable(Exception):
@@ -37,13 +42,14 @@ class ClerkAccessTokenVerifier:
 
     def __init__(self, config: Config) -> None:
         self._config = config
+        self._refreshed = float("-inf")
 
     async def verify_token(self, token: str) -> Optional[Any]:
         from mcp.server.auth.provider import AccessToken
 
         try:
             claims = await anyio.to_thread.run_sync(self._verify, token)
-        except jwt.PyJWTError as exc:
+        except (jwt.PyJWTError, RecursionError) as exc:
             logger.warning("mcp token refused: %s", type(exc).__name__)
             return None
         return AccessToken(
@@ -61,17 +67,25 @@ class ClerkAccessTokenVerifier:
         be fetched. Any other problem is ``verify_token``'s to judge."""
         try:
             await anyio.to_thread.run_sync(self._key, token)
-        except jwt.PyJWTError:
+        except (jwt.PyJWTError, RecursionError):
             return
 
-    @staticmethod
-    def _key(token: str) -> Any:
+    def _key(self, token: str) -> Any:
+        kid = jwt.get_unverified_header(token).get("kid")
+        client = clerk._get_jwk_client()
         try:
-            return clerk._get_jwk_client().get_signing_key_from_jwt(token)
-        except jwt.exceptions.PyJWKClientConnectionError as exc:
-            # A subclass of PyJWTError: caught first, or an outage of Clerk
-            # would read as a bad token.
+            key = client.match_kid(client.get_signing_keys(), kid)
+            if key is None and time.monotonic() - self._refreshed >= _REFRESH_S:
+                self._refreshed = time.monotonic()
+                key = client.match_kid(client.get_signing_keys(refresh=True), kid)
+        except (jwt.exceptions.PyJWKClientError, jwt.exceptions.PyJWKSetError, OSError, ValueError,
+                http.client.HTTPException) as exc:
+            # Clerk is down or answers something else than its keys. Caught
+            # here, or it would read as a bad token (these are PyJWTErrors).
             raise AuthUnavailable(type(exc).__name__) from None
+        if key is None:
+            raise jwt.InvalidTokenError("unknown signing key")
+        return key
 
     def _verify(self, token: str) -> dict:
         decoded = jwt.decode_complete(

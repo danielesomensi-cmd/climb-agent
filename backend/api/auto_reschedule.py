@@ -115,10 +115,9 @@ def apply(
     *,
     today: Optional[str],
     custom_sessions: Optional[list] = None,
-    dry_run: bool = False,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     """``(plan, auto_reschedules)``: *plan* with the automatic re-schedules
-    applied (unchanged on dry run, when off, or on any failure)."""
+    applied (unchanged when off or on any failure)."""
     if before is None or not enabled():
         return plan, []
     from backend.api.key_status import build_key_status, resolve_today
@@ -150,7 +149,7 @@ def apply(
                 "session_name": p.get("session_name"),
                 "replaced": p.get("replaces"),
             })
-        if not events or dry_run:
+        if not events:
             return plan, report
         updated = apply_events(plan, events, custom_sessions=custom_sessions, today=resolve_today(today))
         return updated, report

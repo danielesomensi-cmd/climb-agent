@@ -79,7 +79,7 @@ def session_name(s: Mapping[str, Any], account: Account) -> str:
     return name_of(session_ref(s), account)
 
 
-def _place_name(s: Mapping[str, Any], account: Account) -> Optional[str]:
+def place_name(s: Mapping[str, Any], account: Account) -> Optional[str]:
     place = account.places.get(s.get("gym_id") or "")
     return place.name if place else s.get("location")
 
@@ -91,30 +91,44 @@ def _minutes(s: Mapping[str, Any]) -> Optional[int]:
     return s.get("target_duration_min") or resolved.get("target_duration_min")
 
 
-def session_head(s: Mapping[str, Any], account: Account) -> Dict[str, Any]:
+def session_head(s: Mapping[str, Any], account: Account, *, past: bool) -> Dict[str, Any]:
     source = (s.get("skipped_original") if s.get("status") == "skipped" else None) or s
     tags = (s.get("skipped_tags") if s.get("status") == "skipped" else None) or source.get("tags") or {}
     return compact({
         "slot": s.get("slot"),
         "session_ref": session_ref(s),
         "name": session_name(s, account),
-        "status": s.get("status") or "planned",
+        # Planned for a day that is over: nobody said whether it was done.
+        "status": "not_logged" if past and s.get("status") in OPEN else s.get("status") or "planned",
         "custom": bool(source.get("is_custom")),
         "minutes": _minutes(source),
         "hard": bool(tags.get("hard")),
         "finger": bool(tags.get("finger")),
-        "place": _place_name(source, account),
+        "place": place_name(source, account),
     })
 
 
 def day_lines(day: Mapping[str, Any], account: Account) -> List[str]:
-    """One line per session: what a before/after shows and compares."""
+    """One line for everything of the day: what a before/after shows."""
+    from backend.engine.other_activity_v1 import normalize_other_activities
+
     out = []
     for s in sorted(day.get("sessions") or [], key=lambda s: _SLOT_ORDER.get(s.get("slot"), 9)):
-        place = _place_name((s.get("skipped_original") if s.get("status") == "skipped" else None) or s, account)
+        place = place_name((s.get("skipped_original") if s.get("status") == "skipped" else None) or s, account)
         out.append(f"{s.get('slot')}: {session_name(s, account)} [{s.get('status') or 'planned'}"
                    + (f", {place}]" if place else "]"))
-    return out
+    if d := _outdoor(day):
+        out.append(f"{d.get('slot') or 'day'}: outdoor climbing{', ' + d['spot'] if d.get('spot') else ''} "
+                   f"[{d['status']}]")
+    return out + [f"{a.get('slot') or 'day'}: {a.get('name') or 'other activity'}"
+                  for a in normalize_other_activities(dict(day))]
+
+
+def _outdoor(day: Mapping[str, Any]) -> Dict[str, Any]:
+    if not (day.get("outdoor_slot") or day.get("outdoor_spot_name")):
+        return {}
+    return compact({"spot": day.get("outdoor_spot_name"), "discipline": day.get("outdoor_discipline"),
+                    "slot": day.get("outdoor_slot"), "status": day.get("outdoor_session_status") or "planned"})
 
 
 def changed_days(before: Mapping[str, Any], after: Mapping[str, Any], account: Account) -> List[dict]:
@@ -138,14 +152,10 @@ def week(answer: Mapping[str, Any], account: Account, today: str) -> str:
     plan = answer["week_plan"]
     days = []
     for d in plan_days(plan):
-        outdoor = None
-        if d.get("outdoor_slot") or d.get("outdoor_spot_name"):
-            outdoor = compact({"spot": d.get("outdoor_spot_name"), "discipline": d.get("outdoor_discipline"),
-                               "slot": d.get("outdoor_slot"), "status": d.get("outdoor_session_status") or "planned"})
         days.append(compact({
             "date": d.get("date"), "day": str(d.get("weekday") or "")[:3],
-            "sessions": [session_head(s, account) for s in d.get("sessions") or []],
-            "outdoor": outdoor,
+            "sessions": [session_head(s, account, past=str(d.get("date")) < today) for s in d.get("sessions") or []],
+            "outdoor": _outdoor(d),
             "other_activities": [compact({k: a.get(k) for k in ("name", "slot", "status")})
                                  for a in normalize_other_activities(d)],
         }))
@@ -184,13 +194,22 @@ def _dose(p: Mapping[str, Any]) -> str:
     return f"{sets} x " + (f"{work} s" if work < 180 else f"{_num(round(work / 60, 1))} min")
 
 
+_PER_UNIT = {"per_dumbbell": " per dumbbell"}
+
+
 def _load(row: Mapping[str, Any]) -> Optional[str]:
+    """``"+32 kg (110 kg with bodyweight)"`` for a weight added to the body,
+    ``"78 kg"`` for a barbell or a machine."""
     g = row.get("suggested") or {}
     for value in (g.get("suggested_external_load_kg"), row.get("suggested_external_load_kg"), row.get("load_kg"),
                   (row.get("prescription") or {}).get("load_kg")):
         if value is not None:
-            unit = row.get("load_unit") or g.get("load_unit")
-            return f"{_num(value)} kg" + (f" ({unit})" if unit else "") if value else None
+            if not value:
+                return None
+            total = g.get("suggested_total_load_kg")
+            if total:
+                return f"{_num(value):+} kg ({_num(total)} kg with bodyweight)"
+            return f"{_num(value)} kg" + _PER_UNIT.get(row.get("load_unit") or g.get("load_unit"), "")
     return None
 
 
@@ -226,7 +245,7 @@ def _exercise(n: int, row: Mapping[str, Any], actual: Optional[Mapping[str, Any]
     })
 
 
-def session(date: str, s: Mapping[str, Any], account: Account) -> str:
+def session(date: str, s: Mapping[str, Any], account: Account, today: str) -> str:
     rows, labels = exercise_rows(s), s.get("exercise_feedback") or {}
 
     def build(note_chars: int) -> Dict[str, Any]:
@@ -236,7 +255,7 @@ def session(date: str, s: Mapping[str, Any], account: Account) -> str:
             if mine is not None:
                 actual.remove(mine)
             out.append(_exercise(n, row, mine, labels, note_chars))
-        return compact({"date": date, **session_head(s, account), "feedback": s.get("feedback_summary"),
+        return compact({"date": date, **session_head(s, account, past=date < today), "feedback": s.get("feedback_summary"),
                         "exercises": out, "app_url": f"{APP_URL}/today"})
 
     for note_chars in (240, 120, 60):
@@ -263,15 +282,17 @@ def history(reports: Iterable[Mapping[str, Any]], outdoor: Iterable[Mapping[str,
         sessions = d.get("sessions") or []
         row = compact({
             "date": d["date"],
-            "done": [compact({"name": s.get("name"), "slot": s.get("slot"), "load": s.get("estimated_load_score"),
-                              "felt": account.felt.get((d["date"], str(s.get("session_id"))))}) for s in sessions if s.get("status") == "done"],
+            "done": [compact({"name": s.get("name"), "slot": s.get("slot"),
+                              "load_score": s.get("estimated_load_score"),
+                              "felt": account.felt.get((d["date"], str(s.get("session_id"))))})
+                     for s in sessions if s.get("status") == "done"],
             "skipped": [s.get("name") for s in sessions if s.get("status") == "skipped"],
-            "not_done": [s.get("name") for s in sessions
-                         if s.get("status") not in ("done", "skipped") and d["date"] < today],
+            "not_logged": [s.get("name") for s in sessions
+                           if s.get("status") not in ("done", "skipped") and d["date"] < today],
             "free_climbing": [compact({"surface": f.get("surface"), "climbs": f.get("total_climbs"),
-                                       "top": f.get("max_grade_sent"), "load": f.get("load_score")})
+                                       "top": f.get("max_grade_sent"), "load_score": f.get("load_score")})
                               for f in d.get("free_sessions") or []],
-            "other": [compact({k: a.get(k) for k in ("name", "status", "load")})
+            "other": [compact({"name": a.get("name"), "status": a.get("status"), "load_score": a.get("load")})
                       for a in d.get("other_activities") or []],
         })
         if len(row) > 1:
@@ -286,7 +307,7 @@ def history(reports: Iterable[Mapping[str, Any]], outdoor: Iterable[Mapping[str,
             top = _higher_grade(top, r.get("grade"))
         crags.append(compact({"date": s.get("date"), "crag": s.get("spot_name"), "discipline": s.get("discipline"),
                               "routes": len(routes), "sent_on_lead": len(sent), "top_sent": top,
-                              "load": s.get("load_score")}))
+                              "load_score": s.get("load_score")}))
     return render({
         "from": since, "to": today,
         "days": sorted(days, key=lambda r: r["date"], reverse=True),
@@ -299,6 +320,6 @@ def history(reports: Iterable[Mapping[str, Any]], outdoor: Iterable[Mapping[str,
 # Suggestions
 # --------------------------------------------------------------------------- #
 
-def suggestions(date: str, rows: List[dict], places: Mapping[str, str]) -> str:
-    return render({"date": date, "places": places, "sessions": rows, "app_url": f"{APP_URL}/week"},
-                  cut=("sessions",))
+def suggestions(date: str, rows: List[dict], free_slots: List[str], limits: List[str]) -> str:
+    return render({"date": date, "free_slots": free_slots, **compact({"recovery_limits": limits}), "sessions": rows,
+                   "app_url": f"{APP_URL}/week"}, cut=("sessions",))

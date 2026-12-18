@@ -124,4 +124,6 @@ OAuth access token), not REST, and are not in the OpenAPI schema. Tools and rule
 - `GET /.well-known/oauth-protected-resource/mcp` and `GET /.well-known/oauth-protected-resource` — resource metadata (RFC 9728)
 
 Added for it: `dry_run` on `POST /api/replanner/quick-add` and `POST /api/session/edit-exercise` — the same checks and the same
-answer as the real call, nothing saved, a stale copy is not refused (as `/events` since A294).
+answer as the real call, nothing saved, a stale copy is not refused (as `/events` since A294). `/events` and quick-add also
+answer `week_guard_warnings` (as `GET /api/week`), and the `/events` dry run adds `after_auto` when a key session would be
+re-scheduled automatically: the week with the copy applied, with its alerts and key status.

@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any, Awaitable, Callable, Dict, Optional
 
 from starlette.routing import Route
@@ -28,8 +28,16 @@ logger = logging.getLogger(__name__)
 
 MCP_PATH = "/mcp"
 METADATA_PATH = "/.well-known/oauth-protected-resource"
-PATHS = (MCP_PATH, f"{MCP_PATH}/", METADATA_PATH, f"{METADATA_PATH}{MCP_PATH}")
-_MAX_BODY = 256 * 1024
+#: With their trailing-slash twins, always a 404: without them Starlette would
+#: answer a redirect where the API answers 404 today.
+PATHS = tuple(p + slash for p in (MCP_PATH, METADATA_PATH, f"{METADATA_PATH}{MCP_PATH}") for slash in ("", "/"))
+#: The largest honest request is under 2 KB. Deeply nested JSON blocks the
+#: event loop while the SDK rejects it: 22 s at 256 KB, 0.1 s at 16 KB.
+_MAX_BODY = 16 * 1024
+#: What a client of a tools-only server needs. The rest of the SDK's methods
+#: (prompts/get, resources/read…) log the caller's text with a traceback.
+_METHODS = frozenset({"initialize", "ping", "server/discover", "tools/list", "tools/call", "prompts/list",
+                      "resources/list", "resources/templates/list"})
 
 _UNSURE = ("Something went wrong while saving: it is not certain whether the change was made. Read the week again "
            "with get_week before trying again.")
@@ -45,6 +53,9 @@ class Runtime:
         self._limiter = RateLimiter()
         self._locks: Dict[str, asyncio.Lock] = {}
         self._writing: set = set()
+        self._logged: set = set()
+        #: Filled by :func:`build`: an unknown name is never logged as it came.
+        self.tools: frozenset = frozenset()
 
     def writing(self) -> None:
         """From here on a failure may have saved something."""
@@ -57,7 +68,6 @@ class Runtime:
         token = get_access_token()
         if token is None or not token.subject:  # unreachable behind the bearer check
             raise ConnectorError("no_login", "Sign in again.")
-        self._limiter.hit(token.subject)
         user_id = await anyio.to_thread.run_sync(self._find_user, token.subject)
         if user_id is None:
             raise ConnectorError("no_account", "There is no climb-agent account for this login. Create it at "
@@ -66,9 +76,41 @@ class Runtime:
             raise ConnectorError("not_allowed", "The connector is not open to this account yet.")
         return user_id
 
-    async def run(self, tool: str, fn: Callable[[str], Awaitable[str]], *, dry_run: Optional[bool] = None) -> Any:
-        from mcp.types import CallToolResult, TextContent
+    async def guard(self, ctx: Any, call_next: Callable[[Any], Awaitable[Any]]) -> Any:
+        """SDK middleware, before anything else reads the request: only the
+        methods of :data:`_METHODS`, and every tool call counted — also the
+        ones the SDK refuses for a wrong name or argument (R10, R11)."""
+        from mcp.server.auth.middleware.auth_context import get_access_token
+        from mcp.shared.exceptions import MCPError
 
+        if ctx.method not in _METHODS and not ctx.method.startswith("notifications/"):
+            raise MCPError(code=-32601, message="Method not found")
+        if ctx.method != "tools/call":
+            return await call_next(ctx)
+        name = (ctx.params or {}).get("name")
+        tool = name if isinstance(name, str) and name in self.tools else "unknown"
+        task = asyncio.current_task()
+        try:
+            try:
+                self._limiter.hit(getattr(get_access_token(), "subject", None) or "nobody")
+            except ConnectorError as exc:
+                self._log(tool, None, None, exc.code, 0)
+                return _result(exc.message, error=True)
+            try:
+                return await call_next(ctx)
+            finally:
+                if task not in self._logged:
+                    self._log(tool, None, None, "invalid_call", 0)
+        finally:
+            self._logged.discard(task)
+
+    def _log(self, tool: str, user_id: Optional[str], dry_run: Optional[bool], outcome: str, seconds: float) -> None:
+        self._logged.add(asyncio.current_task())
+        # WARNING on purpose: INFO lines do not reach the production log.
+        logger.warning("mcp tool=%s user=%s dry_run=%s outcome=%s ms=%d", tool, mask_uid(user_id), dry_run, outcome,
+                       seconds * 1000)
+
+    async def run(self, tool: str, fn: Callable[[str], Awaitable[str]], *, dry_run: Optional[bool] = None) -> Any:
         started, user_id, outcome = time.perf_counter(), None, "ok"
         task = asyncio.current_task()
         try:
@@ -87,13 +129,17 @@ class Runtime:
             text = _UNSURE if task in self._writing else "climb-agent had a problem. Nothing was changed. Try again later."
         finally:
             self._writing.discard(task)
-        # WARNING on purpose: INFO lines do not reach the production log.
-        logger.warning("mcp tool=%s user=%s dry_run=%s outcome=%s ms=%d", tool, mask_uid(user_id), dry_run, outcome,
-                       (time.perf_counter() - started) * 1000)
-        return CallToolResult(content=[TextContent(type="text", text=text)], is_error=outcome != "ok")
+        self._log(tool, user_id, dry_run, outcome, time.perf_counter() - started)
+        return _result(text, error=outcome != "ok")
 
 
-def build(app: Any, cfg: config.Config, verifier: Any, runtime: Runtime) -> Any:
+def _result(text: str, *, error: bool) -> Any:
+    from mcp.types import CallToolResult, TextContent
+
+    return CallToolResult(content=[TextContent(type="text", text=text)], is_error=error)
+
+
+async def build(app: Any, cfg: config.Config, verifier: Any, runtime: Runtime) -> Any:
     """``(mcp server, its ASGI app)``."""
     from mcp.server import MCPServer
     from mcp.server.auth.settings import AuthSettings
@@ -108,10 +154,11 @@ def build(app: Any, cfg: config.Config, verifier: Any, runtime: Runtime) -> Any:
                           required_scopes=[config.REQUIRED_SCOPE], validate_token_resource=True),
         # The SDK's default (INFO) reconfigures the whole process's logging and
         # would print storage URLs with full user ids.
-        log_level="WARNING", subscriptions=False,
+        log_level="WARNING", subscriptions=False, middleware=[runtime.guard],
     )
     tools_read.register(mcp, runtime)
     tools_write.register(mcp, runtime)
+    runtime.tools = frozenset(t.name for t in await mcp.list_tools())
     asgi = mcp.streamable_http_app(
         streamable_http_path=MCP_PATH, stateless_http=True, json_response=True, max_request_body_size=_MAX_BODY,
         transport_security=TransportSecuritySettings(
@@ -155,18 +202,17 @@ class ConnectorGate:
         if not config.enabled():
             yield
             return
-        try:
-            cfg = config.load()
-            verifier = verifier or ClerkAccessTokenVerifier(cfg)
-            mcp, asgi = build(app, cfg, verifier, runtime or Runtime(app))
-        except Exception as exc:
-            logger.error("MCP connector NOT started, the API is unaffected: %s", exc,
-                         exc_info=not isinstance(exc, config.ConfigError))
-            yield
-            return
-        async with mcp.session_manager.run():
-            self._asgi, self._verifier = asgi, verifier
-            logger.warning("MCP connector on at %s", cfg.public_url)
+        async with AsyncExitStack() as running:
+            try:
+                cfg = config.load()
+                verifier = verifier or ClerkAccessTokenVerifier(cfg)
+                mcp, asgi = await build(app, cfg, verifier, runtime or Runtime(app))
+                await running.enter_async_context(mcp.session_manager.run())
+                self._asgi, self._verifier = asgi, verifier
+                logger.warning("MCP connector on at %s", cfg.public_url)
+            except Exception as exc:
+                logger.error("MCP connector NOT started, the API is unaffected: %s", exc,
+                             exc_info=not isinstance(exc, config.ConfigError))
             try:
                 yield
             finally:
